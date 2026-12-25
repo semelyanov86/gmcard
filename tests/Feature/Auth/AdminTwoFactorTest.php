@@ -37,7 +37,7 @@ final class AdminTwoFactorTest extends TestCase
         $this->actingAs($this->adminWithTwoFactor());
 
         $this->get('/admin/payments')->assertRedirectToRoute(self::CODE_PAGE, ['next' => '/admin/payments']);
-        $this->get(route(self::CODE_PAGE))->assertOk()->assertSeeLivewire(TwoFactorPage::class);
+        $this->get(route(self::CODE_PAGE))->assertOk()->assertSee('Двухфакторная аутентификация');
     }
 
     public function test_right_code_opens_the_requested_page(): void
