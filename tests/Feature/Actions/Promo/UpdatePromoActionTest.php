@@ -198,12 +198,14 @@ class UpdatePromoActionTest extends PromoDatabaseTestCase
     {
         /** @var User $user */
         $user = User::factory()->create();
+        /** @var User $moderator */
+        $moderator = User::factory()->create();
         /** @var Promo $promo */
         $promo = Promo::factory()->create([
             'user_id' => $user->id,
             'moderation_status' => PromoModerationStatus::REJECTED,
             'rejected_at' => CarbonImmutable::now(),
-            'rejected_by' => 1,
+            'rejected_by' => $moderator->id,
             'rejection_reason' => 'Test rejection',
         ]);
         $categories = new Collection([Category::factory()->createOne()]);
