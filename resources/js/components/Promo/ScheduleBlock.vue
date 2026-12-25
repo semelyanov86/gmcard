@@ -1,84 +1,76 @@
 <script setup lang="ts">
 import Input from '@/components/primitives/Input.vue';
 import type { ScheduleModel, WeekdayModel } from '@/types';
-import { ref, watch } from 'vue';
+import { computed } from 'vue';
 import ToggleSwitch from './ToggleSwitch.vue';
 
 const props = defineProps<{
     weekdays: WeekdayModel[];
     modelValue: ScheduleModel;
+    /** Validation errors of the whole form, keyed like "schedule.timeRange.start". */
+    errors?: Partial<Record<string, string>>;
 }>();
 
 const emit = defineEmits<{
     'update:modelValue': [value: ScheduleModel];
 }>();
 
-const isEnabled = ref(props.modelValue.enabled);
-const selectedDayCodes = ref<string[]>([...props.modelValue.days]);
-const timeRangeEnabled = ref(props.modelValue.timeRange.enabled);
+type TimeRange = ScheduleModel['timeRange'];
 
-const parseTime = (timeString: string) => {
-    const [hours = '00', minutes = '00'] = timeString.split(':');
-    return { hours, minutes };
-};
+const switchedOffTimeRange: TimeRange = { enabled: false, start: '00:00', end: '23:59' };
 
-const startTime = parseTime(props.modelValue.timeRange.start);
-const endTime = parseTime(props.modelValue.timeRange.end);
+/** Promos saved by a previous release may have an end without a start. */
+const startWasLost = props.modelValue.timeRange.enabled && props.modelValue.timeRange.start === null;
 
-const startHours = ref(startTime.hours);
-const startMinutes = ref(startTime.minutes);
-const endHours = ref(endTime.hours);
-const endMinutes = ref(endTime.minutes);
+const isEnabled = computed({
+    get: () => props.modelValue.enabled,
+    set: (enabled: boolean) => emit('update:modelValue', { enabled, days: [], timeRange: { ...switchedOffTimeRange } }),
+});
 
-function toggleDay(dayCode: string) {
-    const index = selectedDayCodes.value.indexOf(dayCode);
-    if (index === -1) {
-        selectedDayCodes.value.push(dayCode);
-    } else {
-        selectedDayCodes.value.splice(index, 1);
-    }
-    emitChanges();
+const timeRangeEnabled = computed({
+    get: () => props.modelValue.timeRange.enabled,
+    set: (enabled: boolean) => updateTimeRange({ ...switchedOffTimeRange, enabled }),
+});
+
+const startHours = timePart('start', 0);
+const startMinutes = timePart('start', 1);
+const endHours = timePart('end', 0);
+const endMinutes = timePart('end', 1);
+
+const endsNextDay = computed(() => {
+    const { start, end } = props.modelValue.timeRange;
+
+    return isCompleteTime(start) && isCompleteTime(end) && end !== '00:00' && start > end;
+});
+
+function updateTimeRange(changes: Partial<TimeRange>) {
+    emit('update:modelValue', { ...props.modelValue, timeRange: { ...props.modelValue.timeRange, ...changes } });
 }
 
-function isDaySelected(dayCode: string) {
-    return selectedDayCodes.value.includes(dayCode);
-}
-
-function emitChanges() {
-    emit('update:modelValue', {
-        enabled: isEnabled.value,
-        days: selectedDayCodes.value,
-        timeRange: {
-            enabled: timeRangeEnabled.value,
-            start: `${startHours.value}:${startMinutes.value}`,
-            end: `${endHours.value}:${endMinutes.value}`,
+/** Hours (0) or minutes (1) of a bound. A bound with both parts empty is not entered. */
+function timePart(bound: 'start' | 'end', index: 0 | 1) {
+    return computed({
+        get: () => props.modelValue.timeRange[bound]?.split(':')[index] ?? '',
+        set: (value: string | number | null) => {
+            const parts = (props.modelValue.timeRange[bound] ?? ':').split(':');
+            parts[index] = String(value ?? '');
+            updateTimeRange({ [bound]: parts.some((part) => part !== '') ? parts.join(':') : null });
         },
     });
 }
 
-watch([isEnabled, timeRangeEnabled, startHours, startMinutes, endHours, endMinutes], () => {
-    emitChanges();
-});
+function isCompleteTime(time: string | null): time is string {
+    return /^\d{2}:\d{2}$/.test(time ?? '');
+}
 
-watch(isEnabled, (newValue) => {
-    if (!newValue) {
-        selectedDayCodes.value = [];
-        timeRangeEnabled.value = false;
-        startHours.value = '00';
-        startMinutes.value = '00';
-        endHours.value = '00';
-        endMinutes.value = '00';
-    }
-});
+function toggleDay(dayCode: string) {
+    const days = isDaySelected(dayCode) ? props.modelValue.days.filter((day) => day !== dayCode) : [...props.modelValue.days, dayCode];
+    emit('update:modelValue', { ...props.modelValue, days });
+}
 
-watch(timeRangeEnabled, (newValue) => {
-    if (!newValue) {
-        startHours.value = '00';
-        startMinutes.value = '00';
-        endHours.value = '00';
-        endMinutes.value = '00';
-    }
-});
+function isDaySelected(dayCode: string) {
+    return props.modelValue.days.includes(dayCode);
+}
 </script>
 
 <template>
@@ -167,6 +159,14 @@ watch(timeRangeEnabled, (newValue) => {
                     </div>
                 </div>
             </div>
+            <template v-if="timeRangeEnabled">
+                <p v-if="startWasLost && !modelValue.timeRange.start" class="mt-2 text-sm text-amber-700">
+                    Время начала этой акции не сохранилось, известно только окончание. Укажите начало заново или отключите часы.
+                </p>
+                <p v-if="endsNextDay" class="mt-2 text-sm text-black/50">Акция действует до {{ modelValue.timeRange.end }} следующего дня.</p>
+                <p v-if="errors?.['schedule.timeRange.start']" class="mt-2 text-sm text-red-600">{{ errors['schedule.timeRange.start'] }}</p>
+                <p v-if="errors?.['schedule.timeRange.end']" class="mt-2 text-sm text-red-600">{{ errors['schedule.timeRange.end'] }}</p>
+            </template>
         </div>
     </div>
 </template>

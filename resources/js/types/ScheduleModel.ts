@@ -3,7 +3,8 @@ export interface ScheduleModel {
     days: string[];
     timeRange: {
         enabled: boolean;
-        start: string;
-        end: string;
+        /** "HH:MM", or null when a previous release lost the start and it is not entered yet. */
+        start: string | null;
+        end: string | null;
     };
 }

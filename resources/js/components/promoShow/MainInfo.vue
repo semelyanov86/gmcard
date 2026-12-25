@@ -14,6 +14,7 @@ const props = defineProps<{
     extraConditions?: string | null;
     salesOrderFrom?: number | null;
     availableTill?: string | null;
+    schedule?: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -96,6 +97,10 @@ onUnmounted(() => {
                     <p class="ml-14 w-[calc(100%-3.5rem)] text-sm break-all">
                         {{ salesOrderFrom ? `${salesOrderFrom} рублей` : 'Не указана' }}
                     </p>
+                    <template v-if="schedule">
+                        <h4 class="mt-4 ml-14 w-[calc(100%-3.5rem)] text-sm font-bold">Действует</h4>
+                        <p class="ml-14 w-[calc(100%-3.5rem)] text-sm">{{ schedule }}</p>
+                    </template>
                 </div>
             </div>
             <div class="w-full px-3">

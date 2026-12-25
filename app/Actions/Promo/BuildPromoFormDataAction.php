@@ -49,7 +49,7 @@ final readonly class BuildPromoFormDataAction
             categoryIds: array_values(array_map(fn (int $id): string => (string) $id, $categoryIdsRaw)),
             cityIds: array_values(array_map(fn (int $id): int => $id, $cityIdsRaw)),
             addresses: $this->transformAddresses($promo->addresses),
-            schedule: $this->buildSchedule($promo),
+            schedule: $promo->schedule()->toForm(),
             socialLinks: $this->normalizeSocialLinks($promo->smm_links),
             promoCode: $promo->code,
             minimumOrderAmount: $this->moneyToInt($promo->sales_order_from),
@@ -104,24 +104,6 @@ final readonly class BuildPromoFormDataAction
         }
 
         return null;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function buildSchedule(Promo $promo): array
-    {
-        $hasTimeRange = $promo->availabe_from !== null && $promo->available_to !== null;
-
-        return [
-            'enabled' => ! empty($promo->days_availability) || $hasTimeRange,
-            'days' => $promo->days_availability ?? [],
-            'timeRange' => [
-                'enabled' => $hasTimeRange,
-                'start' => $promo->availabe_from?->format('H:i') ?? '00:00',
-                'end' => $promo->available_to?->format('H:i') ?? '23:59',
-            ],
-        ];
     }
 
     /**

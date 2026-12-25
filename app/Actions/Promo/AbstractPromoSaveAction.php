@@ -9,6 +9,7 @@ use App\Enums\PromoType;
 use App\Models\Promo;
 use App\Models\PromoPhoto;
 use App\ValueObjects\MoneyValueObject;
+use App\ValueObjects\PromoScheduleValueObject;
 use Closure;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -92,22 +93,15 @@ abstract readonly class AbstractPromoSaveAction
     }
 
     /**
-     * @param  array<string, mixed>|null  $schedule
+     * A request without a schedule does not change the stored one.
+     *
+     * @return array<string, mixed>
      */
-    protected function getScheduleTime(?array $schedule, string $key): ?string
+    protected function getScheduleChanges(Promo $promo, CreatePromoData $dto): array
     {
-        if (! is_array($schedule)) {
-            return null;
-        }
-
-        $timeRange = $schedule['timeRange'] ?? null;
-        if (! is_array($timeRange)) {
-            return null;
-        }
-
-        $value = $timeRange[$key] ?? null;
-
-        return is_string($value) ? $value : null;
+        return $dto->schedule === null
+            ? []
+            : PromoScheduleValueObject::fromForm($dto->schedule)->changesFrom($promo->schedule());
     }
 
     protected function syncRelations(Promo $promo, CreatePromoData $dto): void

@@ -14,6 +14,7 @@ use App\Models\City;
 use App\Models\Promo;
 use App\Models\PromoActionButton;
 use App\Models\User;
+use App\ValueObjects\PromoScheduleValueObject;
 use Tests\PromoDatabaseTestCase;
 
 class BuildPromoFormDataActionTest extends PromoDatabaseTestCase
@@ -84,7 +85,26 @@ class BuildPromoFormDataActionTest extends PromoDatabaseTestCase
         $this->assertSame(['amount' => 500.0, 'currency' => '₽'], $cashbackResult->cashback);
     }
 
-    public function test_builds_schedule_and_relations(): void
+    public function test_builds_the_schedule_that_was_saved(): void
+    {
+        /** @var Promo $promo */
+        $promo = Promo::factory()->create([
+            'days_availability' => ['md', 'wd'],
+            'daily_start_time' => '09:00',
+            'daily_end_time' => '18:00',
+        ]);
+
+        $schedule = BuildPromoFormDataAction::run($promo->refresh())->schedule;
+
+        $this->assertSame([
+            'enabled' => true,
+            'days' => ['md', 'wd'],
+            'timeRange' => ['enabled' => true, 'start' => '09:00', 'end' => '18:00'],
+        ], $schedule);
+        $this->assertSame($schedule, PromoScheduleValueObject::fromForm($schedule)->toForm());
+    }
+
+    public function test_builds_relations(): void
     {
         /** @var User $user */
         $user = User::factory()->create();
@@ -100,9 +120,6 @@ class BuildPromoFormDataActionTest extends PromoDatabaseTestCase
         /** @var Promo $promo */
         $promo = Promo::factory()->create([
             'user_id' => $user->id,
-            'days_availability' => ['monday', 'wednesday'],
-            'availabe_from' => now()->toImmutable()->startOfDay()->addHours(9),
-            'available_to' => now()->toImmutable()->startOfDay()->addHours(18),
         ]);
 
         $promo->categories()->attach($categories->pluck('id'));
@@ -110,19 +127,6 @@ class BuildPromoFormDataActionTest extends PromoDatabaseTestCase
         $promo->addresses()->attach($address);
 
         $result = BuildPromoFormDataAction::run($promo);
-
-        /** @var array<string, mixed> $schedule */
-        $schedule = $result->schedule;
-
-        $this->assertTrue($schedule['enabled']);
-        $this->assertSame(['monday', 'wednesday'], $schedule['days']);
-
-        /** @var array<string, mixed> $timeRange */
-        $timeRange = $schedule['timeRange'];
-
-        $this->assertTrue($timeRange['enabled']);
-        $this->assertSame('00:00', $timeRange['start']);
-        $this->assertSame('18:00', $timeRange['end']);
 
         $this->assertCount(2, $result->categoryIds);
         /** @var Category $firstCategory */

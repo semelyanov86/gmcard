@@ -39,6 +39,7 @@ const props = defineProps<{
         hasFreeDeliveryBadge?: boolean | null;
         socialLinks?: Record<string, string[] | null> | null;
         promoCode?: string | null;
+        schedule?: string | null;
         addresses: Array<{
             id: number;
             name: string;
@@ -108,6 +109,10 @@ function copyPromoCode(): void {
                                     <p class="ml-14 text-sm">
                                         {{ props.promo.salesOrderFrom ? `${props.promo.salesOrderFrom} рублей` : 'Не указана' }}
                                     </p>
+                                    <template v-if="props.promo.schedule">
+                                        <h4 class="mt-4 ml-14 text-sm font-bold">Действует</h4>
+                                        <p class="ml-14 text-sm">{{ props.promo.schedule }}</p>
+                                    </template>
                                 </div>
                             </div>
                             <div class="w-full px-3">
@@ -182,6 +187,7 @@ function copyPromoCode(): void {
                                 :extra-conditions="props.promo.extraConditions"
                                 :sales-order-from="props.promo.salesOrderFrom"
                                 :available-till="props.promo.availableTill"
+                                :schedule="props.promo.schedule"
                                 :promo-type-id="props.promo.promoTypeId"
                                 :simple-action-button-title="props.promo.simpleActionButtonTitle"
                                 @get-promo-code="showPromoCode = true"
