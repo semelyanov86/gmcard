@@ -8,6 +8,7 @@ use App\Enums\PromoType as PromoTypeEnum;
 use App\Models\PromoType;
 use Database\Seeders\PromoTypeSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class PromoTypeSeederTest extends TestCase
@@ -39,10 +40,22 @@ class PromoTypeSeederTest extends TestCase
 
     public function test_custom_type_gets_a_free_id_after_seeding(): void
     {
+        $this->resetPostgresSequence();
         $this->seed(PromoTypeSeeder::class);
 
         $customType = PromoType::factory()->create();
 
         $this->assertGreaterThan(PromoTypeEnum::KONKURS->id(), $customType->id);
+    }
+
+    /**
+     * Earlier tests advance the PostgreSQL sequence and the rollback keeps it, so
+     * without this reset a seeder that leaves the sequence behind goes unnoticed.
+     */
+    private function resetPostgresSequence(): void
+    {
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement("SELECT setval(pg_get_serial_sequence('promo_types', 'id'), 1, false)");
+        }
     }
 }
