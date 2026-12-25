@@ -1,0 +1,40 @@
+{
+  "skills": {
+    "analyse-with-phpstan": {
+      "commit": "0dd86c6065174e5ea8193a6686da5aa0602fa285",
+      "computedHash": "40e83bcfd8e05773c8868bff886d43b64f62943b46bd7cb6aaadfe8897a9e8b6",
+      "skillPath": ".claude/skills/analyse-with-phpstan/SKILL.md",
+      "source": "phpstan/phpstan",
+      "sourceType": "github"
+    },
+    "laravel-specialist": {
+      "commit": "2a775921812cc1621a104c29adc2a72d0d243b9d",
+      "computedHash": "85543b475b6dfb0d4a1e1cfc278feb08921501e697ff088d996e2be2cbcb34a6",
+      "skillPath": "plugin/skills/laravel-specialist/SKILL.md",
+      "source": "Jeffallan/claude-skills",
+      "sourceType": "github"
+    },
+    "tailwind-design-system": {
+      "commit": "a9ef5575c0232ded3cc5fcdce09bc4cef249d1b5",
+      "computedHash": "c807f0c9619e8c389879f55846c2e395956f1073ab6d01a93fbb30b340015ab1",
+      "skillPath": "plugins/frontend-mobile-development/skills/tailwind-design-system/SKILL.md",
+      "source": "wshobson/agents",
+      "sourceType": "github"
+    },
+    "typescript-advanced-types": {
+      "commit": "a9ef5575c0232ded3cc5fcdce09bc4cef249d1b5",
+      "computedHash": "b5d0037172e60e7a98f18d6689e0059f247e46fc8e3f75333f5dee1042eb6b81",
+      "skillPath": "plugins/javascript-typescript/skills/typescript-advanced-types/SKILL.md",
+      "source": "wshobson/agents",
+      "sourceType": "github"
+    },
+    "vue-best-practices": {
+      "commit": "198f0cd8f7f9c0a3d9b566ccc16de6677519ee78",
+      "computedHash": "2b4ee45c8b9d77d99896c510ca1c0ecb56914b7bdda84dcbd872f3941d3b9f54",
+      "skillPath": "skills/vue-best-practices/SKILL.md",
+      "source": "vuejs-ai/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
