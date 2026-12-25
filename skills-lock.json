@@ -7,6 +7,13 @@
       "source": "phpstan/phpstan",
       "sourceType": "github"
     },
+    "inertia-modal-development": {
+      "commit": "6fa7b7f3f1e5bd9efc451ef9223b2f5b36412d4e",
+      "computedHash": "ddf4cf9726fe62af1aed61254d7d98b72db6e951c5b0f45925843bd368efe60f",
+      "skillPath": "resources/boost/skills/inertia-modal-development/SKILL.md",
+      "source": "inertiaui/modal",
+      "sourceType": "github"
+    },
     "laravel-specialist": {
       "commit": "2a775921812cc1621a104c29adc2a72d0d243b9d",
       "computedHash": "85543b475b6dfb0d4a1e1cfc278feb08921501e697ff088d996e2be2cbcb34a6",
