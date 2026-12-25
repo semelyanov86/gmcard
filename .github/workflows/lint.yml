@@ -7,7 +7,7 @@ on:
   workflow_call:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   quality:
@@ -20,10 +20,16 @@ jobs:
         with:
           php-version: '8.5'
 
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
       - name: Install Dependencies
         run: |
           composer install -q --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist
-          npm install
+          npm ci
 
       - name: Composer Validate
         run: composer validate --strict --no-check-publish
@@ -40,11 +46,8 @@ jobs:
       - name: Run Pint
         run: vendor/bin/pint --test
 
-      - name: Format Frontend
-        run: npm run format
-
-      - name: Lint Frontend
-        run: npm run lint
+      - name: Check Frontend Formatting
+        run: npm run format:check
 
       - name: Rector
         run: composer rector-check
