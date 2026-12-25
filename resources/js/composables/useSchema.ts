@@ -1,5 +1,5 @@
 import type { MetaData } from '@/types/schema';
-import { useHead } from '@vueuse/head';
+import { useHead } from '@unhead/vue';
 
 function createSeoTitle(baseTitle: string, page?: string): string {
     if (!page) return baseTitle;
@@ -24,8 +24,8 @@ export function useSchema(meta: MetaData, page?: string) {
 
         if (meta.schema?.organization) {
             scripts.push({
-                type: 'application/ld+json',
-                children: JSON.stringify({
+                type: 'application/ld+json' as const,
+                innerHTML: JSON.stringify({
                     '@context': 'https://schema.org',
                     ...meta.schema.organization,
                 }),
@@ -34,8 +34,8 @@ export function useSchema(meta: MetaData, page?: string) {
 
         if (meta.schema?.website) {
             scripts.push({
-                type: 'application/ld+json',
-                children: JSON.stringify({
+                type: 'application/ld+json' as const,
+                innerHTML: JSON.stringify({
                     '@context': 'https://schema.org',
                     ...meta.schema.website,
                 }),
@@ -46,7 +46,6 @@ export function useSchema(meta: MetaData, page?: string) {
     };
 
     useHead({
-        title: seoTitle,
         meta: [
             { name: 'description', content: meta.description },
             ...(meta.keywords ? [{ name: 'keywords', content: meta.keywords }] : []),
@@ -67,4 +66,6 @@ export function useSchema(meta: MetaData, page?: string) {
         ],
         script: createSchemaScripts(),
     });
+
+    return { seoTitle };
 }

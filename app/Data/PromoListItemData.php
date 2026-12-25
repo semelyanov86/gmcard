@@ -67,12 +67,9 @@ final class PromoListItemData extends Data
         /** @var list<string>|null $photos */
         $photos = $photoPaths === [] ? null : $photoPaths;
 
-        $resolvedPromoType = $promo->promoType;
-        if ($resolvedPromoType === null) {
-            $resolvedPromoType = PromoType::query()
-                ->where('name', $promo->type->value)
-                ->first();
-        }
+        $resolvedPromoType = $promo->promoType ?? PromoType::query()
+            ->where('name', $promo->type->value)
+            ->first();
 
         $iconPath = $resolvedPromoType?->icon;
         $promoTypeIcon = $iconPath !== null ? '/storage/' . mb_ltrim($iconPath, '/') : null;

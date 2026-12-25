@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Enums\Weekday;
 use App\Enums\PromoType;
 use App\Models\AdvCampaign;
 use App\Models\Organisation;
@@ -28,7 +29,7 @@ class PromoFactory extends Factory
             'extra_conditions' => fake()->paragraph(2),
             'video_link' => fake()->optional(0.3)->url(),
             'smm_links' => fake()->optional(0.6)->randomElements(['facebook.com', 'instagram.com', 'vk.com', 'telegram.me'], 2),
-            'days_availability' => fake()->randomElements(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'], 5),
+            'days_availability' => fake()->randomElements(Weekday::values(), 5),
             'availabe_from' => fake()->dateTimeBetween('-1 month', '+1 month'),
             'available_to' => fake()->time(),
             'started_at' => fake()->optional(0.8)->dateTimeBetween('-1 week', '+1 week'),

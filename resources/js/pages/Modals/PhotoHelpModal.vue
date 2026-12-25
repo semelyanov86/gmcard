@@ -4,7 +4,7 @@ import { Modal } from '@inertiaui/modal-vue';
 </script>
 
 <template>
-    <Modal :close-button="false" padding-classes="p-0" panel-classes="bg-transparent shadow-none" max-width="2xl" v-slot="{ close }">
+    <Modal :close-button="false" :part-classes="{ panel: 'border-0 bg-transparent p-0 shadow-none' }" max-width="2xl" v-slot="{ close }">
         <div class="bgSh relative rounded-lg bg-white shadow dark:bg-gray-700">
             <div class="flex items-start justify-between rounded-t border-b bg-blue-700 p-4 dark:border-gray-600">
                 <h3 class="text-xl font-semibold text-white">У меня нет фото, что делать?</h3>

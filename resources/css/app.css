@@ -2,7 +2,8 @@
 
 @import 'tw-animate-css';
 
-@source '../../node_modules/@inertiaui/modal-vue/src/**/*.{js,vue}';
+@import '@inertiaui/modal-vue/theme.css';
+@import '@inertiaui/modal-vue/shadcn.css';
 
 @font-face {
     font-family: 'PT Sans';

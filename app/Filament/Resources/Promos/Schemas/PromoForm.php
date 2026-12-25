@@ -12,6 +12,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TimePicker;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
+use App\Filament\Components\DaysAvailabilitySelect;
 use App\Filament\Components\Money;
 use Filament\Forms\Components\KeyValue;
 
@@ -53,7 +54,7 @@ class PromoForm
                     ->keyLabel('Соцсеть')
                     ->valueLabel('Ссылка')
                     ->columnSpanFull(),
-                TextInput::make('days_availability')
+                DaysAvailabilitySelect::make()
                     ->label('Дни доступности'),
                 DatePicker::make('availabe_from')
                     ->label('Доступно с'),

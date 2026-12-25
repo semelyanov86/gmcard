@@ -254,7 +254,7 @@ class UpdatePromoActionTest extends PromoDatabaseTestCase
         ]);
 
         $this->expectException(ValidationException::class);
-        $this->expectExceptionMessage('Promo ID is required for update');
+        $this->expectExceptionMessageIsOrContains('Promo ID is required for update');
 
         UpdatePromoAction::run($dto);
     }

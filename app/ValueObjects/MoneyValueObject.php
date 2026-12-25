@@ -95,6 +95,10 @@ final readonly class MoneyValueObject implements Cast, JsonSerializable, Stringa
                 default => $currency,
             };
 
+            if (! is_string($currency) || $currency === '') {
+                return null;
+            }
+
             return self::fromString((string) $amount, $currency);
         }
 
