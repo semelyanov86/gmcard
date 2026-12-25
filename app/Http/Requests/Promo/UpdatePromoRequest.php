@@ -55,4 +55,13 @@ class UpdatePromoRequest extends CreatePromoRequest
             ->values()
             ->all();
     }
+
+    #[Override]
+    protected function keepsUnknownStart(): bool
+    {
+        $promo = $this->route('promo');
+
+        return $promo instanceof Promo
+            && $promo->schedule()->mayKeepUnknownStart($this->input('schedule.timeRange.end'));
+    }
 }

@@ -354,7 +354,7 @@ function handleLaunch() {
                     <ConditionsExampleModal :isOpen="conditionsModalOpen" @close="conditionsModalOpen = false" />
                     <SocialLinksBlock v-model="form.social_links as Record<string, string[]>" :socialNetworks="props.socialNetworks" />
                     <AddressContactBlock v-model="form.addresses" :errors="form.errors" />
-                    <ScheduleBlock v-model="form.schedule as unknown as ScheduleModel" :weekdays="props.weekdays" />
+                    <ScheduleBlock v-model="form.schedule as ScheduleModel" :weekdays="props.weekdays" :errors="form.errors" />
                     <GeographySelector v-model="form.city_ids as number[]" :cities="props.cities" :error="form.errors.city_ids" />
                     <div class="mt-8 flex hidden flex-col rounded-2xl bg-white p-4 max-md:flex max-md:p-4" id="">
                         <div class="flex flex-col">

@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Casts\MoneyValueObjectCast;
 use App\ValueObjects\MoneyValueObject;
+use App\ValueObjects\PromoScheduleValueObject;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -26,8 +27,11 @@ use Override;
  * @property array<string, string> $smm_links
  * @property CarbonImmutable|null $started_at
  * @property CarbonImmutable|null $available_till
- * @property CarbonImmutable|null $availabe_from
- * @property CarbonImmutable|null $available_to
+ * @property array<int, string>|null $days_availability
+ * @property CarbonImmutable|null $availabe_from Calendar date, not a part of the schedule
+ * @property CarbonImmutable|null $available_to End of the hours written by the previous release, read it through schedule()
+ * @property string|null $daily_start_time
+ * @property string|null $daily_end_time
  * @property PromoTypeEnum $type
  * @property int|null $promo_type_id
  * @property string|null $discount
@@ -60,6 +64,8 @@ class Promo extends Model
         'days_availability',
         'availabe_from',
         'available_to',
+        'daily_start_time',
+        'daily_end_time',
         'started_at',
         'available_till',
         'show_on_home',
@@ -224,6 +230,24 @@ class Promo extends Model
     public function simpleActionButton(): BelongsTo
     {
         return $this->belongsTo(PromoActionButton::class, 'simple_action_button_id');
+    }
+
+    /**
+     * Days and hours when the promo is available.
+     *
+     * A deploy replaces the code before it migrates the database, so the new columns
+     * may be missing for some minutes and strict attribute access would fail.
+     */
+    public function schedule(): PromoScheduleValueObject
+    {
+        $attributes = $this->getAttributes();
+
+        return PromoScheduleValueObject::fromStored(
+            $this->days_availability,
+            $attributes['daily_start_time'] ?? null,
+            $attributes['daily_end_time'] ?? null,
+            $this->available_to?->format('H:i'),
+        );
     }
 
     #[Override]

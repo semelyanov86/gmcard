@@ -23,6 +23,10 @@ class CreatePromoRequest extends FormRequest
      */
     public function rules(): array
     {
+        // Values under a switched off flag are ignored, whatever the form sends in them.
+        $scheduleIsOn = $this->boolean('schedule.enabled');
+        $hoursAreOn = $scheduleIsOn && $this->boolean('schedule.timeRange.enabled');
+
         return [
             'promo_type_id' => ['required', 'integer', 'min:1', 'max:7'],
             'discount' => [
@@ -58,12 +62,23 @@ class CreatePromoRequest extends FormRequest
             'addresses.*.phone2' => ['nullable', 'string', 'max:20', $this->completePhoneNumber()],
             'schedule' => ['nullable', 'array'],
             'schedule.enabled' => ['nullable', 'boolean'],
-            'schedule.days' => ['nullable', 'array'],
+            'schedule.days' => [Rule::excludeUnless($scheduleIsOn), 'nullable', 'array'],
             'schedule.days.*' => ['string', Rule::in(Weekday::values())],
             'schedule.timeRange' => ['nullable', 'array'],
             'schedule.timeRange.enabled' => ['nullable', 'boolean'],
-            'schedule.timeRange.start' => ['nullable', 'string', 'date_format:H:i'],
-            'schedule.timeRange.end' => ['nullable', 'string', 'date_format:H:i'],
+            'schedule.timeRange.start' => [
+                Rule::excludeUnless($hoursAreOn),
+                $this->keepsUnknownStart() ? 'nullable' : 'required',
+                'string',
+                'date_format:H:i',
+            ],
+            'schedule.timeRange.end' => [
+                Rule::excludeUnless($hoursAreOn),
+                'required',
+                'string',
+                'date_format:H:i',
+                'different:schedule.timeRange.start',
+            ],
             'filter_city' => ['nullable', 'string'],
             'city_ids' => ['required', 'array', 'min:1'],
             'city_ids.*' => ['required', 'integer', 'exists:cities,id'],
@@ -101,6 +116,14 @@ class CreatePromoRequest extends FormRequest
     protected function storedPhones(): array
     {
         return [];
+    }
+
+    /**
+     * Whether the hours are still those of the previous release, which lost their start.
+     */
+    protected function keepsUnknownStart(): bool
+    {
+        return false;
     }
 
     /**

@@ -11,9 +11,11 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TimePicker;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use App\Filament\Components\DaysAvailabilitySelect;
 use App\Filament\Components\Money;
+use App\Models\Promo;
 use Filament\Forms\Components\KeyValue;
 
 class PromoForm
@@ -56,10 +58,28 @@ class PromoForm
                     ->columnSpanFull(),
                 DaysAvailabilitySelect::make()
                     ->label('Дни доступности'),
+                TimePicker::make('daily_start_time')
+                    ->label('Часы действия, с')
+                    ->seconds(false)
+                    ->helperText(static fn (?Promo $record): ?string => $record?->schedule()->hasUnknownStart()
+                        ? 'Время начала не сохранилось, известно только окончание.'
+                        : null)
+                    ->requiredWith(static fn (Get $get, ?Promo $record): ?string => $record?->schedule()->mayKeepUnknownStart($get('daily_end_time'))
+                        ? null
+                        : 'daily_end_time')
+                    ->validationMessages(['required_with' => 'Укажите время начала.']),
+                TimePicker::make('daily_end_time')
+                    ->label('Часы действия, до')
+                    ->seconds(false)
+                    ->helperText('Если окончание раньше начала, акция действует до этого времени следующего дня.')
+                    ->requiredWith('daily_start_time')
+                    ->different('daily_start_time')
+                    ->validationMessages([
+                        'required_with' => 'Укажите время окончания.',
+                        'different' => 'Время начала и окончания не должно совпадать. Чтобы акция действовала весь день, очистите оба поля.',
+                    ]),
                 DatePicker::make('availabe_from')
-                    ->label('Доступно с'),
-                TimePicker::make('available_to')
-                    ->label('Доступно до'),
+                    ->label('Дата начала доступности'),
                 DateTimePicker::make('started_at')
                     ->label('Начато'),
                 DateTimePicker::make('available_till')

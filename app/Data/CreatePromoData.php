@@ -20,7 +20,7 @@ final class CreatePromoData extends Data
      * @param  array<int, string|int>  $categoryIds
      * @param  array<int, int>  $cityIds
      * @param  array<string, string>|null  $socialLinks
-     * @param  array<string, string>|null  $schedule
+     * @param  array<string, mixed>|null  $schedule  Null when the request has no schedule, so the stored one stays
      * @param  array<int, PromoAddressData>|null  $addresses  Null when the request has no addresses, so the stored ones stay
      * @param  array<int, UploadedFile|string|null>|null  $photos  Photos of a new promo
      * @param  array<int, PromoGalleryItemData>|null  $gallery  Changes of a stored gallery, null when the request has none

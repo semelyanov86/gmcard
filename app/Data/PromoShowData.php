@@ -39,6 +39,7 @@ final class PromoShowData extends Data
         public ?array $socialLinks,
         public array $addresses,
         public ?string $promoCode,
+        public ?string $schedule,
     ) {}
 
     public static function fromPromo(Promo $promo): self
@@ -65,6 +66,7 @@ final class PromoShowData extends Data
             socialLinks: $promo->smm_links,
             addresses: $promo->addresses->map(self::mapAddress(...))->values()->all(),
             promoCode: $promo->code,
+            schedule: $promo->schedule()->toDisplayValue(),
         );
     }
 

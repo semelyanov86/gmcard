@@ -6,6 +6,11 @@ return [
     'incomplete_phone' => 'Укажите телефон полностью, например +7 (903) 123-45-67.',
     'photo_not_saved' => 'Не удалось сохранить фотографию. Изменения не применены, попробуйте ещё раз.',
     'too_many_photos' => 'В акции может быть не более :max фотографий.',
+    'schedule' => [
+        'every_day' => 'ежедневно',
+        'next_day' => 'следующего дня',
+        'until' => 'до :end',
+    ],
     'validation' => [
         // promo_type_id
         'promo_type_id.required' => 'Выберите тип акции.',
@@ -73,8 +78,11 @@ return [
         'schedule.days.*.in' => 'Выберите дни недели из списка.',
         'schedule.timeRange.array' => 'Интервал времени указан некорректно.',
         'schedule.timeRange.enabled.boolean' => 'Поле интервала времени указано некорректно.',
+        'schedule.timeRange.start.required' => 'Укажите время начала.',
         'schedule.timeRange.start.string' => 'Время начала указано некорректно.',
         'schedule.timeRange.start.date_format' => 'Время начала укажите в формате ЧЧ:ММ.',
+        'schedule.timeRange.end.required' => 'Укажите время окончания.',
+        'schedule.timeRange.end.different' => 'Время начала и окончания не должно совпадать. Чтобы акция действовала весь день, отключите часы.',
         'schedule.timeRange.end.string' => 'Время окончания указано некорректно.',
         'schedule.timeRange.end.date_format' => 'Время окончания укажите в формате ЧЧ:ММ.',
         'filter_city.string' => 'Фильтр города указан некорректно.',

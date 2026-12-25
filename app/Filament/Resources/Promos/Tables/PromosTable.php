@@ -13,6 +13,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Table;
 use App\Filament\Components\Money;
+use App\Models\Promo;
 
 final class PromosTable
 {
@@ -52,13 +53,13 @@ final class PromosTable
                 DaysAvailabilityColumn::make()
                     ->label('Дни доступности')
                     ->searchable(),
-                TextColumn::make('availabe_from')
-                    ->label('Доступно с')
-                    ->date()
+                TextColumn::make('daily_start_time')
+                    ->label('Часы действия')
+                    ->state(static fn (Promo $record): ?string => $record->schedule()->hoursToDisplayValue())
                     ->sortable(),
-                TextColumn::make('available_to')
-                    ->label('Доступно до')
-                    ->dateTime()
+                TextColumn::make('availabe_from')
+                    ->label('Дата начала доступности')
+                    ->date()
                     ->sortable(),
                 TextColumn::make('started_at')
                     ->label('Начато')
