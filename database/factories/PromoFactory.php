@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Enums\Promo\PromoModerationStatus;
 use App\Enums\Weekday;
 use App\Enums\PromoType;
 use App\Models\AdvCampaign;
@@ -49,5 +50,17 @@ class PromoFactory extends Factory
             'organisation_id' => Organisation::factory(),
             'discount' => fake()->optional(0.8)->numberBetween(5, 50) . '%',
         ];
+    }
+
+    /**
+     * Approved and running now, so it takes a place of the tariff plan.
+     */
+    public function active(): static
+    {
+        return $this->state(fn (): array => [
+            'moderation_status' => PromoModerationStatus::APPROVED,
+            'started_at' => now()->subDay(),
+            'available_till' => now()->addDay(),
+        ]);
     }
 }

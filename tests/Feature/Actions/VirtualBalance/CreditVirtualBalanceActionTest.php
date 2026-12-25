@@ -11,6 +11,8 @@ use App\Models\User;
 use App\Models\VirtualBalance;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 use Override;
 
@@ -135,5 +137,23 @@ class CreditVirtualBalanceActionTest extends TestCase
         $this->assertEquals(50, $user1->virtual_balance);
         $this->assertEquals(100, $user2->virtual_balance);
         $this->assertEquals(200, $user3->virtual_balance);
+    }
+
+    #[TestWith([0])]
+    #[TestWith([-10])]
+    public function test_only_a_positive_number_of_points_can_be_added(int $amount): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create(['virtual_balance' => 100]);
+
+        try {
+            $this->action->handle(new VirtualBalanceData($user->id, CarbonImmutable::now(), $amount, PaymentType::INCOMING));
+            $this->fail('The operation was accepted.');
+        } catch (ValidationException $e) {
+            $this->assertSame(['amount' => ['The amount of points must be positive.']], $e->errors());
+        }
+
+        $this->assertSame(100, $user->refresh()->virtual_balance);
+        $this->assertDatabaseEmpty('virtual_balances');
     }
 }

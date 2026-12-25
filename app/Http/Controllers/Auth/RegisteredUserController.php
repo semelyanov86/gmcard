@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
-use App\Actions\CreditBonusBalanceAction;
+use App\Actions\BonusBalance\CreditBonusBalanceAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegisteredUserRequest;
 use App\Jobs\SendUserToVtigerJob;
@@ -43,7 +43,7 @@ final class RegisteredUserController extends Controller
         $user->assignRole('user');
 
         $registrationBonus = config('bonus.registration_bonus');
-        if (is_numeric($registrationBonus)) {
+        if (is_numeric($registrationBonus) && (int) $registrationBonus > 0) {
             CreditBonusBalanceAction::run($user->id, (int) $registrationBonus);
         }
 

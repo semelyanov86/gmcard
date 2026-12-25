@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Actions\Promo;
 
+use App\Actions\BonusBalance\DebitBonusBalanceAction;
 use App\Actions\Payment\CreatePaymentAction;
 use App\Data\CreatePromoData;
 use App\Data\PaymentData;
 use App\Data\PromoCostData;
+use App\Data\PromoPaymentData;
 use App\Enums\Promo\PromoCostType;
 use App\Enums\Promo\PromoModerationStatus;
 use App\Exceptions\InsufficientFundsException;
@@ -29,11 +31,9 @@ final readonly class CreatePromoAction extends AbstractPromoSaveAction
     public function handle(CreatePromoData $dto): CreatePromoData
     {
         return $this->saveWithPhotos($dto->photos ?? [], function (array $photoPaths) use ($dto): CreatePromoData {
-            $user = User::findOrFail($dto->userId);
-
             $cost = $dto->isDraft
                 ? $this->calculateCostForDraft($dto)
-                : $this->calculateCostForPublication($user, $dto);
+                : $this->payForPublication($dto);
 
             $createData = $this->buildCreateData($dto, $cost, array_first($photoPaths));
 
@@ -65,56 +65,45 @@ final readonly class CreatePromoAction extends AbstractPromoSaveAction
         );
     }
 
-    private function calculateCostForPublication(User $user, CreatePromoData $dto): PromoCostData
+    /**
+     * @throws ValidationException
+     */
+    private function payForPublication(CreatePromoData $dto): PromoCostData
     {
+        // The first query of the transaction, so everything below is read after a parallel placement has finished.
+        $user = User::query()->lockForUpdate()->findOrFail($dto->userId);
+
         /** @var PromoCostData $cost */
         $cost = CalculateAdCostAction::run($user, $dto->durationDays, $dto->showInBanner ?? false);
 
-        if (! $cost->isFree) {
-            $totalCost = $this->applyBonusBalance($user, $cost->totalCost, $dto->useBonusBalance ?? false);
-            if ($totalCost > 0) {
-                $this->createPaymentForPromo($dto, $totalCost);
-            }
+        if ($cost->isFree) {
+            return $cost;
+        }
+
+        $payment = $dto->useBonusBalance
+            ? PromoPaymentData::withBonuses($cost->totalCost, $user->bonus_balance ?? 0)
+            : PromoPaymentData::withMoney($cost->totalCost);
+
+        if ($payment->bonuses > 0) {
+            DebitBonusBalanceAction::run($user->id, $payment->bonuses);
+        }
+
+        if ($payment->money->getMoney()->isPositive()) {
+            $this->createPaymentForPromo($dto, $payment->money);
         }
 
         return $cost;
     }
 
-    private function applyBonusBalance(User $user, int $totalCost, bool $useBonusBalance): int
-    {
-        if (! $useBonusBalance) {
-            return $totalCost;
-        }
-
-        $user->refresh();
-        $bonusAttr = $user->getAttribute('bonus_balance');
-        $availableBonusRub = 0;
-        if (is_int($bonusAttr)) {
-            $availableBonusRub = $bonusAttr;
-        } elseif (is_string($bonusAttr) && is_numeric($bonusAttr)) {
-            $availableBonusRub = (int) $bonusAttr;
-        }
-
-        $neededRub = (int) ceil($totalCost / 100);
-        $debitRub = min($availableBonusRub, $neededRub);
-
-        if ($debitRub > 0) {
-            $user->forceFill(['bonus_balance' => $availableBonusRub - $debitRub])->save();
-            $totalCost -= $debitRub * 100;
-        }
-
-        return $totalCost;
-    }
-
     /**
      * @throws ValidationException
      */
-    private function createPaymentForPromo(CreatePromoData $dto, int $totalCost): void
+    private function createPaymentForPromo(CreatePromoData $dto, MoneyValueObject $amount): void
     {
         try {
             CreatePaymentAction::run(PaymentData::forPromoPlacement(
                 $dto->userId,
-                MoneyValueObject::fromCents($totalCost),
+                $amount,
                 $dto->durationDays,
                 $dto->title,
             ));
