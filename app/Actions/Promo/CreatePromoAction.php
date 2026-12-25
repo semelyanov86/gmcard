@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Actions\Promo;
 
 use App\Actions\Payment\CreatePaymentAction;
-use App\Actions\User\RecalculateUserBalanceAction;
 use App\Data\CreatePromoData;
 use App\Data\PaymentData;
 use App\Data\PromoCostData;
 use App\Enums\Promo\PromoCostType;
 use App\Enums\Promo\PromoModerationStatus;
+use App\Exceptions\InsufficientFundsException;
 use App\Models\Promo;
 use App\Models\User;
 use App\ValueObjects\MoneyValueObject;
@@ -73,7 +73,6 @@ final readonly class CreatePromoAction extends AbstractPromoSaveAction
         if (! $cost->isFree) {
             $totalCost = $this->applyBonusBalance($user, $cost->totalCost, $dto->useBonusBalance ?? false);
             if ($totalCost > 0) {
-                $this->ensureSufficientBalance($user, $totalCost);
                 $this->createPaymentForPromo($dto, $totalCost);
             }
         }
@@ -107,26 +106,23 @@ final readonly class CreatePromoAction extends AbstractPromoSaveAction
         return $totalCost;
     }
 
-    private function ensureSufficientBalance(User $user, int $totalCost): void
-    {
-        $actualBalance = RecalculateUserBalanceAction::run($user->id);
-        if ($actualBalance < $totalCost) {
-            $required = MoneyValueObject::fromCents($totalCost);
-            $available = MoneyValueObject::fromCents($actualBalance);
-            throw ValidationException::withMessages([
-                'balance' => "Недостаточно средств. Требуется: {$required->toDisplayValue()}, доступно: {$available->toDisplayValue()}",
-            ]);
-        }
-    }
-
+    /**
+     * @throws ValidationException
+     */
     private function createPaymentForPromo(CreatePromoData $dto, int $totalCost): void
     {
-        CreatePaymentAction::run(PaymentData::forPromoPlacement(
-            $dto->userId,
-            MoneyValueObject::fromCents($totalCost),
-            $dto->durationDays,
-            $dto->title,
-        ));
+        try {
+            CreatePaymentAction::run(PaymentData::forPromoPlacement(
+                $dto->userId,
+                MoneyValueObject::fromCents($totalCost),
+                $dto->durationDays,
+                $dto->title,
+            ));
+        } catch (InsufficientFundsException $e) {
+            throw ValidationException::withMessages([
+                'balance' => "Недостаточно средств. Требуется: {$e->required->toDisplayValue()}, доступно: {$e->available->toDisplayValue()}",
+            ]);
+        }
     }
 
     /**

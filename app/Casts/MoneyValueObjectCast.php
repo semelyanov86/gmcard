@@ -49,7 +49,7 @@ final class MoneyValueObjectCast implements CastsAttributes, SerializesCastableA
         }
 
         if ($value instanceof MoneyValueObject) {
-            return (int) round($value->toFloat() * 100);
+            return $value->toCents();
         }
 
         return is_int($value) ? $value : (is_string($value) && is_numeric($value) ? (int) $value : null);

@@ -16,9 +16,9 @@ use Throwable;
 
 final class UserAddPayment extends Command
 {
-    protected $signature = 'user:add-payment {user_id} {amount} {type} {description} {--tx=}';
+    protected $signature = 'user:add-payment {user_id} {amount} {type} {description} {--tx=} {--key= : Ключ операции, повторный запуск с ним не создаёт второй платёж}';
 
-    protected $description = 'Создать платёж пользователю и пересчитать его баланс';
+    protected $description = 'Создать платёж пользователю и изменить его баланс';
 
     public function handle(): int
     {
@@ -27,6 +27,7 @@ final class UserAddPayment extends Command
         $typeInput = (string) $this->argument('type');
         $description = (string) $this->argument('description');
         $txInput = $this->option('tx');
+        $operationKey = (string) $this->option('key');
 
         $user = User::query()->find($userId);
         if ($user === null) {
@@ -35,7 +36,7 @@ final class UserAddPayment extends Command
             return self::FAILURE;
         }
 
-        if (! is_numeric($amountInput) || (float) $amountInput <= 0) {
+        if (preg_match('/^\d{1,12}(?:[.,]\d{1,2})?$/', $amountInput) !== 1) {
             $this->error('Amount must be a positive number (e.g., 100 or 99.50).');
 
             return self::FAILURE;
@@ -64,12 +65,8 @@ final class UserAddPayment extends Command
             type: $type,
             description: $description,
             transactionId: $transactionId,
+            operationKey: $operationKey === '' ? null : $operationKey,
         );
-
-        $rawBalance = $user->getRawOriginal('balance');
-        $previousBalanceCents = is_int($rawBalance) ? $rawBalance : 0;
-        $amountCents = (int) $dto->amount->getMoney()->getAmount();
-        $paymentImpactCents = $type === PaymentType::INCOMING ? $amountCents : -$amountCents;
 
         try {
             /** @var Payment $payment */
@@ -85,25 +82,16 @@ final class UserAddPayment extends Command
         }
 
         $user->refresh();
-        $rawNewBalance = $user->getRawOriginal('balance');
-        $newBalanceCents = is_int($rawNewBalance) ? $rawNewBalance : 0;
-        $deltaCents = $newBalanceCents - $previousBalanceCents;
-        $correctionCents = $deltaCents - $paymentImpactCents;
+        $balance = $user->balance ?? MoneyValueObject::fromCents(0);
 
-        $this->info('Платёж создан: ID=' . $payment->id);
+        $this->info(($payment->wasRecentlyCreated ? 'Платёж создан: ID=' : 'Платёж уже был проведён с этим ключом: ID=') . $payment->id);
         $this->line('Пользователь: ' . $user->id);
         $this->line('Тип: ' . $dto->type->value);
         $this->line('Описание: ' . $dto->description);
         $this->line('Сумма: ' . $dto->amount->toDisplayValue());
 
-        $this->line('Предыдущий баланс: ' . MoneyValueObject::fromCents($previousBalanceCents, 'RUB')->toDisplayValue());
-        $this->line('Изменение всего: ' . MoneyValueObject::fromCents(abs($deltaCents), 'RUB')->toDisplayValue() . ($deltaCents >= 0 ? ' (увеличение)' : ' (уменьшение)'));
-        $this->line('Влияние текущего платежа: ' . MoneyValueObject::fromCents(abs($paymentImpactCents), 'RUB')->toDisplayValue() . ($paymentImpactCents >= 0 ? ' (увеличение)' : ' (уменьшение)'));
-        if ($correctionCents !== 0) {
-            $this->line('Коррекция по ранее неучтённым платежам: ' . MoneyValueObject::fromCents(abs($correctionCents), 'RUB')->toDisplayValue() . ($correctionCents >= 0 ? ' (увеличение)' : ' (уменьшение)'));
-        }
-        $this->info('Новый баланс: ' . MoneyValueObject::fromCents($newBalanceCents, 'RUB')->toDisplayValue());
-        $this->line('Новый баланс (копейки): ' . $newBalanceCents);
+        $this->info('Баланс: ' . $balance->toDisplayValue());
+        $this->line('Баланс (копейки): ' . $balance->toCents());
 
         return self::SUCCESS;
     }

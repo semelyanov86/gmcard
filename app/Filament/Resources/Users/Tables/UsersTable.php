@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Users\Tables;
 
+use App\Actions\User\DeleteUserAction;
+use App\Exceptions\UserHasRelatedDataException;
+use App\Models\User;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use App\Filament\Components\Money;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Collection;
 
 final class UsersTable
 {
@@ -92,8 +96,23 @@ final class UsersTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->using(self::deleteUsers(...)),
                 ]),
             ]);
+    }
+
+    /**
+     * @param  Collection<int, User>  $records
+     */
+    private static function deleteUsers(DeleteBulkAction $action, Collection $records): void
+    {
+        foreach ($records as $user) {
+            try {
+                DeleteUserAction::run($user->id);
+            } catch (UserHasRelatedDataException $e) {
+                $action->reportBulkProcessingFailure("user-{$user->id}", "{$user->email}: {$e->getMessage()}");
+            }
+        }
     }
 }

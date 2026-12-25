@@ -22,6 +22,7 @@ class PaymentForm
                     ->required(),
                 Money::input('amount')
                     ->label('Сумма')
+                    ->maxLength(15)
                     ->required(),
                 Select::make('type')
                     ->label('Тип')
@@ -29,10 +30,11 @@ class PaymentForm
                     ->required(),
                 TextInput::make('description')
                     ->label('Описание')
+                    ->maxLength(255)
                     ->required(),
                 TextInput::make('transaction_id')
                     ->label('ID транзакции')
-                    ->numeric(),
+                    ->integer(),
                 Select::make('user_id')
                     ->label('Пользователь')
                     ->relationship('user', 'name')

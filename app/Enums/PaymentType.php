@@ -16,4 +16,12 @@ enum PaymentType: string
     {
         return array_column(self::cases(), 'value', 'value');
     }
+
+    public function opposite(): self
+    {
+        return match ($this) {
+            self::INCOMING => self::OUTGOING,
+            self::OUTGOING => self::INCOMING,
+        };
+    }
 }
