@@ -36,6 +36,14 @@ class UpdatePromoRequest extends CreatePromoRequest
         $rules['gallery.*.remove'] = ['boolean'];
         $rules['addresses.*.id'] = ['nullable', 'integer'];
 
+        $promo = $this->route('promo');
+
+        if ($promo instanceof Promo) {
+            // The form returns fixed days as they are, and an administrator can set them above the limit.
+            $maxDays = max(Promo::MAX_PLACEMENT_DAYS, $promo->placementDaysForForm());
+            $rules['duration_days'] = ['required', 'integer', 'min:1', "max:{$maxDays}"];
+        }
+
         return $rules;
     }
 

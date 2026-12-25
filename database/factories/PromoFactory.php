@@ -35,16 +35,16 @@ class PromoFactory extends Factory
             'availabe_from' => fake()->dateTimeBetween('-1 month', '+1 month'),
             'daily_start_time' => sprintf('%02d:%02d', fake()->numberBetween(0, 11), fake()->numberBetween(0, 59)),
             'daily_end_time' => sprintf('%02d:%02d', fake()->numberBetween(12, 23), fake()->numberBetween(0, 59)),
-            'started_at' => fake()->optional(0.8)->dateTimeBetween('-1 week', '+1 week'),
-            'available_till' => fake()->dateTimeBetween('+1 week', '+3 months'),
+            'moderation_status' => PromoModerationStatus::DRAFT,
+            'started_at' => null,
+            'available_till' => now()->addDays(7),
+            'placement_days' => 7,
             'show_on_home' => fake()->boolean(30),
             'raise_on_top_hours' => fake()->numberBetween(0, 24),
             'restart_after_finish_days' => fake()->numberBetween(0, 30),
             'sales_order_from' => fake()->numberBetween(0, 5000),
             'free_delivery_from' => fake()->numberBetween(0, 3000),
             'free_delivery' => fake()->boolean(40),
-            'approved_at' => fake()->optional(0.6)->dateTimeBetween('-1 week', 'now'),
-            'approving_notes' => fake()->optional(0.3)->paragraph(),
             'crmid' => fake()->optional(0.5)->bothify('CRM###??'),
             'adv_campaign_id' => AdvCampaign::factory(),
             'organisation_id' => Organisation::factory(),
@@ -53,14 +53,43 @@ class PromoFactory extends Factory
     }
 
     /**
+     * Sent to moderation for the first time.
+     */
+    public function pending(): static
+    {
+        return $this->state(fn (): array => [
+            'moderation_status' => PromoModerationStatus::PENDING,
+            'moderation_revision' => 1,
+        ]);
+    }
+
+    /**
      * Approved and running now, so it takes a place of the tariff plan.
      */
     public function active(): static
     {
+        return $this->approved(startsInDays: -1, endsInDays: 1);
+    }
+
+    public function scheduled(): static
+    {
+        return $this->approved(startsInDays: 1, endsInDays: 3);
+    }
+
+    public function completed(): static
+    {
+        return $this->approved(startsInDays: -3, endsInDays: -1);
+    }
+
+    private function approved(int $startsInDays, int $endsInDays): static
+    {
         return $this->state(fn (): array => [
             'moderation_status' => PromoModerationStatus::APPROVED,
-            'started_at' => now()->subDay(),
-            'available_till' => now()->addDay(),
+            'moderation_revision' => 1,
+            'approved_at' => now()->addDays(min(0, $startsInDays)),
+            'started_at' => now()->addDays($startsInDays),
+            'available_till' => now()->addDays($endsInDays),
+            'placement_days' => $endsInDays - $startsInDays,
         ]);
     }
 }

@@ -5,43 +5,46 @@ declare(strict_types=1);
 namespace Tests\Feature\Actions\Promo;
 
 use App\Actions\Promo\CompletePromoAction;
+use App\Enums\Promo\PromoState;
+use App\Exceptions\PromoTransitionException;
 use App\Models\Promo;
-use Carbon\CarbonImmutable;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\PromoDatabaseTestCase;
 
 class CompletePromoActionTest extends PromoDatabaseTestCase
 {
-    public function test_completes_promo(): void
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function statesThatCannotBeCompleted(): array
     {
-        /** @var Promo $promo */
-        $promo = Promo::factory()->create([
-            'available_till' => CarbonImmutable::now()->addDays(7),
-        ]);
-
-        CompletePromoAction::run($promo);
-
-        $promo->refresh();
-        $this->assertNotNull($promo->available_till);
-        $this->assertLessThanOrEqual(
-            CarbonImmutable::now()->timestamp,
-            $promo->available_till->timestamp
-        );
+        return ['pending' => ['pending'], 'scheduled' => ['scheduled'], 'completed' => ['completed']];
     }
 
-    public function test_sets_available_till_to_current_time(): void
+    public function test_completed_promo_ends_at_the_same_moment(): void
     {
+        $this->travelTo('2027-01-03 12:00:00.700');
         /** @var Promo $promo */
-        $promo = Promo::factory()->create([
-            'available_till' => CarbonImmutable::now()->addDays(10),
-        ]);
+        $promo = Promo::factory()->active()->create(['placement_days' => 7]);
 
-        $before = CarbonImmutable::now();
-        CompletePromoAction::run($promo);
-        $after = CarbonImmutable::now();
+        $completed = CompletePromoAction::run($promo);
 
+        $this->assertSame(PromoState::COMPLETED, $completed->state());
         $promo->refresh();
-        $this->assertNotNull($promo->available_till);
-        $this->assertGreaterThanOrEqual($before->timestamp, $promo->available_till->timestamp);
-        $this->assertLessThanOrEqual($after->timestamp, $promo->available_till->timestamp);
+        $this->assertSame('2027-01-03 12:00:00', $promo->available_till?->toDateTimeString());
+        $this->assertSame(7, $promo->placement_days);
+    }
+
+    #[DataProvider('statesThatCannotBeCompleted')]
+    public function test_refuses_a_promo_that_is_not_active(string $state): void
+    {
+        $this->travelTo('2027-01-03 12:00:00');
+        /** @var Promo $promo */
+        $promo = Promo::factory()->{$state}()->create();
+        $end = $promo->available_till?->toDateTimeString();
+
+        $this->assertThrows(static fn (): Promo => CompletePromoAction::run($promo), PromoTransitionException::class);
+
+        $this->assertSame($end, $promo->refresh()->available_till?->toDateTimeString());
     }
 }

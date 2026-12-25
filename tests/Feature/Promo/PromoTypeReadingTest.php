@@ -154,7 +154,7 @@ class PromoTypeReadingTest extends PromoDatabaseTestCase
     public function test_public_pages_show_and_filter_promos_without_a_link(): void
     {
         $category = Category::factory()->createOne();
-        $published = ['moderation_status' => PromoModerationStatus::APPROVED, 'show_on_home' => true];
+        $published = [...$this->published(), 'show_on_home' => true];
         $gift = $this->type(PromoTypeEnum::GIFT);
         $linked = $this->createPromo($this->createOwner(), $gift->id, null, $published);
         $named = $this->createPromo($this->createOwner(), null, 'Подарок', $published);
@@ -187,7 +187,7 @@ class PromoTypeReadingTest extends PromoDatabaseTestCase
     public function test_filter_by_a_type_made_in_the_admin_panel_skips_promos_of_an_unknown_type(): void
     {
         $category = Category::factory()->createOne();
-        $published = ['moderation_status' => PromoModerationStatus::APPROVED, 'show_on_home' => true];
+        $published = [...$this->published(), 'show_on_home' => true];
         $type = PromoType::factory()->createOne();
         $custom = $this->createPromo($this->createOwner(), $type->id, null, $published);
         $unknown = $this->createPromo($this->createOwner(), null, null, $published);
@@ -206,12 +206,24 @@ class PromoTypeReadingTest extends PromoDatabaseTestCase
     public function test_public_page_uses_the_button_text_only_for_a_type_that_has_it(): void
     {
         $button = PromoActionButton::factory()->createOne(['title' => 'Записаться']);
-        $attributes = ['moderation_status' => PromoModerationStatus::APPROVED, 'simple_action_button_id' => $button->id];
+        $attributes = [...$this->published(), 'simple_action_button_id' => $button->id];
         $simple = $this->createPromo($this->createOwner(), null, 'Простая акция', $attributes);
         $coupon = $this->createPromo($this->createOwner(), $this->type(PromoTypeEnum::COUPON)->id, 'Простая акция', $attributes);
 
         $this->assertSame('Записаться', $this->get(route('promo.show', $simple))->assertOk()->inertiaProps('promo.simpleActionButtonTitle'));
         $this->assertNull($this->get(route('promo.show', $coupon))->assertOk()->inertiaProps('promo.simpleActionButtonTitle'));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function published(): array
+    {
+        return [
+            'moderation_status' => PromoModerationStatus::APPROVED,
+            'started_at' => now()->subDay(),
+            'available_till' => now()->addDay(),
+        ];
     }
 
     private function countQueriesOfTheProfile(User $owner): int

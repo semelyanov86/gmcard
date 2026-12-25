@@ -18,46 +18,17 @@ class GetUserPromosActionTest extends PromoDatabaseTestCase
         /** @var User $user */
         $user = User::factory()->create();
 
-        Promo::factory()->create([
-            'user_id' => $user->id,
-            'started_at' => now()->subDay(),
-            'available_till' => now()->addDays(7),
-            'moderation_status' => PromoModerationStatus::APPROVED,
-        ]);
-
-        Promo::factory()->create([
-            'user_id' => $user->id,
-            'started_at' => now()->subDays(10),
-            'available_till' => now()->subDay(),
-            'moderation_status' => PromoModerationStatus::APPROVED,
-        ]);
-
-        Promo::factory()->create([
-            'user_id' => $user->id,
-            'started_at' => null,
-            'moderation_status' => PromoModerationStatus::DRAFT,
-        ]);
-
-        /** @var Promo $moderationPromo */
-        $moderationPromo = Promo::factory()->create([
-            'user_id' => $user->id,
-            'started_at' => null,
-            'available_till' => now()->addDays(7),
-            'moderation_status' => PromoModerationStatus::PENDING,
-        ]);
+        $expected = [
+            'activePromos' => [$this->createPromo($user, 'active'), $this->createPromo($user, 'scheduled')],
+            'completedPromos' => [$this->createPromo($user, 'completed')],
+            'draftPromos' => [$this->createPromo($user, 'draft')],
+            'moderationPromos' => [$this->createPromo($user, 'pending')],
+            'rejectedPromos' => [$this->createPromo($user, 'rejected')],
+        ];
 
         $result = GetUserPromosAction::run($user);
 
-        $this->assertArrayHasKey('activePromos', $result);
-        $this->assertArrayHasKey('completedPromos', $result);
-        $this->assertArrayHasKey('draftPromos', $result);
-        $this->assertArrayHasKey('moderationPromos', $result);
-
-        $this->assertCount(1, $result['activePromos']);
-        $this->assertCount(1, $result['completedPromos']);
-        $this->assertCount(1, $result['draftPromos']);
-        $this->assertCount(1, $result['moderationPromos']);
-        $this->assertContains($moderationPromo->id, array_column($result['moderationPromos'], 'id'));
+        $this->assertEquals($expected, array_map(static fn (array $promos): array => array_column($promos, 'id'), $result));
     }
 
     public function test_returns_empty_arrays_when_no_promos(): void
@@ -79,13 +50,10 @@ class GetUserPromosActionTest extends PromoDatabaseTestCase
         $user = User::factory()->create();
 
         /** @var Promo $promo */
-        $promo = Promo::factory()->create([
+        $promo = Promo::factory()->active()->create([
             'user_id' => $user->id,
             'name' => 'Test Promo',
             'description' => 'Test description',
-            'started_at' => now()->subDay(),
-            'available_till' => now()->addDays(7),
-            'moderation_status' => PromoModerationStatus::APPROVED,
         ]);
 
         $result = GetUserPromosAction::run($user);
@@ -96,5 +64,20 @@ class GetUserPromosActionTest extends PromoDatabaseTestCase
         $this->assertEquals($promo->id, $firstActivePromo->id);
         $this->assertEquals('Test Promo', $firstActivePromo->name);
         $this->assertEquals('Test description', $firstActivePromo->description);
+    }
+
+    /**
+     * @param  'active'|'completed'|'draft'|'pending'|'rejected'|'scheduled'  $state
+     */
+    private function createPromo(User $user, string $state): int
+    {
+        $factory = match ($state) {
+            'draft', 'rejected' => Promo::factory()->state(['moderation_status' => PromoModerationStatus::from($state)]),
+            default => Promo::factory()->{$state}(),
+        };
+        /** @var Promo $promo */
+        $promo = $factory->create(['user_id' => $user->id]);
+
+        return $promo->id;
     }
 }

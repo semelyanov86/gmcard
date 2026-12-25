@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Actions\Promo;
 
 use App\Data\PromoListItemData;
-use App\Enums\Promo\PromoModerationStatus;
 use App\Models\Category;
 use App\Models\Promo;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -34,7 +33,7 @@ final readonly class GetApprovedPromosByCategoryAction
         }
 
         $query = Promo::query()
-            ->where('moderation_status', PromoModerationStatus::APPROVED->value)
+            ->active()
             ->whereHas('categories', fn ($q) => $q->whereIn('category_id', $categoryIds));
 
         if (! empty($filters['promo_type'])) {

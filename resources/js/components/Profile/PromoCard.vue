@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import Tooltip from '@/components/Profile/Tooltip.vue';
 import { ProfilePromo } from '@/types/promo/ProfilePromo';
+import dayjs from 'dayjs';
 import { computed } from 'vue';
 
 const props = defineProps<{
@@ -22,6 +23,19 @@ const coverUrl = computed(() => {
 });
 
 const promoBadgeIcon = computed(() => props.promo.promoTypeIcon || '');
+
+const placementTerm = computed(() => {
+    const format = (date?: string | null) => dayjs(date).format('DD.MM.YYYY HH:mm');
+
+    switch (props.promo.status) {
+        case 'scheduled':
+            return `Начнётся ${format(props.promo.startedAt)}`;
+        case 'completed':
+            return `Завершена ${format(props.promo.availableTill)}`;
+        default:
+            return props.promo.availableTill ? `Срок до ${format(props.promo.availableTill)}` : '';
+    }
+});
 
 function handleImageError(e: Event) {
     const target = e.target as HTMLImageElement;
@@ -51,7 +65,7 @@ function handleImageError(e: Event) {
             </div>
         </div>
         <div class="mt-5 flex items-center justify-between">
-            <span class="text-icon text-sm">{{ props.promo.created_at }}</span>
+            <span class="text-icon text-sm">{{ placementTerm }}</span>
             <!-- <div class="flex items-center gap-1">
                 <LikeIcon />
                 <span class="text-icon text-sm">{{ props.promo.likes_count || 0 }}</span>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Data;
 
 use App\Actions\Promo\LoadPromoTypesAction;
+use App\Enums\Promo\PromoState;
 use App\Enums\PromoTypeField;
 use App\Models\Address;
 use App\Models\Promo;
@@ -24,6 +25,7 @@ final class PromoShowData extends Data
      * }> $addresses
      * @param  array<int, string>  $photos
      * @param  array<string, mixed>|null  $socialLinks
+     * @param  bool  $isCompleted  The page is an archive: it has neither a promo code nor an action button
      */
     public function __construct(
         public int $id,
@@ -42,6 +44,7 @@ final class PromoShowData extends Data
         public array $addresses,
         public ?string $promoCode,
         public ?string $schedule,
+        public bool $isCompleted,
     ) {}
 
     public static function fromPromo(Promo $promo): self
@@ -49,6 +52,7 @@ final class PromoShowData extends Data
         $promo->loadMissing(['photos:id,promo_id,path,sort_order', 'simpleActionButton:id,title']);
         LoadPromoTypesAction::run(new Collection([$promo]));
         $salesOrderFrom = $promo->sales_order_from;
+        $isCompleted = $promo->state() === PromoState::COMPLETED;
 
         return new self(
             id: $promo->id,
@@ -61,7 +65,7 @@ final class PromoShowData extends Data
             )->values()->all(),
             promoTypeIcon: $promo->promoType?->icon,
             promoTypeCode: $promo->promoType?->code,
-            simpleActionButtonTitle: $promo->systemType()?->hasField(PromoTypeField::ACTION_BUTTON)
+            simpleActionButtonTitle: ! $isCompleted && $promo->systemType()?->hasField(PromoTypeField::ACTION_BUTTON)
                 ? $promo->simpleActionButton?->title
                 : null,
             extraConditions: $promo->extra_conditions,
@@ -69,8 +73,9 @@ final class PromoShowData extends Data
             hasFreeDeliveryBadge: (bool) $promo->free_delivery,
             socialLinks: $promo->smm_links,
             addresses: $promo->addresses->map(self::mapAddress(...))->values()->all(),
-            promoCode: $promo->code,
+            promoCode: $isCompleted ? null : $promo->code,
             schedule: $promo->schedule()->toDisplayValue(),
+            isCompleted: $isCompleted,
         );
     }
 

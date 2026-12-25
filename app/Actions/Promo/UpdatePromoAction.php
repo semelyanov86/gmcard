@@ -6,11 +6,9 @@ namespace App\Actions\Promo;
 
 use App\Data\CreatePromoData;
 use App\Data\PromoGalleryItemData;
-use App\Enums\Promo\PromoModerationStatus;
 use App\Models\Promo;
 use App\Models\PromoPhoto;
 use App\ValueObjects\MoneyValueObject;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 
@@ -39,10 +37,11 @@ final readonly class UpdatePromoAction extends AbstractPromoSaveAction
      */
     private function updatePromo(CreatePromoData $dto, array $photoPaths): Promo
     {
-        // The lock keeps two changes of one gallery, or a change and a copy, from mixing.
+        // The lock keeps two changes of one gallery, a change and a copy, or a change and a decision from mixing.
         $promo = Promo::query()->lockForUpdate()->findOrFail($dto->id);
 
-        $promo->fill($this->buildUpdateData($promo, $dto))->save();
+        $promo->fill($this->buildUpdateData($promo, $dto));
+        $this->savePromo($promo, $dto);
 
         if ($dto->gallery === null) {
             $this->replacePhotoSlots($promo, $photoPaths);
@@ -111,18 +110,13 @@ final readonly class UpdatePromoAction extends AbstractPromoSaveAction
      */
     private function buildUpdateData(Promo $promo, CreatePromoData $dto): array
     {
-        $availableTill = $promo->started_at !== null
-            ? $promo->started_at->addDays($dto->durationDays)
-            : CarbonImmutable::now()->addDays($dto->durationDays);
-
-        $updateData = [
+        return [
             ...$this->getTypeChanges($dto),
             'name' => $dto->title,
             'description' => $dto->description,
             'extra_conditions' => $dto->conditions,
             'free_delivery' => $dto->freeDelivery ?? false,
             'show_on_home' => $dto->showInBanner ?? false,
-            'available_till' => $availableTill,
             'sales_order_from' => $dto->minimumOrderAmount,
             'code' => $dto->promoCode,
             'video_link' => $dto->youtubeUrl,
@@ -131,26 +125,5 @@ final readonly class UpdatePromoAction extends AbstractPromoSaveAction
             'free_delivery_from' => $dto->freeDeliveryFrom ?? MoneyValueObject::fromCents(0),
             'simple_action_button_id' => $dto->simpleActionButtonId,
         ];
-
-        if ($dto->isDraft) {
-            $updateData['started_at'] = null;
-            $updateData['moderation_status'] = PromoModerationStatus::DRAFT;
-        } else {
-            if ($promo->moderation_status === PromoModerationStatus::REJECTED) {
-                $updateData['moderation_status'] = PromoModerationStatus::PENDING;
-                $updateData['rejected_at'] = null;
-                $updateData['rejected_by'] = null;
-                $updateData['rejection_reason'] = null;
-            } elseif ($promo->moderation_status === PromoModerationStatus::DRAFT) {
-                $updateData['moderation_status'] = PromoModerationStatus::PENDING;
-            } elseif ($promo->moderation_status === PromoModerationStatus::APPROVED) {
-                $updateData['moderation_status'] = PromoModerationStatus::PENDING;
-                $updateData['approved_at'] = null;
-                $updateData['approved_by'] = null;
-                $updateData['approving_notes'] = null;
-            }
-        }
-
-        return $updateData;
     }
 }

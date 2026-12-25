@@ -58,7 +58,9 @@ final readonly class BuildPromoFormDataAction
             minimumOrderAmount: $this->moneyToInt($promo->sales_order_from),
             freeDelivery: (bool) $promo->free_delivery,
             freeDeliveryFrom: $this->moneyToInt($promo->free_delivery_from),
-            durationDays: $this->resolveDurationDays($promo),
+            durationDays: $promo->placementDaysForForm(),
+            durationIsFixed: $promo->hasFixedPlacementDays(),
+            durationHint: $this->getDurationHint($promo),
             showInBanner: (bool) $promo->show_on_home,
             youtubeUrl: $promo->video_link,
             gallery: $promo->galleryPhotos()
@@ -167,20 +169,15 @@ final readonly class BuildPromoFormDataAction
         return $normalized;
     }
 
-    private function resolveDurationDays(Promo $promo): int
+    private function getDurationHint(Promo $promo): ?string
     {
-        if ($promo->started_at !== null && $promo->available_till !== null) {
-            $days = $promo->started_at->diffInDays($promo->available_till);
+        $key = match (true) {
+            $promo->isPlacementOver() => 'new_placement',
+            $promo->started_at !== null => 'started',
+            $promo->hasFixedPlacementDays() => 'paid',
+            default => null,
+        };
 
-            return (int) max(1, (int) $days);
-        }
-
-        if ($promo->available_till !== null && $promo->created_at !== null) {
-            $days = $promo->created_at->diffInDays($promo->available_till);
-
-            return (int) max(1, (int) $days);
-        }
-
-        return 1;
+        return $key === null ? null : trans()->string("promo.placement_days.{$key}");
     }
 }

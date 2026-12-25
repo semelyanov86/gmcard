@@ -37,9 +37,7 @@ class ModerationControllerTest extends PromoDatabaseTestCase
         $moderator = User::factory()->create();
         $moderator->assignRole('moderator');
         /** @var Promo $promo */
-        $promo = Promo::factory()->create([
-            'moderation_status' => PromoModerationStatus::PENDING,
-        ]);
+        $promo = Promo::factory()->pending()->create();
 
         $response = $this->actingAs($moderator)->get(route('moderation.promos.reject-form', $promo));
 
@@ -52,9 +50,7 @@ class ModerationControllerTest extends PromoDatabaseTestCase
         /** @var User $user */
         $user = User::factory()->create();
         /** @var Promo $promo */
-        $promo = Promo::factory()->create([
-            'moderation_status' => PromoModerationStatus::PENDING,
-        ]);
+        $promo = Promo::factory()->pending()->create();
 
         $response = $this->actingAs($user)->get(route('moderation.promos.reject-form', $promo));
 
@@ -64,9 +60,7 @@ class ModerationControllerTest extends PromoDatabaseTestCase
     public function test_approve_requires_authentication(): void
     {
         /** @var Promo $promo */
-        $promo = Promo::factory()->create([
-            'moderation_status' => PromoModerationStatus::PENDING,
-        ]);
+        $promo = Promo::factory()->pending()->create();
 
         $response = $this->post(route('moderation.promos.approve', $promo));
 
@@ -78,9 +72,7 @@ class ModerationControllerTest extends PromoDatabaseTestCase
         /** @var User $user */
         $user = User::factory()->create();
         /** @var Promo $promo */
-        $promo = Promo::factory()->create([
-            'moderation_status' => PromoModerationStatus::PENDING,
-        ]);
+        $promo = Promo::factory()->pending()->create();
 
         $response = $this->actingAs($user)->post(route('moderation.promos.approve', $promo));
 
@@ -93,11 +85,10 @@ class ModerationControllerTest extends PromoDatabaseTestCase
         $moderator = User::factory()->create();
         $moderator->assignRole('moderator');
         /** @var Promo $promo */
-        $promo = Promo::factory()->create([
-            'moderation_status' => PromoModerationStatus::PENDING,
-        ]);
+        $promo = Promo::factory()->pending()->create();
 
         $response = $this->actingAs($moderator)->post(route('moderation.promos.approve', $promo), [
+            'revision' => 1,
             'message' => 'Looks good!',
         ]);
 
@@ -113,9 +104,7 @@ class ModerationControllerTest extends PromoDatabaseTestCase
     public function test_reject_requires_authentication(): void
     {
         /** @var Promo $promo */
-        $promo = Promo::factory()->create([
-            'moderation_status' => PromoModerationStatus::PENDING,
-        ]);
+        $promo = Promo::factory()->pending()->create();
 
         $response = $this->post(route('moderation.promos.reject', $promo), [
             'rejection_reason' => 'Test rejection reason',
@@ -129,9 +118,7 @@ class ModerationControllerTest extends PromoDatabaseTestCase
         /** @var User $user */
         $user = User::factory()->create();
         /** @var Promo $promo */
-        $promo = Promo::factory()->create([
-            'moderation_status' => PromoModerationStatus::PENDING,
-        ]);
+        $promo = Promo::factory()->pending()->create();
 
         $response = $this->actingAs($user)->post(route('moderation.promos.reject', $promo), [
             'rejection_reason' => 'Test rejection reason',
@@ -146,11 +133,10 @@ class ModerationControllerTest extends PromoDatabaseTestCase
         $moderator = User::factory()->create();
         $moderator->assignRole('moderator');
         /** @var Promo $promo */
-        $promo = Promo::factory()->create([
-            'moderation_status' => PromoModerationStatus::PENDING,
-        ]);
+        $promo = Promo::factory()->pending()->create();
 
         $response = $this->actingAs($moderator)->post(route('moderation.promos.reject', $promo), [
+            'revision' => 1,
             'rejection_reason' => 'Inappropriate content',
             'message' => 'Please review guidelines',
         ]);

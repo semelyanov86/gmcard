@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Promo;
 
-use App\Enums\Promo\PromoModerationStatus;
 use App\Models\Address;
 use App\Models\Organisation;
 use App\Models\Promo;
@@ -294,7 +293,7 @@ class PromoFormRoundTripTest extends PromoDatabaseTestCase
     public function test_public_page_shows_opening_hours_entered_in_the_admin_panel(): void
     {
         /** @var Promo $promo */
-        $promo = Promo::factory()->create(['moderation_status' => PromoModerationStatus::APPROVED]);
+        $promo = Promo::factory()->active()->create();
         $promo->addresses()->attach($this->createAddress(['open_hours' => 'пн-вс: 09:00-21:00']));
 
         $openHours = $this->get(route('promo.show', $promo))->assertOk()->inertiaProps('promo.addresses.0.openHours');

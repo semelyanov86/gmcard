@@ -41,6 +41,8 @@ final class PromoFormData extends Data
         public bool $freeDelivery = false,
         public ?int $freeDeliveryFrom = null,
         public int $durationDays = 1,
+        public bool $durationIsFixed = false,
+        public ?string $durationHint = null,
         public bool $showInBanner = false,
         public ?string $youtubeUrl = null,
         public array $gallery = [],

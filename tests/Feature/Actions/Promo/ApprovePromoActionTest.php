@@ -7,89 +7,88 @@ namespace Tests\Feature\Actions\Promo;
 use App\Actions\Promo\ApprovePromoAction;
 use App\Data\ApprovePromoData;
 use App\Enums\Promo\PromoModerationStatus;
+use App\Exceptions\PromoTransitionException;
 use App\Models\Promo;
 use App\Models\User;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\PromoDatabaseTestCase;
 
 class ApprovePromoActionTest extends PromoDatabaseTestCase
 {
-    public function test_approves_promo(): void
+    /**
+     * @return array<string, array{PromoModerationStatus}>
+     */
+    public static function statusesWithoutAnOpenRequest(): array
     {
-        /** @var User $moderator */
-        $moderator = User::factory()->create();
-        /** @var Promo $promo */
-        $promo = Promo::factory()->create([
-            'moderation_status' => PromoModerationStatus::PENDING,
-            'started_at' => null,
-        ]);
-
-        $dto = new ApprovePromoData(
-            promoId: $promo->id,
-            moderatorId: $moderator->id,
-            message: 'Looks good!',
-        );
-
-        ApprovePromoAction::run($dto);
-
-        $this->assertDatabaseHas('promos', [
-            'id' => $promo->id,
-            'moderation_status' => PromoModerationStatus::APPROVED->value,
-            'approved_by' => $moderator->id,
-        ]);
-        $promo->refresh();
-        $this->assertNotNull($promo->started_at);
-        $this->assertNotNull($promo->approved_at);
-        $this->assertEquals('Looks good!', $promo->approving_notes);
+        return [
+            'draft' => [PromoModerationStatus::DRAFT],
+            'approved' => [PromoModerationStatus::APPROVED],
+            'rejected' => [PromoModerationStatus::REJECTED],
+        ];
     }
 
-    public function test_sets_started_at_when_null(): void
+    public function test_first_approval_starts_the_whole_ordered_term(): void
     {
+        $this->travelTo('2027-01-03 12:00:00');
         /** @var User $moderator */
         $moderator = User::factory()->create();
         /** @var Promo $promo */
-        $promo = Promo::factory()->create([
-            'moderation_status' => PromoModerationStatus::PENDING,
-            'started_at' => null,
-        ]);
+        $promo = Promo::factory()->pending()->create(['placement_days' => 1, 'available_till' => '2027-01-02 12:00:00']);
 
-        $dto = new ApprovePromoData(
-            promoId: $promo->id,
-            moderatorId: $moderator->id,
-        );
-
-        ApprovePromoAction::run($dto);
+        ApprovePromoAction::run(new ApprovePromoData($promo->id, $moderator->id, revision: 1, message: 'Looks good!'));
 
         $promo->refresh();
-        $this->assertNotNull($promo->started_at);
+        $this->assertSame(PromoModerationStatus::APPROVED, $promo->moderation_status);
+        $this->assertSame('2027-01-03 12:00:00', $promo->started_at?->toDateTimeString());
+        $this->assertSame('2027-01-04 12:00:00', $promo->available_till?->toDateTimeString());
+        $this->assertSame('2027-01-03 12:00:00', $promo->approved_at?->toDateTimeString());
+        $this->assertSame($moderator->id, $promo->approved_by);
+        $this->assertSame('Looks good!', $promo->approving_notes);
     }
 
-    public function test_clears_rejected_fields(): void
+    public function test_start_set_by_an_administrator_stays(): void
     {
-        /** @var User $moderator */
-        $moderator = User::factory()->create();
-        /** @var User $rejectedBy */
-        $rejectedBy = User::factory()->create();
+        $this->travelTo('2027-01-03 12:00:00');
         /** @var Promo $promo */
-        $promo = Promo::factory()->create([
-            'moderation_status' => PromoModerationStatus::REJECTED,
-            'rejected_at' => now()->subDay(),
-            'rejected_by' => $rejectedBy->id,
-            'rejection_reason' => 'Test rejection reason',
+        $promo = Promo::factory()->pending()->create([
+            'started_at' => '2027-01-10 09:00:00',
+            'available_till' => '2027-01-12 09:00:00',
         ]);
 
-        $dto = new ApprovePromoData(
-            promoId: $promo->id,
-            moderatorId: $moderator->id,
+        ApprovePromoAction::run(new ApprovePromoData($promo->id, $promo->user_id, revision: 1));
+
+        $promo->refresh();
+        $this->assertSame('2027-01-10 09:00:00', $promo->started_at?->toDateTimeString());
+        $this->assertSame('2027-01-12 09:00:00', $promo->available_till?->toDateTimeString());
+    }
+
+    #[DataProvider('statusesWithoutAnOpenRequest')]
+    public function test_refuses_a_promo_that_is_not_on_moderation(PromoModerationStatus $status): void
+    {
+        /** @var Promo $promo */
+        $promo = Promo::factory()->create(['moderation_status' => $status, 'moderation_revision' => 1]);
+
+        $this->assertThrows(
+            static fn (): Promo => ApprovePromoAction::run(new ApprovePromoData($promo->id, $promo->user_id, revision: 1)),
+            PromoTransitionException::class,
         );
 
-        ApprovePromoAction::run($dto);
+        $this->assertSame($status, $promo->refresh()->moderation_status);
+        $this->assertNull($promo->started_at);
+        $this->assertDatabaseCount('promo_moderation_decisions', 0);
+    }
 
-        $this->assertDatabaseHas('promos', [
-            'id' => $promo->id,
-            'moderation_status' => PromoModerationStatus::APPROVED->value,
-            'rejected_at' => null,
-            'rejected_by' => null,
-            'rejection_reason' => null,
-        ]);
+    public function test_refuses_a_promo_without_a_known_term(): void
+    {
+        /** @var Promo $promo */
+        $promo = Promo::factory()->pending()->create(['placement_days' => null, 'available_till' => now()->addHours(30)]);
+
+        $this->assertThrows(
+            static fn (): Promo => ApprovePromoAction::run(new ApprovePromoData($promo->id, $promo->user_id, revision: 1)),
+            PromoTransitionException::class,
+            'Акция не одобрена: у неё не сохранился срок размещения.',
+        );
+
+        $this->assertSame(PromoModerationStatus::PENDING, $promo->refresh()->moderation_status);
     }
 }

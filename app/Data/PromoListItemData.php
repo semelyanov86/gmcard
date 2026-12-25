@@ -5,13 +5,17 @@ declare(strict_types=1);
 namespace App\Data;
 
 use App\Actions\Promo\LoadPromoTypesAction;
-use App\Enums\Promo\PromoModerationStatus;
 use App\Models\Promo;
 use Illuminate\Database\Eloquent\Collection;
 use Spatie\LaravelData\Data;
 
 final class PromoListItemData extends Data
 {
+    /**
+     * @param  string  $status  See App\Enums\Promo\PromoState
+     * @param  string|null  $availableTill  End of the placement, null until it has a start
+     * @param  int  $revision  Version for the decision of a moderator
+     */
     public function __construct(
         public int $id,
         public string $name,
@@ -26,6 +30,7 @@ final class PromoListItemData extends Data
         public ?string $promoTypeIcon,
         public ?string $startedAt,
         public ?string $availableTill,
+        public int $revision,
         public ?string $code,
         public ?string $rejectionReason = null,
         public ?string $rejectionMessage = null,
@@ -49,8 +54,6 @@ final class PromoListItemData extends Data
 
     private static function fromPromo(Promo $promo): self
     {
-        $status = self::determineStatus($promo);
-
         /** @var list<string> $photoPaths */
         $photoPaths = $promo->photos
             ->pluck('path')
@@ -69,7 +72,7 @@ final class PromoListItemData extends Data
             name: $promo->name,
             description: $promo->description,
             img: $promo->img,
-            status: $status,
+            status: $promo->state()->value,
             salesOrderFrom: $promo->sales_order_from ? (int) round($promo->sales_order_from->toFloat()) : null,
             extraConditions: $promo->extra_conditions,
             type: $promo->typeName(),
@@ -77,32 +80,12 @@ final class PromoListItemData extends Data
             promoTypeId: $promo->promoType?->id,
             promoTypeIcon: $promoTypeIcon,
             startedAt: $promo->started_at?->toIso8601String(),
-            availableTill: $promo->available_till?->toIso8601String(),
+            availableTill: $promo->started_at === null ? null : $promo->available_till?->toIso8601String(),
+            revision: $promo->moderationRevision(),
             code: $promo->code,
             rejectionReason: $promo->rejection_reason,
             rejectionMessage: $promo->rejection_message,
             photos: $photos,
         );
-    }
-
-    private static function determineStatus(Promo $promo): string
-    {
-        if ($promo->moderation_status === PromoModerationStatus::PENDING) {
-            return 'moderation';
-        }
-
-        if ($promo->moderation_status === PromoModerationStatus::REJECTED) {
-            return 'rejected';
-        }
-
-        if ($promo->moderation_status === PromoModerationStatus::DRAFT || $promo->started_at === null) {
-            return 'draft';
-        }
-
-        if ($promo->available_till !== null && $promo->available_till->isPast()) {
-            return 'completed';
-        }
-
-        return 'active';
     }
 }

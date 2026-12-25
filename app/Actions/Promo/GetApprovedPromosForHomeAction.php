@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Actions\Promo;
 
 use App\Data\PromoListItemData;
-use App\Enums\Promo\PromoModerationStatus;
 use App\Models\Promo;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -23,7 +22,7 @@ final readonly class GetApprovedPromosForHomeAction
     public function handle(array $filters = []): array
     {
         $query = Promo::query()
-            ->where('moderation_status', PromoModerationStatus::APPROVED->value)
+            ->active()
             ->where('show_on_home', true);
 
         if (! empty($filters['promo_type'])) {

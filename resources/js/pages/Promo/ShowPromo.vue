@@ -40,6 +40,7 @@ const props = defineProps<{
         socialLinks?: Record<string, string[] | null> | null;
         promoCode?: string | null;
         schedule?: string | null;
+        isCompleted: boolean;
         addresses: Array<{
             id: number;
             name: string;
@@ -81,7 +82,11 @@ function copyPromoCode(): void {
                 <CategoriesMenu :categories="props.categories" />
 
                 <div class="saleBlocks mt-12 flex w-full items-start overflow-visible">
-                    <div id="promoHiddenMob" class="salesLink1 mb-10 hidden rounded-3xl border bg-white py-4 shadow-2xl">
+                    <div
+                        v-if="!props.promo.isCompleted"
+                        id="promoHiddenMob"
+                        class="salesLink1 mb-10 hidden rounded-3xl border bg-white py-4 shadow-2xl"
+                    >
                         <div class="">
                             <p class="flex items-center px-6 py-2">
                                 До конца акции
@@ -124,7 +129,7 @@ function copyPromoCode(): void {
                             </div>
                         </div>
                     </div>
-                    <div id="promoCopyMob" class="mb-10 hidden rounded-3xl border bg-white py-4 shadow-2xl">
+                    <div v-if="!props.promo.isCompleted" id="promoCopyMob" class="mb-10 hidden rounded-3xl border bg-white py-4 shadow-2xl">
                         <div class="relative h-full w-full rounded-3xl px-12 py-20 shadow-2xl">
                             <svg
                                 id="closeThePromoMob"
@@ -186,6 +191,7 @@ function copyPromoCode(): void {
                                 :extra-conditions="props.promo.extraConditions"
                                 :sales-order-from="props.promo.salesOrderFrom"
                                 :available-till="props.promo.availableTill"
+                                :is-completed="props.promo.isCompleted"
                                 :schedule="props.promo.schedule"
                                 :promo-type-code="props.promo.promoTypeCode"
                                 :simple-action-button-title="props.promo.simpleActionButtonTitle"

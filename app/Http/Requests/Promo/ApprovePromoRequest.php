@@ -19,6 +19,7 @@ class ApprovePromoRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'revision' => ['nullable', 'integer'],
             'message' => ['nullable', 'string', 'max:500'],
         ];
     }

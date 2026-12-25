@@ -12,12 +12,27 @@ use App\Models\PromoType;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Override;
 
 class EditPromo extends EditRecord
 {
     protected static string $resource = PromoResource::class;
+
+    /**
+     * The term of the placement that the administrator sees in the form. While the form is open, the owner
+     * can complete the promo and a moderator can start it.
+     *
+     * @var array<string, int|string|null>
+     */
+    #[Locked]
+    public array $shownTerm = [];
+
+    /** The lock of the promo has to last until the form is saved. */
+    protected ?bool $hasDatabaseTransactions = true;
 
     /**
      * @param  array<string, mixed>  $data
@@ -27,12 +42,14 @@ class EditPromo extends EditRecord
     protected function mutateFormDataBeforeFill(array $data): array
     {
         $schedule = $this->getPromo()->schedule();
+        $this->shownTerm = $this->getTerm($this->getPromo());
 
         return [
             ...$data,
             'promo_type_id' => $this->getStoredTypeId(),
             'daily_start_time' => $schedule->start,
             'daily_end_time' => $schedule->end,
+            ...$this->shownTerm,
         ];
     }
 
@@ -51,6 +68,43 @@ class EditPromo extends EditRecord
             ...$this->getDiscountChanges($type),
             ...$this->getPromo()->schedule()->hourChanges($data['daily_start_time'], $data['daily_end_time']),
         ];
+    }
+
+    /**
+     * The term is saved only when the administrator changed it, other changes must not bring back the old one.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    #[Override]
+    protected function handleRecordUpdate(Model $record, array $data): Model
+    {
+        assert($record instanceof Promo);
+
+        $term = array_intersect_key($data, $this->shownTerm);
+        $changes = array_filter(
+            $term,
+            fn (mixed $value, string $field): bool => $value !== $this->shownTerm[$field],
+            ARRAY_FILTER_USE_BOTH,
+        );
+
+        if ($changes !== []) {
+            $this->ensureTermIsStillShown($record, array_key_first($changes));
+        }
+
+        // Saving moves "updated_at", which may be the only source of the days in a promo of the previous release.
+        if (array_key_exists('placement_days', $record->getAttributes()) && $record->placement_days === null) {
+            $changes += ['placement_days' => $this->shownTerm['placement_days']];
+        }
+
+        return parent::handleRecordUpdate($record, [...array_diff_key($data, $term), ...$changes]);
+    }
+
+    /**
+     * The next save is compared with the term that is stored now.
+     */
+    protected function afterSave(): void
+    {
+        $this->showTerm($this->getPromo());
     }
 
     #[Override]
@@ -73,6 +127,43 @@ class EditPromo extends EditRecord
         return $hasDiscount || $type->id === $this->getStoredTypeId()
             ? []
             : ['discount' => null, 'discount_amount' => null, 'discount_currency' => null];
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    private function ensureTermIsStillShown(Promo $promo, string $changedField): void
+    {
+        $current = Promo::query()->lockForUpdate()->findOrFail($promo->id);
+
+        if ($this->getTerm($current) === $this->shownTerm) {
+            return;
+        }
+
+        // Now the administrator sees the current term, so the next save is a deliberate one.
+        $this->showTerm($current);
+
+        throw ValidationException::withMessages([
+            "data.{$changedField}" => 'Срок акции изменился, пока форма была открыта. Проверьте новые значения и сохраните ещё раз.',
+        ]);
+    }
+
+    private function showTerm(Promo $promo): void
+    {
+        $this->shownTerm = $this->getTerm($promo);
+        $this->data = [...$this->data ?? [], ...$this->shownTerm];
+    }
+
+    /**
+     * @return array<string, int|string|null>
+     */
+    private function getTerm(Promo $promo): array
+    {
+        return [
+            'placement_days' => $promo->placementDays(),
+            'started_at' => $promo->started_at?->toDateTimeString(),
+            'available_till' => $promo->available_till?->toDateTimeString(),
+        ];
     }
 
     private function getStoredTypeId(): ?int

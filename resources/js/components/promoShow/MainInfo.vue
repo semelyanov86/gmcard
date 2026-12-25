@@ -14,6 +14,7 @@ const props = defineProps<{
     extraConditions?: string | null;
     salesOrderFrom?: number | null;
     availableTill?: string | null;
+    isCompleted?: boolean;
     schedule?: string | null;
 }>();
 
@@ -24,6 +25,8 @@ const emit = defineEmits<{
 dayjs.extend(duration);
 
 const timeLeft = ref('Срок не указан');
+/** An open page becomes an archive too when the time runs out. */
+const isOver = ref(props.isCompleted ?? false);
 let timer: ReturnType<typeof setInterval> | null = null;
 
 function updateTimeLeft(): void {
@@ -40,7 +43,7 @@ function updateTimeLeft(): void {
 
     const diffMs = endDate.diff(dayjs());
     if (diffMs <= 0) {
-        timeLeft.value = 'Акция завершена';
+        isOver.value = true;
         if (timer) {
             clearInterval(timer);
             timer = null;
@@ -58,8 +61,12 @@ function updateTimeLeft(): void {
 }
 
 onMounted(() => {
-    updateTimeLeft();
+    if (isOver.value) {
+        return;
+    }
+
     timer = setInterval(updateTimeLeft, 1000);
+    updateTimeLeft();
 });
 
 onUnmounted(() => {
@@ -73,7 +80,8 @@ onUnmounted(() => {
 <template>
     <div class="salesLink2 rounded-3xl border bg-white py-4 shadow-2xl">
         <div class="">
-            <p class="flex items-center px-6 py-2">
+            <p v-if="isOver" class="px-6 py-2 font-bold">Акция завершена</p>
+            <p v-else class="flex items-center px-6 py-2">
                 До конца акции
                 <img src="/images/png/images/alarm.png" class="mx-2 opacity-50" alt="time" />
                 <strong>{{ timeLeft }}</strong>
@@ -103,7 +111,7 @@ onUnmounted(() => {
                     </template>
                 </div>
             </div>
-            <div class="w-full px-3">
+            <div v-if="!isOver" class="w-full px-3">
                 <PromoTypeActionButton
                     :promo-type-code="promoTypeCode"
                     :custom-label="simpleActionButtonTitle"

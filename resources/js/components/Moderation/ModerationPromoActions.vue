@@ -8,6 +8,7 @@ import { ModalLink } from '@inertiaui/modal-vue';
 
 interface Props {
     promoId: number;
+    revision?: number;
     onApprove?: () => void;
 }
 
@@ -17,7 +18,7 @@ const props = defineProps<Props>();
 <template>
     <div class="mt-7 flex flex-col items-center gap-4">
         <ModalLink
-            :href="route('moderation.promos.reject-form', props.promoId)"
+            :href="route('moderation.promos.reject-form', { promo: props.promoId, revision: props.revision })"
             data-tooltip-target="tooltip-reject"
             data-tooltip-placement="top"
             class="relative"
