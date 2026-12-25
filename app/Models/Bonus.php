@@ -20,14 +20,8 @@ class Bonus extends Model
         'amount',
         'code',
         'type',
-    ];
-
-    protected $guarded = [
-        'id',
         'source_id',
         'target_id',
-        'created_at',
-        'updated_at',
     ];
 
     /**

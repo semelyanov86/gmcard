@@ -11,11 +11,11 @@ import ActivePromos from '@/components/Profile/ActivePromos.vue';
 import CompletedPromos from '@/components/Profile/CompletedPromos.vue';
 import DraftPromos from '@/components/Profile/DraftPromos.vue';
 import ModerationPromos from '@/components/Profile/ModerationPromos.vue';
+import PendingPromos from '@/components/Profile/PendingPromos.vue';
 import ProfileSidebar from '@/components/Profile/ProfileSidebar.vue';
 import RejectedPromos from '@/components/Profile/RejectedPromos.vue';
 import FlashToaster from '@/components/system/FlashToaster.vue';
-import { MODERATOR_ROLES } from '@/composables/useUserRoles';
-import type { AppPageProps, CategoryModel, CityModel, ContactModel, MenuData, User } from '@/types';
+import type { AppPageProps, CategoryModel, CityModel, ContactModel, MenuData, ProfileModel } from '@/types';
 import { ProfileTab } from '@/types/enums/profile';
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
@@ -27,11 +27,13 @@ const props = defineProps<{
     contact: ContactModel;
     categories?: CategoryModel[];
     navbarMenu: MenuData[];
-    user: User | null;
+    /** This and the pending promos are absent for the seconds of a deploy when the new assets are served by the previous PHP code */
+    profile?: ProfileModel;
     cities?: CityModel[];
     activePromos: any[];
     completedPromos: any[];
     draftPromos: any[];
+    pendingPromos?: any[];
     rejectedPromos: any[];
     moderationPromos: any[];
 }>();
@@ -40,9 +42,8 @@ const activeTab = ref(ProfileTab.Profile);
 const isAdminModalOpen = ref(false);
 const selectedRejectedPromo = ref<any>(null);
 
-const isModerator = computed(() => {
-    return page.props.userData?.role && MODERATOR_ROLES.includes(page.props.userData.role);
-});
+const currentUser = computed(() => page.props.auth.user);
+const canModerate = computed(() => currentUser.value?.can?.moderatePromos ?? false);
 
 const openAdminModal = (promo: any) => {
     selectedRejectedPromo.value = promo;
@@ -58,7 +59,7 @@ const selectedRejectionReason = computed(() => selectedRejectedPromo.value?.reje
 const selectedRejectionMessage = computed(() => selectedRejectedPromo.value?.rejectionMessage ?? null);
 
 const cityLabel = computed(() => {
-    const id = page.props.userData?.city;
+    const id = props.profile?.city;
     if (id == null) {
         return null;
     }
@@ -123,12 +124,12 @@ const cityLabel = computed(() => {
                                     </div>
                                 </div>
                                 <div class="flex flex-col items-start gap-3">
-                                    <h2 class="w-full text-3xl">{{ props.user?.name || 'Гость' }}</h2>
-                                    <p class="w-full text-primary">{{ page.props.userData?.age || 'Возраст не указан' }} лет</p>
+                                    <h2 class="w-full text-3xl">{{ currentUser?.name || 'Гость' }}</h2>
+                                    <p class="w-full text-primary">{{ props.profile?.age || 'Возраст не указан' }} лет</p>
                                     <ul>
                                         <li>
                                             <span>Место работы:</span>
-                                            <span class="text-primary">{{ page.props.userData?.job || 'Не указано' }}</span>
+                                            <span class="text-primary">{{ props.profile?.job || 'Не указано' }}</span>
                                         </li>
                                         <li>
                                             <span>Место проживания:</span>
@@ -136,14 +137,14 @@ const cityLabel = computed(() => {
                                         </li>
                                         <li>
                                             <span>Страна:</span>
-                                            <span class="text-primary">{{ page.props.userData?.country || 'Не указано' }}</span>
+                                            <span class="text-primary">{{ props.profile?.country || 'Не указано' }}</span>
                                         </li>
                                     </ul>
-                                    <p class="w-full text-primary">{{ props.user?.email }}</p>
+                                    <p class="w-full text-primary">{{ currentUser?.email }}</p>
                                     <div class="w-full border-t border-b py-2">
                                         <p class="font-semibold">Баланс</p>
                                         <div class="flex items-center gap-4">
-                                            <span class="text-header text-3xl">{{ page.props.userData?.balance || 0 }} руб.</span>
+                                            <span class="text-header text-3xl">{{ props.profile?.balance || 0 }} руб.</span>
                                             <p class="cursor-pointer text-sm text-primary hover:underline">Пополнить</p>
                                             <p
                                                 data-tooltip-target="tooltip-not-money"
@@ -161,8 +162,8 @@ const cityLabel = computed(() => {
                                                 <div class="tooltip-arrow" data-popper-arrow></div>
                                             </div>
                                         </div>
-                                        <p v-if="page.props.userData?.reserved_balance" class="mt-1 text-sm text-gray-500">
-                                            В резерве за акции на модерации: {{ page.props.userData.reserved_balance }} руб.
+                                        <p v-if="props.profile?.reservedBalance" class="mt-1 text-sm text-gray-500">
+                                            В резерве за акции на модерации: {{ props.profile.reservedBalance }} руб.
                                         </p>
                                     </div>
                                     <Link :href="route('promos.create')" class="rounded-lg bg-primary px-4 py-2 text-white hover:opacity-90"
@@ -175,9 +176,10 @@ const cityLabel = computed(() => {
                     </div>
                     <div></div>
                 </div>
-                <ModerationPromos v-if="isModerator && activeTab === ProfileTab.Moderation" :promos="props.moderationPromos" />
+                <ModerationPromos v-if="canModerate && activeTab === ProfileTab.Moderation" :promos="props.moderationPromos" />
                 <ActivePromos v-show="activeTab === ProfileTab.Active" :promos="props.activePromos" />
                 <CompletedPromos v-show="activeTab === ProfileTab.Completed" :promos="props.completedPromos" />
+                <PendingPromos v-show="activeTab === ProfileTab.Pending" :promos="props.pendingPromos ?? []" />
                 <DraftPromos v-show="activeTab === ProfileTab.Drafts" :promos="props.draftPromos" />
                 <RejectedPromos
                     v-show="activeTab === ProfileTab.Rejected"
@@ -196,7 +198,7 @@ const cityLabel = computed(() => {
                         </button>
                     </div>
                 </ModalWindow>
-                <ProfileSidebar v-model="activeTab" :user-data="page.props.userData" />
+                <ProfileSidebar v-model="activeTab" :can-moderate="canModerate" />
             </div>
         </div>
     </section>

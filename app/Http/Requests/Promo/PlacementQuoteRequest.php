@@ -13,9 +13,7 @@ class PlacementQuoteRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        $promo = $this->route('promo');
-
-        return ! $promo instanceof Promo || $promo->user_id === $this->user()?->id;
+        return true;
     }
 
     /**

@@ -2,8 +2,6 @@
 import Tooltip from '@/components/Profile/Tooltip.vue';
 import ApproveIcon from '@/components/Promo/icons/ApproveIcon.vue';
 import DeleteIcon from '@/components/Promo/icons/DeleteIcon.vue';
-import EditIcon from '@/components/Promo/icons/EditIcon.vue';
-import { Link } from '@inertiajs/vue3';
 import { ModalLink } from '@inertiaui/modal-vue';
 
 interface Props {
@@ -31,10 +29,5 @@ const props = defineProps<Props>();
             <ApproveIcon />
         </button>
         <Tooltip id="tooltip-approve" text="Одобрить" :show="true" />
-
-        <Link :href="route('promos.edit', props.promoId)" data-tooltip-target="tooltip-edit" data-tooltip-placement="top" class="relative">
-            <EditIcon />
-        </Link>
-        <Tooltip id="tooltip-edit" text="Редактировать" :show="true" />
     </div>
 </template>

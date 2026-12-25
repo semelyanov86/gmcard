@@ -6,7 +6,6 @@ namespace App\Filament\Components\Actions;
 
 use App\Actions\Payment\CompensatePaymentAction;
 use App\Exceptions\PaymentException;
-use App\Filament\Resources\Payments\PaymentResource;
 use App\Models\Payment;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
@@ -20,7 +19,7 @@ final class PaymentCompensateAction
             ->label('Компенсировать')
             ->icon(Heroicon::ArrowUturnLeft)
             ->color('danger')
-            ->authorize(static fn (): bool => PaymentResource::canCompensate())
+            ->authorize('compensate')
             ->visible(static fn (Payment $record): bool => $record->compensates_payment_id === null && $record->compensation === null)
             ->requiresConfirmation()
             ->modalHeading(static fn (Payment $record): string => "Компенсировать платёж №{$record->id}?")

@@ -12,13 +12,10 @@ import PromoDescription from '@/components/promoShow/PromoDescription.vue';
 import PromoImage from '@/components/promoShow/PromoImage.vue';
 import PromoTypeAccentLine from '@/components/promoShow/PromoTypeAccentLine.vue';
 import PromoTypeActionButton from '@/components/promoShow/PromoTypeActionButton.vue';
-import type { AppPageProps, CategoryModel, ContactModel, MenuData } from '@/types';
-import { usePage } from '@inertiajs/vue3';
+import type { CategoryModel, ContactModel, MenuData } from '@/types';
 import { useClipboard } from '@vueuse/core';
 import { computed, ref } from 'vue';
 import '../../../css/internal/output.css';
-
-const page = usePage<AppPageProps>();
 
 const props = defineProps<{
     contact: ContactModel;
@@ -72,7 +69,7 @@ function copyPromoCode(): void {
 
 <template>
     <div class="promo-page">
-        <Header :user-data="page.props.userData" />
+        <Header />
 
         <section class="body promo-show-section h-full max-w-full pb-9">
             <MobileMenu />

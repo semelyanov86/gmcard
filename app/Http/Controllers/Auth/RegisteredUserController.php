@@ -33,12 +33,12 @@ final class RegisteredUserController extends Controller
      */
     public function store(RegisteredUserRequest $request): RedirectResponse
     {
-        $user = User::create([
+        $user = new User([
             'name' => $request->string('name')->toString(),
             'email' => $request->string('email')->toString(),
-            'password' => Hash::make($request->string('password')->toString()),
             'code' => $request->string('code')->toString(),
         ]);
+        $user->forceFill(['password' => Hash::make($request->string('password')->toString())])->save();
 
         $user->assignRole('user');
 

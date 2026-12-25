@@ -28,15 +28,11 @@ final readonly class ResolveGoogleUserAction
             ->first();
 
         if (! $user) {
-            $user = User::create([
-                'name' => $name,
-                'email' => $email,
-                'google_id' => $googleId,
-                'password' => Str::password(32),
-            ]);
+            $user = new User(['name' => $name, 'email' => $email]);
+            $user->forceFill(['google_id' => $googleId, 'password' => Str::password(32)])->save();
             $isNewUser = true;
         } elseif (! $user->google_id) {
-            $user->update(['google_id' => $googleId]);
+            $user->forceFill(['google_id' => $googleId])->save();
         }
 
         if ($isNewUser) {

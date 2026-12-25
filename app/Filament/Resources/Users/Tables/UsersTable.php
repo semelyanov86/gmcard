@@ -97,6 +97,7 @@ final class UsersTable
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
+                        ->authorizeIndividualRecords()
                         ->using(self::deleteUsers(...)),
                 ]),
             ]);

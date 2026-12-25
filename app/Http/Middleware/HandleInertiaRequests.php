@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
-use App\Data\UserData;
+use App\Data\CurrentUserData;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -47,21 +47,14 @@ class HandleInertiaRequests extends Middleware
         $str = Inspiring::quotes()->random();
         [$message, $author] = str($str)->explode('-');
 
-        $user = $request->user();
-
-        $userData = null;
-        if ($user && ! $request->routeIs('logout')) {
-            $userData = UserData::fromModel($user, loadRoles: true);
-        }
-
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'quote' => ['message' => mb_trim((string) $message), 'author' => mb_trim((string) $author)],
             'auth' => [
-                'user' => $user,
+                // Read when the page is rendered, so a sign-in or a sign-out during the request is already seen.
+                'user' => static fn (): ?CurrentUserData => ($user = $request->user()) === null ? null : CurrentUserData::fromModel($user),
             ],
-            'userData' => $userData,
             'ziggy' => [
                 ...(new Ziggy())->toArray(),
                 'location' => $request->url(),

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Users\Schemas;
 
+use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use App\Filament\Components\RolesSelect;
 use App\Filament\Resources\TariffPlans\Schemas\TariffPlanForm;
+use App\Filament\Resources\TariffPlans\TariffPlanResource;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Schema;
@@ -82,6 +84,7 @@ class UserForm
                     ->searchable()
                     ->preload()
                     ->createOptionForm(static fn (Schema $schema): Schema => TariffPlanForm::configure($schema))
+                    ->createOptionAction(static fn (Action $action): Action => $action->authorize(TariffPlanResource::canCreate(...)))
                     ->placeholder('Выберите тарифный план'),
                 DatePicker::make('birth_date')
                     ->label('Дата рождения'),

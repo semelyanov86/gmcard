@@ -4303,14 +4303,6 @@ a {
     background-size: contain;
 }
 
-.modal_acc {
-    position: absolute !important;
-    transform: none !important;
-    top: 70px !important;
-    right: 0 !important;
-    box-shadow: none !important;
-}
-
 .hand {
     animation-name: spin-top;
     animation-duration: 5s;

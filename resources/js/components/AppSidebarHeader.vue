@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { SidebarTrigger } from '@/components/ui/sidebar';
@@ -20,7 +20,7 @@ withDefaults(
 );
 
 const page = usePage();
-const auth = computed(() => page.props.auth);
+const user = computed(() => page.props.auth.user);
 </script>
 
 <template>
@@ -41,19 +41,18 @@ const auth = computed(() => page.props.auth);
                 />
             </div>
 
-            <DropdownMenu>
+            <DropdownMenu v-if="user">
                 <DropdownMenuTrigger :as-child="true">
                     <Button variant="ghost" size="icon" class="relative size-10 w-auto cursor-pointer rounded-full p-1">
                         <Avatar class="size-8 overflow-hidden rounded-full">
-                            <AvatarImage v-if="auth.user.avatar" :src="auth.user.avatar" :alt="auth.user.name" />
                             <AvatarFallback class="rounded-full bg-black font-semibold text-white">
-                                {{ getInitials(auth.user?.name) }}
+                                {{ getInitials(user.name) }}
                             </AvatarFallback>
                         </Avatar>
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" class="w-56">
-                    <UserMenuContent :user="auth.user" />
+                    <UserMenuContent :user="user" />
                 </DropdownMenuContent>
             </DropdownMenu>
         </div>

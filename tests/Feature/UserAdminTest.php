@@ -14,6 +14,7 @@ use App\Models\Payment;
 use App\Models\Promo;
 use App\Models\PromoUsage;
 use App\Models\Subscription;
+use App\Models\TariffPlan;
 use App\Models\User;
 use App\Models\VirtualBalance;
 use Filament\Actions\DeleteAction;
@@ -23,6 +24,7 @@ use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 use LogicException;
 use Override;
@@ -105,6 +107,31 @@ class UserAdminTest extends TestCase
             ->assertHasNoFormErrors();
 
         $this->assertMoney(User::query()->where('email', 'anna@example.com')->sole(), balance: 0, ledger: 0);
+    }
+
+    public function test_new_user_is_created_with_everything_the_administrator_entered(): void
+    {
+        $plan = TariffPlan::factory()->createOne();
+        $role = Role::firstOrCreate(['name' => 'moderator', 'guard_name' => 'web']);
+
+        Livewire::test(CreateUser::class)
+            ->fillForm([
+                'name' => 'Анна',
+                'email' => 'anna@example.com',
+                'password' => 'Str0ng-passw0rd!',
+                'age' => 30,
+                'email_verified_at' => '2026-12-01 10:00:00',
+                'tariff_plan_id' => $plan->id,
+                'bonus_balance' => 150,
+                'roles' => [$role->id],
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $user = User::query()->where('email', 'anna@example.com')->sole();
+        $this->assertDatabaseHas('users', ['id' => $user->id, 'tariff_plan_id' => $plan->id, 'bonus_balance' => 150, 'email_verified_at' => '2026-12-01 10:00:00']);
+        $this->assertTrue(Hash::check('Str0ng-passw0rd!', $user->password));
+        $this->assertSame(['moderator'], $user->getRoleNames()->all());
     }
 
     public function test_saving_other_fields_does_not_bring_back_bonuses_spent_meanwhile(): void

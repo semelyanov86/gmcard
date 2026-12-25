@@ -6,6 +6,7 @@ namespace App\Filament\Resources\Users\Pages;
 
 use App\Actions\BonusBalance\SetBonusBalanceAction;
 use App\Actions\User\DeleteUserAction;
+use App\Actions\User\SaveUserInPanelAction;
 use App\Exceptions\BonusBalanceException;
 use App\Exceptions\UserHasRelatedDataException;
 use App\Filament\Resources\Users\UserResource;
@@ -78,7 +79,7 @@ class EditUser extends EditRecord
             $this->setBonuses($record, $bonuses);
         }
 
-        return parent::handleRecordUpdate($record, $data);
+        return SaveUserInPanelAction::run($record, $data);
     }
 
     /**

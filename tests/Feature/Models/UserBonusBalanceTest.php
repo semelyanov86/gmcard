@@ -42,7 +42,7 @@ class UserBonusBalanceTest extends TestCase
         /** @var User $user */
         $user = User::factory()->create(['bonus_balance' => 100]);
 
-        $user->update(['bonus_balance' => 200]);
+        $user->forceFill(['bonus_balance' => 200])->save();
 
         $this->assertEquals(200, $user->bonus_balance);
     }

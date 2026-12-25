@@ -98,6 +98,7 @@ class TariffPlansPageTest extends TestCase
         $this->assertSame([[
             'id' => $plan->id,
             'slug' => 'pro',
+            'is_current' => false,
             'name' => 'Pro',
             'description' => null,
             'subscription' => [
@@ -223,13 +224,27 @@ class TariffPlansPageTest extends TestCase
 
     public function test_page_tells_the_plan_of_the_user(): void
     {
+        $this->createPlan(['slug' => 'free']);
         $plan = $this->createPlan(['slug' => 'expert']);
-        /** @var User $user */
-        $user = User::factory()->create(['tariff_plan_id' => $plan->id]);
+        /** @var User $withPlan */
+        $withPlan = User::factory()->create(['tariff_plan_id' => $plan->id]);
+        /** @var User $withoutPlan */
+        $withoutPlan = User::factory()->create();
 
-        $this->actingAs($user)->get(route('tarif.plans'))->assertInertia(
-            static fn (AssertableInertia $page): AssertableInertia => $page->where('auth.user.tariff_plan.slug', 'expert')
-        );
+        $this->assertSame(['free' => true, 'expert' => false], $this->currentPlans());
+        $this->assertSame(['free' => false, 'expert' => true], $this->actingAs($withPlan)->currentPlans());
+        $this->assertSame(['free' => true, 'expert' => false], $this->actingAs($withoutPlan)->currentPlans());
+    }
+
+    /**
+     * @return array<string, bool>
+     */
+    private function currentPlans(): array
+    {
+        /** @var list<array{slug: string, is_current: bool}> $plans */
+        $plans = $this->get(route('tarif.plans'))->assertOk()->inertiaProps('tariffPlans');
+
+        return array_column($plans, 'is_current', 'slug');
     }
 
     /**

@@ -25,7 +25,7 @@ class PlacementQuoteController extends Controller
         $user = $request->user();
         assert($user !== null);
 
-        $quote = $billing->quote($promo ?? new Promo(['user_id' => $user->id]), $request->order());
+        $quote = $billing->quote($promo ?? $user->promos()->make(), $request->order());
 
         return response()->json(PlacementPriceData::fromQuote($quote, $user));
     }

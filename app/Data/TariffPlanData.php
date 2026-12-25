@@ -17,6 +17,7 @@ final class TariffPlanData extends Data
     public function __construct(
         public int $id,
         public string $slug,
+        public bool $is_current,
         public string $name,
         public ?string $description,
         public TariffSubscriptionData $subscription,
@@ -32,11 +33,12 @@ final class TariffPlanData extends Data
         public array $features,
     ) {}
 
-    public static function fromModel(TariffPlan $plan): self
+    public static function fromModel(TariffPlan $plan, bool $isCurrent): self
     {
         return new self(
             id: $plan->id,
             slug: $plan->slug,
+            is_current: $isCurrent,
             name: $plan->name,
             description: $plan->description,
             subscription: TariffSubscriptionData::fromModel($plan),

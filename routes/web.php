@@ -24,7 +24,7 @@ Route::get('/', [MainController::class, 'index'])->name('main');
 Route::get('/user-landing', [UserLandingController::class, 'index'])->name('user.landing');
 Route::get('/business-landing', [BusinessLandingController::class, 'index'])->name('business.landing');
 Route::get('/categories/{category}/promos', [CategoryPromosController::class, 'index'])->name('categories.promos');
-Route::get('/promo/show/{promo}', [ShowPromoController::class, 'index'])->name('promo.show');
+Route::get('/promo/show/{promo}', [ShowPromoController::class, 'index'])->can('view', 'promo')->name('promo.show');
 Route::get('/help', [HelpController::class, 'index'])->name('help');
 Route::get('/help/{slug}', [HelpController::class, 'show'])->name('help.post');
 
@@ -51,17 +51,17 @@ Route::middleware(['auth'])->group(function (): void {
         Route::get('/placement-quote', PlacementQuoteController::class)->name('promos.placement-quote');
         Route::get('/photo-help', [CreatePromoController::class, 'photoHelp'])->name('promos.photo-help');
         Route::post('/', [CreatePromoController::class, 'store'])->name('promos.store');
-        Route::post('/{promo}/duplicate', [PromoController::class, 'duplicate'])->name('promos.duplicate');
-        Route::delete('/{promo}', [PromoController::class, 'destroy'])->name('promos.destroy');
-        Route::get('/{promo}/edit', [PromoController::class, 'edit'])->name('promos.edit');
-        Route::get('/{promo}/placement-quote', PlacementQuoteController::class)->name('promos.edit.placement-quote');
-        Route::put('/{promo}', [PromoController::class, 'update'])->name('promos.update');
-        Route::post('/{promo}/complete', [PromoController::class, 'complete'])->name('promos.complete');
+        Route::post('/{promo}/duplicate', [PromoController::class, 'duplicate'])->can('duplicate', 'promo')->name('promos.duplicate');
+        Route::delete('/{promo}', [PromoController::class, 'destroy'])->can('delete', 'promo')->name('promos.destroy');
+        Route::get('/{promo}/edit', [PromoController::class, 'edit'])->can('update', 'promo')->name('promos.edit');
+        Route::get('/{promo}/placement-quote', PlacementQuoteController::class)->can('update', 'promo')->name('promos.edit.placement-quote');
+        Route::put('/{promo}', [PromoController::class, 'update'])->can('update', 'promo')->name('promos.update');
+        Route::post('/{promo}/complete', [PromoController::class, 'complete'])->can('complete', 'promo')->name('promos.complete');
     });
 
     Route::get('/profile', [ProfileController::class, 'index'])->middleware(['auth'])->name('profile');
 
-    Route::middleware('can:moderate promos')->group(function (): void {
+    Route::middleware('can:moderate,promo')->group(function (): void {
         Route::get('/moderation/promos/{promo}/reject-form', [ModerationController::class, 'rejectForm'])->name('moderation.promos.reject-form');
         Route::post('/moderation/promos/{promo}/reject', [ModerationController::class, 'reject'])->name('moderation.promos.reject');
         Route::post('/moderation/promos/{promo}/approve', [ModerationController::class, 'approve'])->name('moderation.promos.approve');

@@ -6,6 +6,7 @@ namespace App\Filament\Resources\Promos\Pages;
 
 use App\Actions\Promo\DeletePromoAction;
 use App\Actions\Promo\LoadPromoTypesAction;
+use App\Actions\Promo\SavePromoInPanelAction;
 use App\Enums\PromoTypeField;
 use App\Filament\Resources\Promos\PromoResource;
 use App\Models\Promo;
@@ -100,7 +101,7 @@ class EditPromo extends EditRecord
             $changes += ['placement_days' => $this->shownTerm['placement_days']];
         }
 
-        return parent::handleRecordUpdate($record, [...array_diff_key($data, $term), ...$changes]);
+        return SavePromoInPanelAction::run($record, [...array_diff_key($data, $term), ...$changes]);
     }
 
     /**
@@ -154,7 +155,7 @@ class EditPromo extends EditRecord
             return;
         }
 
-        $current->fill(Arr::only($changes, ['user_id', 'placement_days', 'started_at', 'show_on_home']));
+        $current->forceFill(Arr::only($changes, ['user_id', 'placement_days', 'started_at', 'show_on_home']));
 
         if ($current->isDirty()) {
             throw ValidationException::withMessages([

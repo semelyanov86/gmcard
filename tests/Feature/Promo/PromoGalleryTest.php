@@ -233,7 +233,7 @@ class PromoGalleryTest extends PromoDatabaseTestCase
         $promo = $this->createPromo(2);
         $photos = $this->openGallery($promo);
         $this->disk->put('promos/admin.jpg', 'photo');
-        $promo->refresh()->update(['img' => 'promos/admin.jpg']);
+        $promo->refresh()->forceFill(['img' => 'promos/admin.jpg'])->save();
 
         $this->saveForm($promo, ['title' => 'Новый заголовок', 'gallery' => $this->keep(...$this->openGallery($promo))]);
 
@@ -304,7 +304,7 @@ class PromoGalleryTest extends PromoDatabaseTestCase
     {
         $promo = $this->createPromo(10);
         $this->disk->put('promos/admin.jpg', 'photo');
-        $promo->refresh()->update(['img' => 'promos/admin.jpg']);
+        $promo->refresh()->forceFill(['img' => 'promos/admin.jpg'])->save();
 
         $this->saveForm($promo, ['title' => 'Новый заголовок', 'gallery' => $this->keep(...$this->openGallery($promo))]);
 
@@ -579,7 +579,7 @@ class PromoGalleryTest extends PromoDatabaseTestCase
             $this->disk->put($cover, 'photo');
         }
 
-        $promo->update(['img' => $cover]);
+        $promo->forceFill(['img' => $cover])->save();
 
         return $promo;
     }
