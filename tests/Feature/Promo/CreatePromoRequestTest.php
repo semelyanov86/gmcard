@@ -4,18 +4,34 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Promo;
 
+use App\Enums\PromoType as PromoTypeEnum;
 use App\Http\Requests\Promo\CreatePromoRequest;
 use App\Models\Category;
 use App\Models\City;
+use App\Models\PromoType;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Validator;
-use Tests\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\PromoDatabaseTestCase;
 
-class CreatePromoRequestTest extends TestCase
+class CreatePromoRequestTest extends PromoDatabaseTestCase
 {
-    use RefreshDatabase;
+    /**
+     * @return array<string, array{PromoTypeEnum, list<string>}>
+     */
+    public static function requiredFields(): array
+    {
+        return [
+            'simple' => [PromoTypeEnum::SIMPLE, ['discount', 'simple_action_button_id']],
+            'coupon' => [PromoTypeEnum::COUPON, ['discount']],
+            'gift' => [PromoTypeEnum::GIFT, ['discount']],
+            'one plus one' => [PromoTypeEnum::ONE_PLUS_ONE, []],
+            'two plus one' => [PromoTypeEnum::TWO_PLUS_ONE, []],
+            'cashback' => [PromoTypeEnum::CASHBACK, ['cashback']],
+            'konkurs' => [PromoTypeEnum::KONKURS, ['cashback']],
+        ];
+    }
 
     public function test_requires_promo_type_id(): void
     {
@@ -25,16 +41,37 @@ class CreatePromoRequestTest extends TestCase
         $this->assertArrayHasKey('promo_type_id', $validator->errors()->toArray());
     }
 
-    public function test_promo_type_id_must_be_between_1_and_7(): void
+    /**
+     * @param  list<string>  $expected
+     */
+    #[DataProvider('requiredFields')]
+    public function test_requires_the_fields_of_the_type(PromoTypeEnum $type, array $expected): void
     {
-        $validator = $this->makeValidator(['promo_type_id' => 0]);
-        $this->assertFalse($validator->passes());
+        $errors = $this->makeValidator(['promo_type_id' => $this->type($type)->id])->errors();
 
-        $validator = $this->makeValidator(['promo_type_id' => 8]);
-        $this->assertFalse($validator->passes());
+        $this->assertFalse($errors->has('promo_type_id'));
+        $this->assertSame($expected, array_values(array_intersect(['discount', 'cashback', 'simple_action_button_id'], $errors->keys())));
+    }
 
-        $validator = $this->makeValidator(['promo_type_id' => 5]);
-        $this->assertTrue($validator->passes() || $validator->errors()->missing('promo_type_id'));
+    public function test_accepts_a_type_made_in_the_admin_panel_without_a_discount(): void
+    {
+        $type = PromoType::factory()->createOne();
+
+        $errors = $this->makeValidator(['promo_type_id' => $type->id])->errors();
+
+        $this->assertFalse($errors->hasAny(['promo_type_id', 'discount', 'cashback', 'simple_action_button_id']));
+    }
+
+    public function test_rejects_a_type_that_is_unknown_or_switched_off(): void
+    {
+        $inactiveType = PromoType::factory()->createOne(['is_active' => false]);
+
+        foreach ([0, $inactiveType->id, $inactiveType->id + 1] as $id) {
+            $this->assertSame(
+                'Этот тип акции недоступен. Обновите страницу и выберите другой.',
+                $this->makeValidator(['promo_type_id' => $id])->errors()->first('promo_type_id'),
+            );
+        }
     }
 
     public function test_discount_amount_is_numeric(): void
@@ -72,7 +109,7 @@ class CreatePromoRequestTest extends TestCase
     public function test_requires_category_ids(): void
     {
         $validator = $this->makeValidator([
-            'promo_type_id' => 1,
+            'promo_type_id' => $this->type(PromoTypeEnum::SIMPLE)->id,
             'title' => 'Test',
         ]);
 
@@ -91,7 +128,7 @@ class CreatePromoRequestTest extends TestCase
 
     public function test_requires_title(): void
     {
-        $validator = $this->makeValidator(['promo_type_id' => 1]);
+        $validator = $this->makeValidator(['promo_type_id' => $this->type(PromoTypeEnum::SIMPLE)->id]);
 
         $this->assertFalse($validator->passes());
         $this->assertArrayHasKey('title', $validator->errors()->toArray());
@@ -116,7 +153,7 @@ class CreatePromoRequestTest extends TestCase
     public function test_requires_description(): void
     {
         $validator = $this->makeValidator([
-            'promo_type_id' => 1,
+            'promo_type_id' => $this->type(PromoTypeEnum::SIMPLE)->id,
             'title' => 'Test',
         ]);
 
@@ -127,7 +164,7 @@ class CreatePromoRequestTest extends TestCase
     public function test_requires_duration_days(): void
     {
         $validator = $this->makeValidator([
-            'promo_type_id' => 1,
+            'promo_type_id' => $this->type(PromoTypeEnum::SIMPLE)->id,
             'title' => 'Test',
         ]);
 
@@ -156,7 +193,7 @@ class CreatePromoRequestTest extends TestCase
     public function test_requires_city_ids(): void
     {
         $validator = $this->makeValidator([
-            'promo_type_id' => 1,
+            'promo_type_id' => $this->type(PromoTypeEnum::SIMPLE)->id,
             'title' => 'Test',
         ]);
 
@@ -195,7 +232,7 @@ class CreatePromoRequestTest extends TestCase
         $cities = new Collection([City::factory()->createOne()]);
 
         $data = [
-            'promo_type_id' => 4,
+            'promo_type_id' => $this->type(PromoTypeEnum::ONE_PLUS_ONE)->id,
             'title' => 'Test',
             'description' => 'Test',
             'conditions' => 'Test',
@@ -221,7 +258,7 @@ class CreatePromoRequestTest extends TestCase
         }
 
         $data = [
-            'promo_type_id' => 4,
+            'promo_type_id' => $this->type(PromoTypeEnum::ONE_PLUS_ONE)->id,
             'category_ids' => $categoryIds,
             'title' => 'Test Promo',
             'description' => 'Test description',
@@ -288,8 +325,8 @@ class CreatePromoRequestTest extends TestCase
      */
     private function makeValidator(array $data): \Illuminate\Validation\Validator
     {
-        $request = new CreatePromoRequest();
+        $request = new CreatePromoRequest($data);
 
-        return Validator::make($data, $request->rules());
+        return Validator::make($data, $request->rules(), $request->messages());
     }
 }

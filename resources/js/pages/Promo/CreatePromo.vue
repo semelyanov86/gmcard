@@ -29,6 +29,7 @@ import ChevronRightIcon from '@/components/primitives/icons/ChevronRightIcon.vue
 import CloseIcon from '@/components/primitives/icons/CloseIcon.vue';
 import EyeIcon from '@/components/primitives/icons/EyeIcon.vue';
 import FileIcon from '@/components/primitives/icons/FileIcon.vue';
+import { usePromoTypeFields } from '@/composables/usePromoTypeFields';
 import { photoFiles } from '@/lib/promoGallery';
 import { notify } from '@/services/notifications';
 import type {
@@ -85,8 +86,10 @@ const props = defineProps<{
     sidebarMenu: MenuData[];
 }>();
 
+const defaultType = props.promoTypes.find((type) => type.code === 'simple') ?? props.promoTypes[0];
+
 const form = useForm({
-    promo_type_id: 1,
+    promo_type_id: defaultType?.id ?? null,
     discount: { amount: null as number | null, currency: '%' },
     cashback: { amount: null as number | null, currency: '%' },
     category_ids: [] as string[],
@@ -115,11 +118,10 @@ const form = useForm({
     agree_to_terms: false,
 });
 
-const showPervyi = computed(() => [1, 2, 3].includes(form.promo_type_id));
-const showPerviNew = computed(() => [6, 7].includes(form.promo_type_id));
-const showVtoroi = computed(() => [1, 2].includes(form.promo_type_id));
-const showTretiy = computed(() => [1, 2, 3, 4, 5, 6, 7].includes(form.promo_type_id));
-const showChetvertyi = computed(() => [1, 2, 3, 7].includes(form.promo_type_id));
+const { hasField } = usePromoTypeFields(
+    () => props.promoTypes,
+    () => form.promo_type_id,
+);
 
 const discountMoney = computed({
     get: () => new MoneyValueObject(form.discount.amount, form.discount.currency),
@@ -271,25 +273,26 @@ function handleLaunch() {
                         :promoTypes="props.promoTypes"
                         @update:selectedPromo="form.promo_type_id = $event"
                     />
+                    <p v-if="form.errors.promo_type_id" class="mt-2 text-sm text-red-300">{{ form.errors.promo_type_id }}</p>
                     <DiscountInputBlock
-                        :show="showPervyi"
+                        :show="hasField('discount')"
                         label="Какой % скидки или суммы в рублях вы готовы предоставить?"
                         v-model="discountMoney"
                         :error="form.errors['discount.amount'] || form.errors['discount.currency']"
                     />
                     <SimpleActionButtonBlock
-                        v-if="form.promo_type_id === 1"
+                        v-if="hasField('action_button')"
                         v-model="form.simple_action_button_id"
                         :buttons="props.simpleActionButtons"
                         :error="form.errors.simple_action_button_id"
                     />
                     <DiscountInputBlock
-                        :show="showPerviNew"
+                        :show="hasField('cashback')"
                         label="Какой % кэшбэка вы готовы предоставить?"
                         v-model="cashbackMoney"
                         :error="form.errors['cashback.amount'] || form.errors['cashback.currency']"
                     />
-                    <TwoColumnFormBlock :show="showTretiy" class="m-8" id="tretiy">
+                    <TwoColumnFormBlock class="m-8" id="tretiy">
                         <template #description>
                             <p class="all_text text-black/50">
                                 <strong class="text-base text-black">Если одним из условий является минимальная сумма заказа,</strong> то необходимо
@@ -316,7 +319,7 @@ function handleLaunch() {
                             </div>
                         </template>
                     </TwoColumnFormBlock>
-                    <TwoColumnFormBlock :show="showVtoroi" id="vtoroi">
+                    <TwoColumnFormBlock :show="hasField('promo_code')" id="vtoroi">
                         <template #description>
                             <h3 class="text-base font-bold">Если для получения скидки необходимо вводить код</h3>
                             <p class="all_text text-black/50">
@@ -337,7 +340,7 @@ function handleLaunch() {
                         </template>
                     </TwoColumnFormBlock>
                     <FreeDeliveryBlock
-                        :show="showChetvertyi"
+                        :show="hasField('free_delivery')"
                         v-model:freeDelivery="form.free_delivery"
                         v-model:freeDeliveryFrom="form.free_delivery_from"
                     />

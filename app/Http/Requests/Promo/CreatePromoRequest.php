@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Promo;
 
+use App\Enums\PromoTypeField;
 use App\Enums\Weekday;
+use App\Models\PromoType;
 use App\ValueObjects\PhoneNumberValueObject;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
@@ -27,19 +29,25 @@ class CreatePromoRequest extends FormRequest
         $scheduleIsOn = $this->boolean('schedule.enabled');
         $hoursAreOn = $scheduleIsOn && $this->boolean('schedule.timeRange.enabled');
 
+        $type = PromoType::query()->find($this->integer('promo_type_id'));
+
         return [
-            'promo_type_id' => ['required', 'integer', 'min:1', 'max:7'],
+            'promo_type_id' => [
+                'required',
+                'integer',
+                Rule::in(PromoType::query()->available($this->currentPromoTypeId())->pluck('id')),
+            ],
             'discount' => [
                 'nullable',
                 'array',
-                Rule::requiredIf(fn () => in_array($this->input('promo_type_id'), [1, 2, 3])),
+                Rule::requiredIf($type?->hasField(PromoTypeField::DISCOUNT) ?? false),
             ],
             'discount.amount' => ['nullable', 'numeric', 'min:0'],
             'discount.currency' => ['nullable', 'string', Rule::in(['%', '₽'])],
             'cashback' => [
                 'nullable',
                 'array',
-                Rule::requiredIf(fn () => in_array($this->input('promo_type_id'), [6, 7])),
+                Rule::requiredIf($type?->hasField(PromoTypeField::CASHBACK) ?? false),
             ],
             'cashback.amount' => ['nullable', 'numeric', 'min:0'],
             'cashback.currency' => ['nullable', 'string', Rule::in(['%', '₽'])],
@@ -91,7 +99,7 @@ class CreatePromoRequest extends FormRequest
             'agree_to_terms' => [Rule::requiredIf(fn () => ! $this->input('is_draft', false)), 'accepted'],
             'is_draft' => ['nullable', 'boolean'],
             'simple_action_button_id' => [
-                'nullable', 'integer', 'required_if:promo_type_id,1',
+                'nullable', 'integer', Rule::requiredIf($type?->hasField(PromoTypeField::ACTION_BUTTON) ?? false),
                 Rule::exists('promo_action_buttons', 'id')->where(
                     fn ($query) => $query->where('is_active', true)
                 ),
@@ -106,6 +114,14 @@ class CreatePromoRequest extends FormRequest
     public function messages(): array
     {
         return trans('promo.validation');
+    }
+
+    /**
+     * Type of the edited promo, which may be kept even when it is switched off.
+     */
+    protected function currentPromoTypeId(): ?int
+    {
+        return null;
     }
 
     /**

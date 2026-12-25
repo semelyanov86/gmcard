@@ -34,12 +34,11 @@ final readonly class GetApprovedPromosByCategoryAction
         }
 
         $query = Promo::query()
-            ->with(PromoListItemData::eagerLoadForListItem())
             ->where('moderation_status', PromoModerationStatus::APPROVED->value)
             ->whereHas('categories', fn ($q) => $q->whereIn('category_id', $categoryIds));
 
         if (! empty($filters['promo_type'])) {
-            $query->where('promo_type_id', (int) $filters['promo_type']);
+            $query->ofType((int) $filters['promo_type']);
         }
 
         if (! empty($filters['city'])) {
@@ -59,6 +58,6 @@ final readonly class GetApprovedPromosByCategoryAction
 
         $promos = $query->latest()->get();
 
-        return array_values(PromoListItemData::collect($promos, 'array'));
+        return PromoListItemData::fromPromos($promos);
     }
 }

@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Casts\MoneyValueObjectCast;
+use App\Casts\PromoTypeLabelCast;
 use App\ValueObjects\MoneyValueObject;
 use App\ValueObjects\PromoScheduleValueObject;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -32,7 +35,7 @@ use Override;
  * @property CarbonImmutable|null $available_to End of the hours written by the previous release, read it through schedule()
  * @property string|null $daily_start_time
  * @property string|null $daily_end_time
- * @property PromoTypeEnum $type
+ * @property PromoTypeEnum|null $type Name of the type for the previous release, read the type through systemType()
  * @property int|null $promo_type_id
  * @property string|null $discount
  * @property PromoModerationStatus $moderation_status
@@ -45,6 +48,7 @@ use Override;
  * @property string|null $discount_amount
  * @property string|null $discount_currency
  * @property-read PromoActionButton|null $simpleActionButton
+ * @property-read PromoType|null $promoType
  */
 class Promo extends Model
 {
@@ -250,6 +254,36 @@ class Promo extends Model
         );
     }
 
+    /**
+     * The linked type decides. The "type" column counts only for a promo without a link.
+     */
+    public function systemType(): ?PromoTypeEnum
+    {
+        return $this->promoType === null ? $this->type : $this->promoType->systemType();
+    }
+
+    public function typeName(): ?string
+    {
+        return $this->promoType === null ? $this->type?->label() : $this->promoType->name;
+    }
+
+    /**
+     * Promos of a type, including those that have no link and only name the type.
+     *
+     * @param  Builder<$this>  $query
+     */
+    #[Scope]
+    protected function ofType(Builder $query, int $promoTypeId): void
+    {
+        $label = PromoType::query()->find($promoTypeId)?->systemType()?->label();
+
+        $query->where(static fn (Builder $query): Builder => $query
+            ->where('promo_type_id', $promoTypeId)
+            ->when($label !== null, static fn (Builder $query): Builder => $query->orWhere(
+                static fn (Builder $query): Builder => $query->whereNull('promo_type_id')->where('type', $label),
+            )));
+    }
+
     #[Override]
     protected function casts(): array
     {
@@ -273,7 +307,7 @@ class Promo extends Model
             'raise_on_top_hours' => 'integer',
             'restart_after_finish_days' => 'integer',
             'crmid' => 'string',
-            'type' => PromoTypeEnum::class,
+            'type' => PromoTypeLabelCast::class,
             'discount_amount' => 'decimal:2',
             'discount_currency' => 'string',
         ];

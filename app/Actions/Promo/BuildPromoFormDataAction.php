@@ -7,11 +7,12 @@ namespace App\Actions\Promo;
 use App\Data\PromoAddressData;
 use App\Data\PromoFormData;
 use App\Enums\Promo\PromoModerationStatus;
-use App\Enums\PromoType as PromoTypeEnum;
+use App\Enums\PromoTypeField;
 use App\Models\Address;
 use App\Models\Promo;
 use App\Models\PromoPhoto;
 use App\ValueObjects\MoneyValueObject;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -31,6 +32,8 @@ final readonly class BuildPromoFormDataAction
             'photos',
         ]);
 
+        LoadPromoTypesAction::run(new EloquentCollection([$promo]));
+
         [$discount, $cashback] = $this->splitDiscounts($promo);
 
         /** @var array<int|string, int> $categoryIdsRaw */
@@ -40,7 +43,7 @@ final readonly class BuildPromoFormDataAction
 
         return new PromoFormData(
             id: $promo->id,
-            promoTypeId: $promo->promo_type_id ?? $promo->type->id(),
+            promoTypeId: $promo->promoType?->id,
             title: $promo->name,
             description: $promo->description ?? '',
             conditions: $promo->extra_conditions,
@@ -76,7 +79,7 @@ final readonly class BuildPromoFormDataAction
     private function splitDiscounts(Promo $promo): array
     {
         $discountValue = $this->parseDiscountValue($promo->discount);
-        $isCashbackType = in_array($promo->type, [PromoTypeEnum::CASHBACK, PromoTypeEnum::KONKURS], true);
+        $isCashbackType = $promo->systemType()?->hasField(PromoTypeField::CASHBACK) ?? false;
 
         return [
             $isCashbackType ? null : $discountValue,

@@ -8,7 +8,7 @@ import { onMounted, onUnmounted, ref } from 'vue';
 
 const props = defineProps<{
     promoTypeIcon?: string | null;
-    promoTypeId?: number | null;
+    promoTypeCode?: string | null;
     simpleActionButtonTitle?: string | null;
     promoName?: string | null;
     extraConditions?: string | null;
@@ -89,7 +89,7 @@ onUnmounted(() => {
                     </span>
                 </div>
                 <div class="relative flex w-full min-w-0 flex-col items-start">
-                    <PromoTypeAccentLine :promo-type-icon="promoTypeIcon" class="absolute left-10 h-full" />
+                    <PromoTypeAccentLine :promo-type-code="promoTypeCode" class="absolute left-10 h-full" />
                     <h4 class="ml-14 w-[calc(100%-3.5rem)] text-sm font-bold">Дополнительные условия</h4>
                     <p v-if="extraConditions" class="ml-14 w-[calc(100%-3.5rem)] text-sm break-all" v-html="extraConditions"></p>
                     <p v-else class="ml-14 w-[calc(100%-3.5rem)] text-sm break-all">Не указаны</p>
@@ -105,8 +105,7 @@ onUnmounted(() => {
             </div>
             <div class="w-full px-3">
                 <PromoTypeActionButton
-                    :promo-type-icon="promoTypeIcon"
-                    :promo-type-id="promoTypeId"
+                    :promo-type-code="promoTypeCode"
                     :custom-label="simpleActionButtonTitle"
                     @get-promo-code="emit('get-promo-code')"
                 />

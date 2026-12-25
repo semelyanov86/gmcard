@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Actions\Promo;
 
+use App\Enums\PromoType as PromoTypeEnum;
 use App\Actions\Promo\UpdatePromoAction;
 use App\Data\CreatePromoData;
 use App\Enums\Promo\PromoModerationStatus;
@@ -293,7 +294,7 @@ class UpdatePromoActionTest extends PromoDatabaseTestCase
             id: $override['id'] ?? $promo?->id,
             userId: $user->id,
             title: $override['title'] ?? 'Test Promo',
-            promoTypeId: 1,
+            promoTypeId: $this->type(PromoTypeEnum::SIMPLE)->id,
             description: $override['description'] ?? 'Description',
             conditions: $override['conditions'] ?? null,
             durationDays: $override['durationDays'] ?? 7,

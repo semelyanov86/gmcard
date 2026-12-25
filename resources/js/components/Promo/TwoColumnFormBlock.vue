@@ -1,11 +1,14 @@
 <script setup lang="ts">
-defineProps<{
-    show?: boolean;
-}>();
+withDefaults(
+    defineProps<{
+        show?: boolean;
+    }>(),
+    { show: true },
+);
 </script>
 
 <template>
-    <div v-show="show !== false" class="mt-8 flex flex-row items-center justify-between rounded-2xl bg-white p-8 max-md:flex-col max-md:p-4">
+    <div v-show="show" class="mt-8 flex flex-row items-center justify-between rounded-2xl bg-white p-8 max-md:flex-col max-md:p-4">
         <div class="flex max-w-md flex-col max-md:w-full">
             <slot name="description" />
         </div>

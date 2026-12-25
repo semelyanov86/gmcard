@@ -22,11 +22,10 @@ final readonly class GetPendingPromosAction
     public function handle(): array
     {
         $promos = Promo::query()
-            ->with(PromoListItemData::eagerLoadForListItem())
             ->where('moderation_status', PromoModerationStatus::PENDING->value)
             ->latest()
             ->get();
 
-        return PromoListItemData::collect($promos, 'array');
+        return PromoListItemData::fromPromos($promos);
     }
 }

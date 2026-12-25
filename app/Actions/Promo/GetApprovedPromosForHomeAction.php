@@ -23,12 +23,11 @@ final readonly class GetApprovedPromosForHomeAction
     public function handle(array $filters = []): array
     {
         $query = Promo::query()
-            ->with(PromoListItemData::eagerLoadForListItem())
             ->where('moderation_status', PromoModerationStatus::APPROVED->value)
             ->where('show_on_home', true);
 
         if (! empty($filters['promo_type'])) {
-            $query->where('promo_type_id', (int) $filters['promo_type']);
+            $query->ofType((int) $filters['promo_type']);
         }
 
         if (! empty($filters['city'])) {
@@ -48,6 +47,6 @@ final readonly class GetApprovedPromosForHomeAction
 
         $promos = $query->latest()->take(24)->get();
 
-        return PromoListItemData::collect($promos, 'array');
+        return PromoListItemData::fromPromos($promos);
     }
 }

@@ -7,6 +7,7 @@ namespace App\Actions\Promo;
 use App\Enums\Promo\PromoModerationStatus;
 use App\Models\Address;
 use App\Models\Promo;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -29,7 +30,14 @@ final readonly class DuplicatePromoAction
                 ->lockForUpdate()
                 ->findOrFail($sourcePromo->id);
 
+            LoadPromoTypesAction::run(new Collection([$sourcePromo]));
+
             $newPromo = $sourcePromo->replicate();
+
+            if ($sourcePromo->promoType !== null) {
+                $newPromo->promo_type_id = $sourcePromo->promoType->id;
+                $newPromo->type = $sourcePromo->systemType();
+            }
 
             $newPromo->user_id = $userId;
             $newPromo->moderation_status = PromoModerationStatus::DRAFT;

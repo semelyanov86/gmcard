@@ -1,9 +1,21 @@
 <script setup lang="ts">
-import type { PromoTypeModel } from '@/types';
+import PromoTypeIcon from '@/components/main/PromoTypeIcon.vue';
+import type { PromoTypeCode, PromoTypeModel } from '@/types';
 import { ref } from 'vue';
 
+/** Numbers of the tiles in the CSS classes. They are not the ids of the types. */
+const TILE_NUMBERS: Record<PromoTypeCode, number> = {
+    simple: 1,
+    coupon: 2,
+    gift: 3,
+    one_plus_one: 4,
+    two_plus_one: 5,
+    cashback: 6,
+    konkurs: 7,
+};
+
 interface Props {
-    selectedPromo: number;
+    selectedPromo: number | null;
     promoTypes: PromoTypeModel[];
 }
 
@@ -21,26 +33,34 @@ function selectPromo(id: number) {
     emit('update:selectedPromo', id);
 }
 
-function getPromoClasses(id: number) {
-    const isSelected = props.selectedPromo === id;
-    const isHovered = hoveredPromo.value === id;
+/** A type made in the admin panel has no picture in the CSS, so its tile shows the uploaded icon. */
+function tileNumber(type: PromoTypeModel): number | undefined {
+    return TILE_NUMBERS[type.code as PromoTypeCode];
+}
 
-    const isLarge = id <= 3;
-    const sizeClasses = isLarge ? 'promo-block-large' : 'promo-block-small';
+function getPictureClasses(type: PromoTypeModel): string {
+    const isSelected = props.selectedPromo === type.id;
+    const number = tileNumber(type);
 
-    let colorClasses = '';
-
-    if (isSelected) {
-        colorClasses = `bgColor${id}`;
-    } else if (isHovered) {
-        colorClasses = id === 1 ? 'bgColor1' : `promo_hover${id}`;
-    } else {
-        colorClasses = `promo_image${id}`;
+    if (number === undefined) {
+        return isSelected ? 'bg-yellow-400' : 'border border-gray-300';
     }
 
-    const blockType = isLarge ? 'promo_blocks' : 'promo_blocks2';
+    if (isSelected) {
+        return `bgColor${number}`;
+    }
 
-    return `${blockType} ${sizeClasses} rounded-2xl relative flex justify-center cursor-pointer ${colorClasses}`;
+    if (hoveredPromo.value === type.id) {
+        return number === 1 ? 'bgColor1' : `promo_hover${number}`;
+    }
+
+    return `promo_image${number}`;
+}
+
+function getPromoClasses(type: PromoTypeModel): string {
+    const sizeClasses = type.size === 'large' ? 'promo_blocks promo-block-large' : 'promo_blocks2 promo-block-small';
+
+    return `${sizeClasses} rounded-2xl relative flex justify-center cursor-pointer ${getPictureClasses(type)}`;
 }
 
 function showTooltip(id: number) {
@@ -58,11 +78,17 @@ function hideTooltip() {
             v-for="promo in promoTypes"
             :key="promo.id"
             :id="`promo${promo.id}`"
-            :class="getPromoClasses(promo.id)"
+            :class="getPromoClasses(promo)"
             @mouseenter="hoveredPromo = promo.id"
             @mouseleave="hoveredPromo = null"
             @click="selectPromo(promo.id)"
         >
+            <PromoTypeIcon
+                v-if="!tileNumber(promo) && promo.icon"
+                :icon="promo.icon"
+                :alt="promo.title"
+                size-class="mt-8 max-h-16 w-16 self-start object-contain"
+            />
             <span class="text-bottom absolute bottom-4 text-base font-bold">{{ promo.title }}</span>
             <span
                 @mouseenter="showTooltip(promo.id)"

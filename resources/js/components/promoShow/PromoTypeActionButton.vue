@@ -1,11 +1,11 @@
 <script setup lang="ts">
+import { promoTypeColorClass } from '@/lib/promoTypes';
 import { computed } from 'vue';
 
 type Action = 'get-promo-code' | 'go-to-site';
 
 const props = defineProps<{
-    promoTypeIcon?: string | null;
-    promoTypeId?: number | null;
+    promoTypeCode?: string | null;
     customLabel?: string | null;
     id?: string;
     disabled?: boolean;
@@ -16,37 +16,16 @@ const emit = defineEmits<{
     (e: 'go-to-site', event: MouseEvent): void;
 }>();
 
-const icon = computed(() => (props.promoTypeIcon ?? '').toLowerCase());
+const GO_TO_SITE_CODES = ['gift', 'one_plus_one', 'two_plus_one', 'cashback', 'konkurs'];
+const BLACK_TEXT_CODES = ['coupon', 'gift'];
 
-const action = computed<Action>(() => {
-    if (icon.value.includes('konkurs')) return 'go-to-site';
-    if (icon.value.includes('gift')) return 'go-to-site';
-    if (icon.value.includes('cashback')) return 'go-to-site';
-    if (icon.value.includes('one_plus_one')) return 'go-to-site';
-    if (icon.value.includes('two_plus_one')) return 'go-to-site';
-
-    return 'get-promo-code';
-});
-
-const bgClass = computed(() => {
-    if (icon.value.includes('konkurs')) return 'konkurs_color';
-    if (icon.value.includes('coupon')) return 'coupon_color';
-    if (icon.value.includes('gift')) return 'gift_color';
-    if (icon.value.includes('cashback')) return 'cashback_color';
-    if (icon.value.includes('one_plus_one')) return 'plus_color';
-    if (icon.value.includes('two_plus_one')) return 'plus_color';
-
-    return 'simple_color';
-});
-
-const textClass = computed(() => {
-    if (icon.value.includes('coupon')) return 'text-black';
-    if (icon.value.includes('gift')) return 'text-black';
-    return 'text-white';
-});
+const code = computed(() => props.promoTypeCode ?? '');
+const action = computed<Action>(() => (GO_TO_SITE_CODES.includes(code.value) ? 'go-to-site' : 'get-promo-code'));
+const bgClass = computed(() => promoTypeColorClass(code.value));
+const textClass = computed(() => (BLACK_TEXT_CODES.includes(code.value) ? 'text-black' : 'text-white'));
 
 const label = computed(() => {
-    if (props.promoTypeId === 1 && props.customLabel?.trim()) {
+    if (props.customLabel?.trim()) {
         return props.customLabel;
     }
 

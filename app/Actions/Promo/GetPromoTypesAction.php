@@ -10,26 +10,30 @@ use App\Models\PromoType;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * @method static PromoTypeData[] run()
+ * @method static PromoTypeData[] run(?int $currentId = null)
  */
 final readonly class GetPromoTypesAction
 {
     use AsAction;
 
     /**
+     * @param  int|null  $currentId  Type of the edited promo, it is listed even when it is switched off
      * @return PromoTypeData[]
      */
-    public function handle(): array
+    public function handle(?int $currentId = null): array
     {
         $types = PromoType::query()
-            ->where('is_active', true)
+            ->available($currentId)
             ->orderBy('sort_order')
             ->get()
             ->map(fn (PromoType $type) => new PromoTypeData(
                 id: $type->id,
+                code: $type->code,
                 title: $type->name,
                 description: $type->description ?? '',
-                size: $type->id <= 3 ? PromoTypeSizeEnum::LARGE : PromoTypeSizeEnum::SMALL
+                size: $type->systemType()?->size() ?? PromoTypeSizeEnum::SMALL,
+                fields: $type->fields(),
+                icon: $type->icon,
             ))
             ->all();
 

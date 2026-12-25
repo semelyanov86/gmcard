@@ -134,37 +134,19 @@ final readonly class CreatePromoAction extends AbstractPromoSaveAction
      */
     private function buildCreateData(CreatePromoData $dto, PromoCostData $cost, ?string $firstPhotoPath): array
     {
-        $promoType = $this->getPromoTypeEnum($dto->promoTypeId);
-        $discount = $this->getDiscount($dto, $promoType);
-        $amount = $this->getAmount($dto, $promoType);
-
-        $discountAmount = null;
-        $discountCurrency = null;
-
-        if ($dto->discount !== null) {
-            $discountAmount = $dto->discount->toFloat();
-            $discountCurrency = $dto->discount->getCurrency() === 'RUB' ? 'RUB' : 'PCT';
-        } elseif ($dto->cashback !== null) {
-            $discountAmount = $dto->cashback->toFloat();
-            $discountCurrency = $dto->cashback->getCurrency() === 'RUB' ? 'RUB' : 'PCT';
-        }
-
         $moderationStatus = $dto->isDraft
             ? PromoModerationStatus::DRAFT
             : PromoModerationStatus::PENDING;
 
         return [
             'user_id' => $dto->userId,
-            'promo_type_id' => $dto->promoTypeId,
+            ...$this->getTypeChanges($dto),
             'name' => $dto->title,
-            'type' => $promoType,
             'description' => $dto->description,
             'extra_conditions' => $dto->conditions,
             'free_delivery' => $dto->freeDelivery ?? false,
             'show_on_home' => $dto->showInBanner ?? false,
             'available_till' => CarbonImmutable::now()->addDays($dto->durationDays),
-            'discount' => $discount,
-            'amount' => $amount,
             'sales_order_from' => $dto->minimumOrderAmount,
             'code' => $dto->promoCode,
             'video_link' => $dto->youtubeUrl,
@@ -178,8 +160,6 @@ final readonly class CreatePromoAction extends AbstractPromoSaveAction
             'free_delivery_from' => $dto->freeDeliveryFrom ?? MoneyValueObject::fromCents(0),
             'daily_cost' => MoneyValueObject::fromCents($cost->dailyCost),
             'payment_required' => ! $cost->isFree,
-            'discount_amount' => $discountAmount,
-            'discount_currency' => $discountCurrency,
             'simple_action_button_id' => $dto->simpleActionButtonId,
         ];
     }
