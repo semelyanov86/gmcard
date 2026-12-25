@@ -17,7 +17,7 @@ class PromoTypeFactory extends Factory
     public function definition(): array
     {
         return [
-            'code' => fake()->unique()->slug(),
+            'code' => fake()->unique()->slug(3, false),
             'name' => fake()->words(2, true),
             'description' => fake()->optional()->sentence(),
             'is_active' => true,

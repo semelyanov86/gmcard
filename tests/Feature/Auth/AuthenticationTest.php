@@ -309,4 +309,24 @@ class AuthenticationTest extends TestCase
         $response->assertStatus(302);
         $response->assertSessionHasErrors('email');
     }
+
+    public function test_login_with_a_stored_mixed_case_email_requires_the_exact_spelling(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create([
+            'email' => 'Mixed.Case@example.com',
+        ]);
+
+        $this->post(route('login'), [
+            'email' => 'mixed.case@example.com',
+            'password' => 'password',
+        ])->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        $this->post(route('login'), [
+            'email' => 'Mixed.Case@example.com',
+            'password' => 'password',
+        ])->assertRedirect(route('dashboard', absolute: false));
+        $this->assertAuthenticatedAs($user);
+    }
 }

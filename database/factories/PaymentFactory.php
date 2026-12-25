@@ -17,7 +17,7 @@ class PaymentFactory extends Factory
             'amount' => fake()->numberBetween(100, 50000),
             'type' => fake()->randomElement(PaymentType::cases()),
             'description' => fake()->sentence(),
-            'transaction_id' => fake()->optional(0.8)->numerify('TXN#########'),
+            'transaction_id' => fake()->optional(0.8)->numberBetween(100_000_000, 999_999_999),
             'user_id' => User::factory(),
         ];
     }

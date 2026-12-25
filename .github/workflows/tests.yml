@@ -6,8 +6,11 @@ on:
       - main
   workflow_call:
 
+permissions:
+  contents: read
+
 jobs:
-  ci:
+  assets:
     runs-on: ubuntu-latest
 
     steps:
@@ -17,9 +20,9 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: 8.5
+          php-version: '8.5'
           tools: composer:v2
-          coverage: xdebug
+          coverage: none
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -45,5 +48,93 @@ jobs:
       - name: Build Assets
         run: npm run build
 
+  phpunit:
+    name: phpunit (${{ matrix.connection }})
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - connection: sqlite
+            database: ':memory:'
+          - connection: mysql
+            database: gmcard_test
+            port: 3306
+          - connection: pgsql
+            database: gmcard_test
+            port: 5432
+
+    # Real environment variables take precedence over .env and phpunit.xml.
+    env:
+      APP_ENV: testing
+      DB_CONNECTION: ${{ matrix.connection }}
+      DB_HOST: 127.0.0.1
+      DB_PORT: ${{ matrix.port }}
+      DB_DATABASE: ${{ matrix.database }}
+      DB_USERNAME: gmcard
+      DB_PASSWORD: gmcard
+
+    # A service with an empty image is not started. The health checks use TCP
+    # because the temporary server of the image setup listens on a socket only.
+    services:
+      mysql:
+        image: ${{ matrix.connection == 'mysql' && 'mysql:8.4' || '' }}
+        env:
+          MYSQL_DATABASE: gmcard_test
+          MYSQL_USER: gmcard
+          MYSQL_PASSWORD: gmcard
+          MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u gmcard -pgmcard"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+      pgsql:
+        image: ${{ matrix.connection == 'pgsql' && 'postgres:17' || '' }}
+        env:
+          POSTGRES_DB: gmcard_test
+          POSTGRES_USER: gmcard
+          POSTGRES_PASSWORD: gmcard
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -h 127.0.0.1 -U gmcard -d gmcard_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: pdo_sqlite, pdo_mysql, pdo_pgsql
+          tools: composer:v2
+          coverage: none
+
+      - name: Install Dependencies
+        run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Copy Environment File
+        run: cp .env.example .env
+
+      - name: Generate Application Key
+        run: php artisan key:generate
+
       - name: Tests
-        run: ./vendor/bin/phpunit --stop-on-error --stop-on-failure --colors=always
+        run: ./vendor/bin/phpunit --colors=always
+
+      # Only the test suite migrates this database, so a missing migration
+      # table means that the suite ran on another connection.
+      - name: Confirm the suite used ${{ matrix.connection }}
+        if: matrix.connection != 'sqlite'
+        run: |
+          php artisan db:show
+          php artisan migrate:status
