@@ -25,8 +25,8 @@ const userData = page.props.userData;
 const form = useForm({
     name: user.name,
     email: user.email,
-    job: userData?.job,
-    country: userData?.country,
+    job: userData?.job ?? '',
+    country: userData?.country ?? '',
     city: userData?.city,
 });
 
@@ -68,13 +68,13 @@ const submit = () => {
 
                     <div class="grid gap-2">
                         <Label for="job">Место работы</Label>
-                        <Input id="job" :v-model="form.job" class="mt-1 block w-full" maxlength="50" autocomplete="organization-title" />
+                        <Input id="job" v-model="form.job" class="mt-1 block w-full" maxlength="50" autocomplete="organization-title" />
                         <InputError class="mt-2" :message="form.errors.job" />
                     </div>
 
                     <div class="grid gap-2">
                         <Label for="country">Страна</Label>
-                        <Input id="country" :v-model="form.country" class="mt-1 block w-full" maxlength="50" autocomplete="country-name" />
+                        <Input id="country" v-model="form.country" class="mt-1 block w-full" maxlength="50" autocomplete="country-name" />
                         <InputError class="mt-2" :message="form.errors.country" />
                     </div>
 
