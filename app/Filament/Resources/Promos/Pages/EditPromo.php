@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Promos\Pages;
 
+use App\Actions\Promo\DeletePromoAction;
 use App\Actions\Promo\LoadPromoTypesAction;
 use App\Enums\PromoTypeField;
 use App\Filament\Resources\Promos\PromoResource;
 use App\Models\Promo;
+use App\Models\PromoPlacement;
 use App\Models\PromoType;
+use App\Models\User;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Collection;
@@ -79,13 +82,14 @@ class EditPromo extends EditRecord
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
         assert($record instanceof Promo);
-
         $term = array_intersect_key($data, $this->shownTerm);
         $changes = array_filter(
             $term,
             fn (mixed $value, string $field): bool => $value !== $this->shownTerm[$field],
             ARRAY_FILTER_USE_BOTH,
         );
+
+        $this->ensureReservedTermsAreKept($record, [...array_diff_key($data, $term), ...$changes]);
 
         if ($changes !== []) {
             $this->ensureTermIsStillShown($record, array_key_first($changes));
@@ -111,7 +115,8 @@ class EditPromo extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            DeleteAction::make(),
+            DeleteAction::make()
+                ->using(static fn (Promo $record): bool => DeletePromoAction::run($record)),
         ];
     }
 
@@ -127,6 +132,35 @@ class EditPromo extends EditRecord
         return $hasDiscount || $type->id === $this->getStoredTypeId()
             ? []
             : ['discount' => null, 'discount_amount' => null, 'discount_currency' => null];
+    }
+
+    /**
+     * The money and the place of the owner are reserved for exactly these terms until the decision of a moderator.
+     *
+     * @param  array<string, mixed>  $changes
+     *
+     * @throws ValidationException
+     */
+    private function ensureReservedTermsAreKept(Promo $promo, array $changes): void
+    {
+        // The same order of the locks as in App\Services\Promo\PromoTransaction. A plain read could miss a new
+        // reserve, because the transaction of the page has already read something.
+        User::query()->lockForUpdate()->findOrFail($promo->user_id);
+        $current = Promo::query()->lockForUpdate()->findOrFail($promo->id);
+        $placementId = $current->getAttributes()['placement_id'] ?? null;
+        $placement = $placementId === null ? null : PromoPlacement::query()->whereKey($placementId)->lockForUpdate()->first();
+
+        if (! $placement?->isReserved()) {
+            return;
+        }
+
+        $current->fill(Arr::only($changes, ['user_id', 'placement_days', 'started_at', 'show_on_home']));
+
+        if ($current->isDirty()) {
+            throw ValidationException::withMessages([
+                'data.' . array_key_first($current->getDirty()) => 'За акцию зарезервировано место или оплата. До решения модератора нельзя менять владельца, срок размещения, начало и показ на главной.',
+            ]);
+        }
     }
 
     /**

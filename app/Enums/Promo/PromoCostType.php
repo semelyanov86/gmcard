@@ -8,7 +8,14 @@ enum PromoCostType: string
 {
     case FIRST_FREE = 'first_free';
     case WITHIN_LIMIT = 'within_limit';
-    case NO_TARIFF = 'no_tariff';
     case BANNER = 'banner';
     case EXTRA = 'extra';
+
+    /**
+     * A free place covers any number of days and the banner.
+     */
+    public function isFreePlace(): bool
+    {
+        return $this === self::FIRST_FREE || $this === self::WITHIN_LIMIT;
+    }
 }

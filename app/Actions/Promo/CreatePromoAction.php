@@ -4,141 +4,52 @@ declare(strict_types=1);
 
 namespace App\Actions\Promo;
 
-use App\Actions\BonusBalance\DebitBonusBalanceAction;
-use App\Actions\Payment\CreatePaymentAction;
 use App\Data\CreatePromoData;
-use App\Data\PaymentData;
-use App\Data\PromoCostData;
-use App\Data\PromoPaymentData;
-use App\Enums\Promo\PromoCostType;
-use App\Exceptions\InsufficientFundsException;
 use App\Models\Promo;
-use App\Models\User;
-use App\ValueObjects\MoneyValueObject;
-use Illuminate\Validation\ValidationException;
+use App\Services\Promo\PromoPhotoStorage;
+use App\Services\Promo\PromoSubmissionLog;
+use App\Services\Promo\PromoTransaction;
+use Lorisleiva\Actions\Concerns\AsAction;
 use Throwable;
 
 /**
- * @method static CreatePromoData run(CreatePromoData $dto)
+ * @method static Promo run(CreatePromoData $dto)
  */
-final readonly class CreatePromoAction extends AbstractPromoSaveAction
+final readonly class CreatePromoAction
 {
+    use AsAction;
+
+    public function __construct(
+        private PromoPhotoStorage $photos,
+        private PromoTransaction $transaction,
+        private PromoSubmissionLog $submissions,
+    ) {}
+
     /**
      * @throws Throwable
      */
-    public function handle(CreatePromoData $dto): CreatePromoData
+    public function handle(CreatePromoData $dto): Promo
     {
-        return $this->saveWithPhotos($dto->photos ?? [], function (array $photoPaths) use ($dto): CreatePromoData {
-            $cost = $dto->isDraft
-                ? $this->calculateCostForDraft($dto)
-                : $this->payForPublication($dto);
-
-            $promo = new Promo($this->buildCreateData($dto, $cost, array_first($photoPaths)));
-
-            $this->savePromo($promo, $dto);
-
-            foreach ($photoPaths as $sortOrder => $path) {
-                $promo->photos()->create([
-                    'path' => $path,
-                    'sort_order' => (int) $sortOrder,
-                ]);
-            }
-
-            $this->syncRelations($promo, $dto);
-
-            $dto->id = $promo->id;
-
-            return $dto;
-        });
-    }
-
-    private function calculateCostForDraft(CreatePromoData $dto): PromoCostData
-    {
-        return new PromoCostData(
-            dailyCost: 0,
-            isFree: true,
-            type: PromoCostType::NO_TARIFF,
-            durationDays: $dto->durationDays,
-            totalCost: 0,
-        );
+        return $this->photos->storeDuring($dto->photos ?? [], fn (array $photoPaths): Promo => $this->transaction->create(
+            $dto->userId,
+            fn (): Promo => $this->submissions->processOnce($dto, $photoPaths, fn (): Promo => $this->createPromo($dto, $photoPaths)),
+        ));
     }
 
     /**
-     * @throws ValidationException
+     * @param  array<int, string>  $photoPaths
      */
-    private function payForPublication(CreatePromoData $dto): PromoCostData
+    private function createPromo(CreatePromoData $dto, array $photoPaths): Promo
     {
-        // The first query of the transaction, so everything below is read after a parallel placement has finished.
-        $user = User::query()->lockForUpdate()->findOrFail($dto->userId);
-
-        /** @var PromoCostData $cost */
-        $cost = CalculateAdCostAction::run($user, $dto->durationDays, $dto->showInBanner ?? false);
-
-        if ($cost->isFree) {
-            return $cost;
-        }
-
-        $payment = $dto->useBonusBalance
-            ? PromoPaymentData::withBonuses($cost->totalCost, $user->bonus_balance ?? 0)
-            : PromoPaymentData::withMoney($cost->totalCost);
-
-        if ($payment->bonuses > 0) {
-            DebitBonusBalanceAction::run($user->id, $payment->bonuses);
-        }
-
-        if ($payment->money->getMoney()->isPositive()) {
-            $this->createPaymentForPromo($dto, $payment->money);
-        }
-
-        return $cost;
-    }
-
-    /**
-     * @throws ValidationException
-     */
-    private function createPaymentForPromo(CreatePromoData $dto, MoneyValueObject $amount): void
-    {
-        try {
-            CreatePaymentAction::run(PaymentData::forPromoPlacement(
-                $dto->userId,
-                $amount,
-                $dto->durationDays,
-                $dto->title,
-            ));
-        } catch (InsufficientFundsException $e) {
-            throw ValidationException::withMessages([
-                'balance' => "Недостаточно средств. Требуется: {$e->required->toDisplayValue()}, доступно: {$e->available->toDisplayValue()}",
-            ]);
-        }
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function buildCreateData(CreatePromoData $dto, PromoCostData $cost, ?string $firstPhotoPath): array
-    {
-        return [
+        $promo = new Promo([
             'user_id' => $dto->userId,
-            ...$this->getTypeChanges($dto),
-            'name' => $dto->title,
-            'description' => $dto->description,
-            'extra_conditions' => $dto->conditions,
-            'free_delivery' => $dto->freeDelivery ?? false,
-            'show_on_home' => $dto->showInBanner ?? false,
-            // The days that the user has just paid for, the lifecycle does not let them change any more.
-            'placement_days' => $dto->durationDays,
-            'sales_order_from' => $dto->minimumOrderAmount,
-            'code' => $dto->promoCode,
-            'video_link' => $dto->youtubeUrl,
-            'smm_links' => $dto->socialLinks,
-            ...$this->getScheduleChanges(new Promo(), $dto),
-            'img' => $firstPhotoPath,
             'raise_on_top_hours' => 0,
             'restart_after_finish_days' => 0,
-            'free_delivery_from' => $dto->freeDeliveryFrom ?? MoneyValueObject::fromCents(0),
-            'daily_cost' => MoneyValueObject::fromCents($cost->dailyCost),
-            'payment_required' => ! $cost->isFree,
-            'simple_action_button_id' => $dto->simpleActionButtonId,
-        ];
+        ]);
+
+        SavePromoFormAction::run($promo, $dto);
+        SyncPromoGalleryAction::run($promo, $photoPaths, []);
+
+        return $promo;
     }
 }

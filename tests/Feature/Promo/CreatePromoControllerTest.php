@@ -81,7 +81,10 @@ class CreatePromoControllerTest extends PromoDatabaseTestCase
         );
     }
 
-    public function test_index_loads_user_with_relations(): void
+    /**
+     * The page gets the price from App\Http\Controllers\Promo\PlacementQuoteController, not the whole user.
+     */
+    public function test_index_opens_for_a_user_without_a_tariff_plan(): void
     {
         /** @var User $user */
         $user = User::factory()->create(['tariff_plan_id' => null]);
@@ -90,7 +93,7 @@ class CreatePromoControllerTest extends PromoDatabaseTestCase
 
         $response->assertOk();
         $response->assertInertia(
-            fn ($page) => $page->has('user')
+            fn ($page) => $page->component('Promo/CreatePromo')->missing('user')
         );
     }
 

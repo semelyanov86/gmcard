@@ -29,7 +29,9 @@ import ChevronRightIcon from '@/components/primitives/icons/ChevronRightIcon.vue
 import CloseIcon from '@/components/primitives/icons/CloseIcon.vue';
 import EyeIcon from '@/components/primitives/icons/EyeIcon.vue';
 import FileIcon from '@/components/primitives/icons/FileIcon.vue';
+import { usePlacementQuote } from '@/composables/usePlacementQuote';
 import { usePromoTypeFields } from '@/composables/usePromoTypeFields';
+import { useSubmissionKey } from '@/composables/useSubmissionKey';
 import { photoFiles } from '@/lib/promoGallery';
 import { notify } from '@/services/notifications';
 import type {
@@ -54,23 +56,6 @@ import '../../../css/internal/output.css';
 
 const page = usePage<AppPageProps>();
 
-interface UserWithTariff {
-    id: number;
-    name: string;
-    email: string;
-    balance: number;
-    bonus_balance: number;
-    active_promos_count: number;
-    tariff_plan?: {
-        id: number;
-        slug: string;
-        name: string;
-        ads_count: number;
-        extra_ad_price: number;
-        banner_price: number;
-    };
-}
-
 const props = defineProps<{
     contact: ContactModel;
     categories: CategoryModel[];
@@ -81,7 +66,6 @@ const props = defineProps<{
     defaultDescription: string;
     weekdays: WeekdayModel[];
     socialNetworks: SocialNetworkModel[];
-    user?: UserWithTariff;
     navbarMenu: MenuData[];
     sidebarMenu: MenuData[];
 }>();
@@ -122,6 +106,21 @@ const { hasField } = usePromoTypeFields(
     () => props.promoTypes,
     () => form.promo_type_id,
 );
+
+const {
+    price,
+    error: priceError,
+    refusal: priceRefusal,
+    isLoading: isPriceLoading,
+    canBeOrdered,
+    refresh: refreshPrice,
+} = usePlacementQuote(route('promos.placement-quote'), () => ({
+    duration_days: form.duration_days,
+    show_in_banner: form.show_in_banner,
+    use_bonus_balance: form.use_bonus_balance,
+}));
+
+const { keyFor, forgetKey } = useSubmissionKey();
 
 const discountMoney = computed({
     get: () => new MoneyValueObject(form.discount.amount, form.discount.currency),
@@ -165,32 +164,41 @@ function firstValidationMessage(errors: Record<string, string | string[]>): stri
     return typeof value === 'string' ? value : null;
 }
 
-function handleSaveDraft() {
-    form.transform((data) => ({ ...data, photos: photoFiles(data.photos), is_draft: true })).post(route('promos.store'), {
+function submit(isDraft: boolean, failure: string): void {
+    form.transform((data) => {
+        const content = { ...data, photos: photoFiles(data.photos), is_draft: isDraft };
+
+        return {
+            ...content,
+            expected_money: price.value?.expected_money,
+            expected_bonuses: price.value?.expected_bonuses,
+            submission_key: keyFor(content),
+        };
+    }).post(route('promos.store'), {
         preserveScroll: false,
         onSuccess: () => {
+            forgetKey();
+            refreshPrice();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         },
         onError: (errors) => {
             console.error(errors);
+            refreshPrice(errors.placement ?? errors.balance);
             const msg = firstValidationMessage(errors as Record<string, string | string[]>);
-            notify.error(msg ? `Не удалось сохранить черновик: ${msg}` : 'Не удалось сохранить черновик');
+            notify.error(msg ? `${failure}: ${msg}` : failure);
+        },
+        onNetworkError: () => {
+            notify.error('Нет ответа от сервера. Отправьте форму ещё раз, не меняя её: если заявка уже принята, вторая не появится.');
         },
     });
 }
 
+function handleSaveDraft() {
+    submit(true, 'Не удалось сохранить черновик');
+}
+
 function handleLaunch() {
-    form.transform((data) => ({ ...data, photos: photoFiles(data.photos), is_draft: false })).post(route('promos.store'), {
-        preserveScroll: false,
-        onSuccess: () => {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        },
-        onError: (errors) => {
-            console.error(errors);
-            const msg = firstValidationMessage(errors as Record<string, string | string[]>);
-            notify.error(msg ? `Не удалось запустить акцию: ${msg}` : 'Не удалось запустить акцию');
-        },
-    });
+    submit(false, 'Не удалось запустить акцию');
 }
 </script>
 
@@ -402,29 +410,23 @@ function handleLaunch() {
                     </div>
                     <div class="mt-8 flex flex-row items-start justify-between rounded-2xl bg-white p-8 max-md:flex-col max-md:p-4" id="pyatnadsat">
                         <div class="max-w-md max-md:mb-4 max-md:w-full">
-                            <h3 class="font-bold">
-                                Желаете чтобы ваша акция так же появлялась и в баннере на главной странице сайта?<span
-                                    id="hiddenText"
-                                    class="hidden font-normal text-black/50"
-                                    >В этом случае стоимость запуска акции составит x10 от стандартной цены.</span
-                                >
-                            </h3>
+                            <h3 class="font-bold">Желаете чтобы ваша акция так же появлялась и в баннере на главной странице сайта?</h3>
                         </div>
                         <div class="flex items-center gap-2">
                             <span class="all_text text-base" id="notAgree">Нет</span>
-                            <ToggleSwitch v-model="form.show_in_banner" />
+                            <ToggleSwitch v-model="form.show_in_banner" label="Показывать в баннере на главной странице" />
                             <span class="all_text text_opac text-base" id="agree">Да, желаю</span>
                         </div>
                     </div>
+                    <p v-if="form.errors.show_in_banner" class="mt-2 text-sm text-red-300">{{ form.errors.show_in_banner }}</p>
                     <PremiumOptions />
                     <PricingSummary
-                        :balance="props.user?.balance"
-                        :bonus-balance="props.user?.bonus_balance"
                         v-model:use-bonus-balance="form.use_bonus_balance"
-                        :duration-days="form.duration_days"
-                        :show-in-banner="form.show_in_banner"
-                        :active-promos-count="props.user?.active_promos_count"
-                        :user-tariff="props.user?.tariff_plan"
+                        :price="price"
+                        :error="priceError"
+                        :refusal="priceRefusal"
+                        :is-loading="isPriceLoading"
+                        @retry="refreshPrice()"
                     />
                     <div class="mt-5 flex items-center gap-2">
                         <input v-model="form.agree_to_terms" type="checkbox" id="rules" />
@@ -444,7 +446,7 @@ function handleLaunch() {
                             </PrimaryButton>
                         </div>
                     </div>
-                    <PrimaryButton @click="handleLaunch" :disabled="form.processing || !form.agree_to_terms" large class="mt-5">
+                    <PrimaryButton @click="handleLaunch" :disabled="form.processing || !form.agree_to_terms || !canBeOrdered" large class="mt-5">
                         <span class="text-white">Запустить акцию</span>
                     </PrimaryButton>
                 </div>

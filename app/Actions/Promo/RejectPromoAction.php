@@ -8,8 +8,9 @@ use App\Data\RejectPromoData;
 use App\Exceptions\PromoTransitionException;
 use App\Models\Promo;
 use App\Services\Promo\PromoLifecycle;
-use Illuminate\Support\Facades\DB;
+use App\Services\Promo\PromoTransaction;
 use Lorisleiva\Actions\Concerns\AsAction;
+use Throwable;
 
 /**
  * @method static void run(RejectPromoData $dto)
@@ -18,17 +19,19 @@ final readonly class RejectPromoAction
 {
     use AsAction;
 
-    public function __construct(private PromoLifecycle $lifecycle) {}
+    public function __construct(
+        private PromoTransaction $transaction,
+        private PromoLifecycle $lifecycle,
+    ) {}
 
     /**
      * @throws PromoTransitionException
+     * @throws Throwable
      */
     public function handle(RejectPromoData $dto): void
     {
-        DB::transaction(function () use ($dto): void {
-            $promo = Promo::query()->lockForUpdate()->findOrFail($dto->promoId);
-
+        $this->transaction->change($dto->promoId, function (Promo $promo) use ($dto): void {
             $this->lifecycle->reject($promo, $dto->revision, $dto->moderatorId, $dto->rejectionReason, $dto->message);
-        });
+        }, actorId: $dto->moderatorId);
     }
 }

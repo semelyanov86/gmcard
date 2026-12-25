@@ -34,6 +34,11 @@ final class BonusBalanceException extends RuntimeException
         return new self("Недостаточно бонусов. Требуется: {$required}, доступно: {$available}.", $available);
     }
 
+    public static function isReserved(int $reserved, int $current): self
+    {
+        return new self("Нельзя оставить меньше бонусов, чем зарезервировано за размещение акций: {$reserved}.", $current);
+    }
+
     public static function changedMeanwhile(int $available): self
     {
         return new self("Бонусный баланс изменился, пока форма была открыта. Сейчас: {$available}. Проверьте значение и сохраните ещё раз.", $available);

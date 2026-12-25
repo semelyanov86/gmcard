@@ -7,9 +7,10 @@ namespace App\Actions\Promo;
 use App\Models\Address;
 use App\Models\Promo;
 use App\Services\Promo\PromoLifecycle;
+use App\Services\Promo\PromoTransaction;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
+use Throwable;
 
 /**
  * @method static Promo run(Promo $sourcePromo, positive-int $userId)
@@ -18,20 +19,21 @@ final readonly class DuplicatePromoAction
 {
     use AsAction;
 
-    public function __construct(private PromoLifecycle $lifecycle) {}
+    public function __construct(
+        private PromoTransaction $transaction,
+        private PromoLifecycle $lifecycle,
+    ) {}
 
     /**
      * @param  positive-int  $userId
+     *
+     * @throws Throwable
      */
     public function handle(Promo $sourcePromo, int $userId): Promo
     {
-        return DB::transaction(function () use ($sourcePromo, $userId): Promo {
-            // The copy shares the photo files. The lock keeps them from being deleted meanwhile.
-            $sourcePromo = Promo::query()
-                ->with(['categories', 'cities', 'addresses', 'photos'])
-                ->lockForUpdate()
-                ->findOrFail($sourcePromo->id);
-
+        // The copy shares the photo files. The lock keeps them from being deleted meanwhile.
+        return $this->transaction->change($sourcePromo->id, function (Promo $sourcePromo) use ($userId): Promo {
+            $sourcePromo->load(['categories', 'cities', 'addresses', 'photos']);
             LoadPromoTypesAction::run(new Collection([$sourcePromo]));
 
             $newPromo = $sourcePromo->replicate();
@@ -75,6 +77,6 @@ final readonly class DuplicatePromoAction
             }
 
             return $newPromo;
-        });
+        }, actorId: $userId);
     }
 }

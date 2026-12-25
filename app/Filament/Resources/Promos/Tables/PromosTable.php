@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Promos\Tables;
 
+use App\Actions\Promo\DeletePromoAction;
 use App\Filament\Components\DaysAvailabilityColumn;
 use App\Filament\Components\SmmLinksColumn;
 use Filament\Actions\BulkActionGroup;
@@ -14,6 +15,7 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Table;
 use App\Filament\Components\Money;
 use App\Models\Promo;
+use Illuminate\Database\Eloquent\Collection;
 
 final class PromosTable
 {
@@ -129,7 +131,13 @@ final class PromosTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->using(static function (Collection $records): void {
+                            foreach ($records as $promo) {
+                                assert($promo instanceof Promo);
+                                DeletePromoAction::run($promo);
+                            }
+                        }),
                 ]),
             ]);
     }

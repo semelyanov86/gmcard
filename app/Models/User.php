@@ -26,8 +26,8 @@ use App\Notifications\VerifyEmailNotification as CustomVerifyEmailNotification;
 use Override;
 
 /**
- * @property MoneyValueObject|null $balance
- * @property int|null $bonus_balance
+ * @property MoneyValueObject|null $balance All money of the user, see availableBalance() for what can be spent
+ * @property int|null $bonus_balance All bonuses of the user, see availableBonuses() for what can be spent
  */
 class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 {
@@ -80,7 +80,9 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
      */
     protected $guarded = [
         'balance',
+        'reserved_balance',
         'bonus_balance',
+        'reserved_bonuses',
         'virtual_balance',
         'id',
         'created_at',
@@ -101,6 +103,41 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     public function tariffPlan(): BelongsTo
     {
         return $this->belongsTo(TariffPlan::class);
+    }
+
+    /**
+     * The plan whose terms apply to the user. Nobody gets a plan at the registration, and until an administrator
+     * sets one, the terms of the plan "free" are used. Null when the site has no such plan.
+     */
+    public function effectiveTariffPlan(): ?TariffPlan
+    {
+        return $this->tariffPlan ?? TariffPlan::query()->where('slug', TariffPlan::FREE_SLUG)->first();
+    }
+
+    /**
+     * Kopecks of the balance that wait for the approval of placements.
+     *
+     * A deploy replaces the code before it migrates the database, so the columns of the reserves
+     * may be missing for some minutes and strict attribute access would fail.
+     */
+    public function reservedBalance(): MoneyValueObject
+    {
+        return MoneyValueObject::fromCents($this->getReserve('reserved_balance'));
+    }
+
+    public function reservedBonuses(): int
+    {
+        return $this->getReserve('reserved_bonuses');
+    }
+
+    public function availableBalance(): MoneyValueObject
+    {
+        return MoneyValueObject::fromCents(max(0, ($this->balance?->toCents() ?? 0) - $this->getReserve('reserved_balance')));
+    }
+
+    public function availableBonuses(): int
+    {
+        return max(0, ($this->bonus_balance ?? 0) - $this->reservedBonuses());
     }
 
     /**
@@ -178,7 +215,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     }
 
     /**
-     * Promos that hold a place of the tariff plan: those shown now and those that start later.
+     * Promos shown now and those that start later.
      *
      * @return HasMany<Promo, $this>
      */
@@ -260,5 +297,12 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
             'job_status' => JobStatusType::class,
             'gender' => GenderType::class,
         ];
+    }
+
+    private function getReserve(string $column): int
+    {
+        $reserve = $this->getAttributes()[$column] ?? 0;
+
+        return is_numeric($reserve) ? (int) $reserve : 0;
     }
 }

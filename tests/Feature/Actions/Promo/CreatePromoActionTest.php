@@ -13,9 +13,9 @@ use App\Models\City;
 use App\Models\Promo;
 use App\Models\User;
 use App\ValueObjects\MoneyValueObject;
-use Exception;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\QueryException;
 use Tests\PromoDatabaseTestCase;
 
 class CreatePromoActionTest extends PromoDatabaseTestCase
@@ -330,13 +330,9 @@ class CreatePromoActionTest extends PromoDatabaseTestCase
             cityIds: [99999],
         );
 
-        $this->expectException(Exception::class);
+        $this->assertThrows(static fn (): Promo => CreatePromoAction::run($dto), QueryException::class);
 
-        CreatePromoAction::run($dto);
-
-        $this->assertDatabaseMissing('promos', [
-            'name' => 'Test Promo',
-        ]);
+        $this->assertDatabaseEmpty('promos');
     }
 
     /**

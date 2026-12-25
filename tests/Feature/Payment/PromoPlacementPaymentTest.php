@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Payment;
 
+use App\Actions\Promo\ApprovePromoAction;
 use App\Actions\Promo\CreatePromoAction;
+use App\Data\ApprovePromoData;
 use App\Data\CreatePromoData;
 use App\Models\Promo;
 use App\Models\TariffPlan;
@@ -43,7 +45,9 @@ class PromoPlacementPaymentTest extends PromoDatabaseTestCase
             $sums += (int) (preg_match('/\bsum\(/i', $query->sql) === 1);
         });
 
-        CreatePromoAction::run($this->placement($user));
+        $promo = CreatePromoAction::run($this->placement($user));
+        $this->assertMoney($user, balance: 10000, ledger: 10000);
+        $this->approve($promo);
 
         $this->assertSame(0, $sums);
         $this->assertDatabaseHas('payments', [
@@ -78,7 +82,10 @@ class PromoPlacementPaymentTest extends PromoDatabaseTestCase
     {
         $user = $this->createUserWithTakenSlot(10000, $bonuses, $dailyPrice);
 
-        CreatePromoAction::run($this->placement($user, useBonusBalance: true));
+        $promo = CreatePromoAction::run($this->placement($user, useBonusBalance: true, money: $charged, bonuses: $bonuses - $bonusesLeft));
+        $this->assertSame($charged, $user->refresh()->reservedBalance()->toCents());
+        $this->assertSame($bonuses - $bonusesLeft, $user->reservedBonuses());
+        $this->approve($promo);
 
         $this->assertMoney($user, balance: 10000 - $charged, ledger: 10000 - $charged);
         $this->assertSame($bonusesLeft, $user->bonus_balance);
@@ -88,7 +95,7 @@ class PromoPlacementPaymentTest extends PromoDatabaseTestCase
     {
         $user = $this->createUserWithTakenSlot(10000, bonuses: 20);
 
-        CreatePromoAction::run($this->placement($user));
+        $this->approve(CreatePromoAction::run($this->placement($user)));
 
         $this->assertMoney($user, balance: 3000, ledger: 3000);
         $this->assertSame(20, $user->bonus_balance);
@@ -99,7 +106,7 @@ class PromoPlacementPaymentTest extends PromoDatabaseTestCase
         $user = $this->createUserWithTakenSlot(4999, bonuses: 20);
 
         try {
-            CreatePromoAction::run($this->placement($user, useBonusBalance: true));
+            CreatePromoAction::run($this->placement($user, useBonusBalance: true, money: 5000, bonuses: 20));
             $this->fail('The placement was accepted without money.');
         } catch (ValidationException $e) {
             $this->assertSame(
@@ -119,7 +126,7 @@ class PromoPlacementPaymentTest extends PromoDatabaseTestCase
         Promo::creating(static fn () => throw new LogicException('The promo cannot be saved.'));
 
         try {
-            CreatePromoAction::run($this->placement($user, useBonusBalance: true));
+            CreatePromoAction::run($this->placement($user, useBonusBalance: true, money: 5000, bonuses: 20));
             $this->fail('The promo was saved.');
         } catch (LogicException $e) {
             $this->assertSame('The promo cannot be saved.', $e->getMessage());
@@ -127,6 +134,13 @@ class PromoPlacementPaymentTest extends PromoDatabaseTestCase
 
         $this->assertMoney($user, balance: 10000, ledger: 10000);
         $this->assertSame(20, $user->bonus_balance);
+        $this->assertSame(0, $user->reservedBalance()->toCents());
+        $this->assertSame(0, $user->reservedBonuses());
+    }
+
+    private function approve(Promo $promo): void
+    {
+        ApprovePromoAction::run(new ApprovePromoData($promo->id, $this->createOwner()->id, revision: 1));
     }
 
     private function createUserWithTakenSlot(int $funds, int $bonuses = 0, int $dailyPrice = 1000): User
@@ -141,13 +155,19 @@ class PromoPlacementPaymentTest extends PromoDatabaseTestCase
         return $user;
     }
 
-    private function placement(User $user, bool $useBonusBalance = false): CreatePromoData
+    /**
+     * @param  int  $money  The price that the form has shown, in kopecks
+     * @param  int  $bonuses  The bonuses that the form has shown
+     */
+    private function placement(User $user, bool $useBonusBalance = false, int $money = 7000, int $bonuses = 0): CreatePromoData
     {
         return CreatePromoData::from([
             ...$this->validInput(),
             'title' => 'Платная акция',
             'user_id' => $user->id,
             'use_bonus_balance' => $useBonusBalance,
+            'expected_money' => $money,
+            'expected_bonuses' => $bonuses,
             'is_draft' => false,
         ]);
     }

@@ -45,7 +45,7 @@ class PaymentAdminTest extends TestCase
     public static function refusedCharges(): array
     {
         return [
-            'more than the balance' => ['100.01', 'Недостаточно средств: нельзя списать больше, чем на счёте.'],
+            'more than the balance' => ['100.01', 'Недостаточно средств: нельзя списать больше, чем доступно на счёте.'],
             'zero' => ['0', 'Сумма платежа должна быть больше нуля.'],
         ];
     }

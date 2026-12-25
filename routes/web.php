@@ -14,6 +14,7 @@ use App\Http\Controllers\Profile\ProfileController;
 use App\Http\Controllers\Promo\CreatePromoController;
 use App\Http\Controllers\Tariff\TariffPlansController;
 use App\Http\Controllers\Promo\ModerationController;
+use App\Http\Controllers\Promo\PlacementQuoteController;
 use App\Http\Controllers\Promo\PromoController;
 use App\Http\Controllers\Promo\ShowPromoController;
 use Illuminate\Support\Facades\Route;
@@ -47,11 +48,13 @@ Route::get('dashboard', fn () => Inertia::render('Dashboard'))->middleware(['aut
 Route::middleware(['auth'])->group(function (): void {
     Route::prefix('promos')->group(function (): void {
         Route::get('/create', [CreatePromoController::class, 'index'])->name('promos.create');
+        Route::get('/placement-quote', PlacementQuoteController::class)->name('promos.placement-quote');
         Route::get('/photo-help', [CreatePromoController::class, 'photoHelp'])->name('promos.photo-help');
         Route::post('/', [CreatePromoController::class, 'store'])->name('promos.store');
         Route::post('/{promo}/duplicate', [PromoController::class, 'duplicate'])->name('promos.duplicate');
         Route::delete('/{promo}', [PromoController::class, 'destroy'])->name('promos.destroy');
         Route::get('/{promo}/edit', [PromoController::class, 'edit'])->name('promos.edit');
+        Route::get('/{promo}/placement-quote', PlacementQuoteController::class)->name('promos.edit.placement-quote');
         Route::put('/{promo}', [PromoController::class, 'update'])->name('promos.update');
         Route::post('/{promo}/complete', [PromoController::class, 'complete'])->name('promos.complete');
     });

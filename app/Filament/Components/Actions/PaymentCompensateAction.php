@@ -24,7 +24,7 @@ final class PaymentCompensateAction
             ->visible(static fn (Payment $record): bool => $record->compensates_payment_id === null && $record->compensation === null)
             ->requiresConfirmation()
             ->modalHeading(static fn (Payment $record): string => "Компенсировать платёж №{$record->id}?")
-            ->modalDescription(static fn (Payment $record): string => "Будет проведён обратный платёж: {$record->type->opposite()->value}, {$record->amount->toDisplayValue()}. Исходный платёж останется в истории.")
+            ->modalDescription(self::describe(...))
             ->schema([
                 Textarea::make('reason')
                     ->label('Причина')
@@ -47,5 +47,15 @@ final class PaymentCompensateAction
 
                 $action->success();
             });
+    }
+
+    private static function describe(Payment $record): string
+    {
+        $description = "Будет проведён обратный платёж: {$record->type->opposite()->value}, {$record->amount->toDisplayValue()}. Исходный платёж останется в истории.";
+        $bonuses = $record->placement->bonus_amount ?? 0;
+
+        return $bonuses === 0
+            ? $description
+            : "{$description} Вместе с деньгами вернутся бонусы, потраченные на это размещение: {$bonuses}.";
     }
 }

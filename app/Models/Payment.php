@@ -78,6 +78,16 @@ class Payment extends Model
         return $this->hasOne(self::class, 'compensates_payment_id');
     }
 
+    /**
+     * The placement that this payment was charged for.
+     *
+     * @return HasOne<PromoPlacement, $this>
+     */
+    public function placement(): HasOne
+    {
+        return $this->hasOne(PromoPlacement::class);
+    }
+
     public function isSameOperation(PaymentData $dto): bool
     {
         return $this->user_id === $dto->userId

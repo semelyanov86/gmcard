@@ -73,18 +73,19 @@ final readonly class CreatePaymentAction
 
     private function calculateBalance(User $user, PaymentData $dto): MoneyValueObject
     {
-        $available = $user->balance ?? MoneyValueObject::fromCents(0);
+        $balance = $user->balance ?? MoneyValueObject::fromCents(0);
         $amount = $dto->amount->getMoney();
 
         if ($dto->type === PaymentType::INCOMING) {
-            return new MoneyValueObject($available->getMoney()->add($amount));
+            return new MoneyValueObject($balance->getMoney()->add($amount));
         }
 
-        if ($amount->greaterThan($available->getMoney())) {
-            throw new InsufficientFundsException(required: $dto->amount, available: $available);
+        // The reserve of a placement is spent only by this placement, which releases it first.
+        if ($amount->greaterThan($user->availableBalance()->getMoney())) {
+            throw new InsufficientFundsException(required: $dto->amount, available: $user->availableBalance());
         }
 
-        return new MoneyValueObject($available->getMoney()->subtract($amount));
+        return new MoneyValueObject($balance->getMoney()->subtract($amount));
     }
 
     private function createPayment(PaymentData $dto): Payment

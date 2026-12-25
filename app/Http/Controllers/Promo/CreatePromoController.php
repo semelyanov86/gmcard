@@ -26,12 +26,6 @@ class CreatePromoController extends Controller
 {
     public function index(GeneralSettings $settings): Response
     {
-        $user = auth()->user();
-        if ($user) {
-            $user->load('tariffPlan')
-                ->loadCount('placedPromos as active_promos_count');
-        }
-
         return Inertia::render('Promo/CreatePromo', [
             'contact' => [
                 'email' => $settings->email,
@@ -44,7 +38,6 @@ class CreatePromoController extends Controller
             'defaultDescription' => config('promo.default_description'),
             'weekdays' => config('promo.weekdays'),
             'socialNetworks' => config('promo.social_networks'),
-            'user' => $user,
             'navbarMenu' => GetMenuItemsAction::run(MenuType::NAVBAR),
             'sidebarMenu' => GetMenuItemsAction::run(MenuType::PROMO_SIDEBAR),
             'simpleActionButtons' => GetPromoActionButtonsAction::run(),
@@ -62,7 +55,7 @@ class CreatePromoController extends Controller
         ]);
 
         try {
-            $promo = CreatePromoAction::run($dto);
+            CreatePromoAction::run($dto);
         } catch (Throwable $e) {
             Log::error('❌ Ошибка при создании промо/купона', [
                 'user_id' => $userId,

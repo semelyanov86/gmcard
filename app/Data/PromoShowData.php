@@ -51,7 +51,6 @@ final class PromoShowData extends Data
     {
         $promo->loadMissing(['photos:id,promo_id,path,sort_order', 'simpleActionButton:id,title']);
         LoadPromoTypesAction::run(new Collection([$promo]));
-        $salesOrderFrom = $promo->sales_order_from;
         $isCompleted = $promo->state() === PromoState::COMPLETED;
 
         return new self(
@@ -69,7 +68,7 @@ final class PromoShowData extends Data
                 ? $promo->simpleActionButton?->title
                 : null,
             extraConditions: $promo->extra_conditions,
-            salesOrderFrom: $salesOrderFrom !== null ? (int) round($salesOrderFrom->toFloat()) : null,
+            salesOrderFrom: $promo->sales_order_from?->toWholeRoubles(),
             hasFreeDeliveryBadge: (bool) $promo->free_delivery,
             socialLinks: $promo->smm_links,
             addresses: $promo->addresses->map(self::mapAddress(...))->values()->all(),

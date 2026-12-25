@@ -33,15 +33,17 @@ final readonly class DebitBonusBalanceAction
 
         return DB::transaction(static function () use ($userId, $bonuses): int {
             $user = User::query()->lockForUpdate()->findOrFail($userId);
-            $available = $user->bonus_balance ?? 0;
+            // The reserve of a placement is spent only by this placement, which releases it first.
+            $available = $user->availableBonuses();
 
             if ($bonuses > $available) {
                 throw BonusBalanceException::notEnough($bonuses, $available);
             }
 
-            $user->forceFill(['bonus_balance' => $available - $bonuses])->save();
+            $balance = ($user->bonus_balance ?? 0) - $bonuses;
+            $user->forceFill(['bonus_balance' => $balance])->save();
 
-            return $available - $bonuses;
+            return $balance;
         });
     }
 }

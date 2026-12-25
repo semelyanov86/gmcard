@@ -4,42 +4,40 @@ declare(strict_types=1);
 
 namespace App\Actions\User;
 
-use App\Models\User;
-use App\Models\TariffPlan;
 use App\Data\UserTariffLimitsData;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * @method static UserTariffLimitsData run(User $user)
+ * @method static UserTariffLimitsData run(User $user, ?int $exceptPromoId = null)
  */
 final readonly class GetUserTariffLimitsAction
 {
     use AsAction;
 
-    public function handle(User $user): UserTariffLimitsData
+    /**
+     * @param  int|null  $exceptPromoId  The promo that is being priced, it does not compete with itself
+     */
+    public function handle(User $user, ?int $exceptPromoId = null): UserTariffLimitsData
     {
-        $placedPromosCount = $this->getPlacedPromosCount($user);
-        $tariff = $user->tariffPlan;
+        $tariff = $user->effectiveTariffPlan();
+        $inBanner = $user->promos()
+            ->holdingPlace()
+            ->when($exceptPromoId !== null, static fn (Builder $query): Builder => $query->whereKeyNot($exceptPromoId))
+            ->pluck('show_on_home');
+        $activePromos = $inBanner->count();
 
         return new UserTariffLimitsData(
-            activePromos: $placedPromosCount,
-            hasFreeSlot: $this->canCreateFreeAd($user, $placedPromosCount, $tariff),
-            firstAdFree: $placedPromosCount === 0,
+            activePromos: $activePromos,
+            hasFreeSlot: $activePromos < ($tariff->ads_count ?? 0),
+            firstAdFree: $activePromos === 0,
             adsLimit: $tariff->ads_count ?? 0,
+            activeBanners: $inBanner->filter()->count(),
+            bannersLimit: $tariff?->own_banner_slots_total,
+            tariffPlanId: $tariff?->id,
+            extraAdPrice: $tariff?->extra_ad_price->toCents(),
+            bannerPrice: $tariff?->banner_price?->toCents(),
         );
-    }
-
-    private function getPlacedPromosCount(User $user): int
-    {
-        return $user->placedPromos()->count();
-    }
-
-    private function canCreateFreeAd(User $user, int $placedPromosCount, ?TariffPlan $tariff): bool
-    {
-        if (! $tariff) {
-            return false;
-        }
-
-        return $placedPromosCount < $tariff->ads_count;
     }
 }

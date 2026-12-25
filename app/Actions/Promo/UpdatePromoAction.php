@@ -6,42 +6,58 @@ namespace App\Actions\Promo;
 
 use App\Data\CreatePromoData;
 use App\Data\PromoGalleryItemData;
+use App\Exceptions\PromoTransitionException;
 use App\Models\Promo;
 use App\Models\PromoPhoto;
-use App\ValueObjects\MoneyValueObject;
+use App\Services\Promo\PromoPhotoStorage;
+use App\Services\Promo\PromoSubmissionLog;
+use App\Services\Promo\PromoTransaction;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
+use Lorisleiva\Actions\Concerns\AsAction;
+use Throwable;
 
 /**
  * @method static Promo run(CreatePromoData $dto)
  */
-final readonly class UpdatePromoAction extends AbstractPromoSaveAction
+final readonly class UpdatePromoAction
 {
+    use AsAction;
+
+    public function __construct(
+        private PromoPhotoStorage $photos,
+        private PromoTransaction $transaction,
+        private PromoSubmissionLog $submissions,
+    ) {}
+
+    /**
+     * @throws Throwable
+     */
     public function handle(CreatePromoData $dto): Promo
     {
-        if ($dto->id === null) {
-            throw ValidationException::withMessages([
-                'id' => 'Promo ID is required for update',
-            ]);
-        }
+        $promoId = $dto->id ?? throw ValidationException::withMessages(['id' => 'Promo ID is required for update']);
 
         $newPhotos = $dto->gallery === null
             ? $dto->photos ?? []
             : array_map(static fn (PromoGalleryItemData $item): ?UploadedFile => $item->file, $dto->gallery);
 
-        return $this->saveWithPhotos($newPhotos, fn (array $photoPaths): Promo => $this->updatePromo($dto, $photoPaths));
+        return $this->photos->storeDuring($newPhotos, fn (array $photoPaths): Promo => $this->transaction->change(
+            $promoId,
+            fn (Promo $promo): Promo => $this->submissions->processOnce($dto, $photoPaths, fn (): Promo => $this->updatePromo($promo, $dto, $photoPaths)),
+        ));
     }
 
     /**
      * @param  array<int, string>  $photoPaths
      */
-    private function updatePromo(CreatePromoData $dto, array $photoPaths): Promo
+    private function updatePromo(Promo $promo, CreatePromoData $dto, array $photoPaths): Promo
     {
-        // The lock keeps two changes of one gallery, a change and a copy, or a change and a decision from mixing.
-        $promo = Promo::query()->lockForUpdate()->findOrFail($dto->id);
+        // The request was checked before the lock, and an administrator could give the promo to another user since then.
+        if ($promo->user_id !== $dto->userId) {
+            throw PromoTransitionException::ownerIsChanged();
+        }
 
-        $promo->fill($this->buildUpdateData($promo, $dto));
-        $this->savePromo($promo, $dto);
+        SavePromoFormAction::run($promo, $dto);
 
         if ($dto->gallery === null) {
             $this->replacePhotoSlots($promo, $photoPaths);
@@ -49,12 +65,7 @@ final readonly class UpdatePromoAction extends AbstractPromoSaveAction
             $this->syncGallery($promo, $dto->gallery, $photoPaths);
         }
 
-        $this->syncRelations($promo, $dto);
-
-        $fresh = $promo->fresh();
-        assert($fresh !== null);
-
-        return $fresh;
+        return $promo->refresh();
     }
 
     /**
@@ -103,27 +114,5 @@ final readonly class UpdatePromoAction extends AbstractPromoSaveAction
         }
 
         SyncPromoGalleryAction::run($promo, $photos, $removedIds);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function buildUpdateData(Promo $promo, CreatePromoData $dto): array
-    {
-        return [
-            ...$this->getTypeChanges($dto),
-            'name' => $dto->title,
-            'description' => $dto->description,
-            'extra_conditions' => $dto->conditions,
-            'free_delivery' => $dto->freeDelivery ?? false,
-            'show_on_home' => $dto->showInBanner ?? false,
-            'sales_order_from' => $dto->minimumOrderAmount,
-            'code' => $dto->promoCode,
-            'video_link' => $dto->youtubeUrl,
-            'smm_links' => $dto->socialLinks,
-            ...$this->getScheduleChanges($promo, $dto),
-            'free_delivery_from' => $dto->freeDeliveryFrom ?? MoneyValueObject::fromCents(0),
-            'simple_action_button_id' => $dto->simpleActionButtonId,
-        ];
     }
 }
