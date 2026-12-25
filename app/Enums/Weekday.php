@@ -21,4 +21,15 @@ enum Weekday: string
     {
         return array_column(self::cases(), 'value');
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function options(): array
+    {
+        /** @var list<array{id: string, label: string}> $weekdays */
+        $weekdays = config('promo.weekdays');
+
+        return array_column($weekdays, 'label', 'id');
+    }
 }
