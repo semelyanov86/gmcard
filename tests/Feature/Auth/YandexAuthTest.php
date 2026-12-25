@@ -74,12 +74,28 @@ class YandexAuthTest extends TestCase
         Queue::assertPushed(SendUserToVtigerJob::class);
     }
 
+    public function test_yandex_callback_creates_new_user_without_bonuses_when_the_registration_bonus_is_zero(): void
+    {
+        Queue::fake([SendUserToVtigerJob::class]);
+        config(['bonus.registration_bonus' => 0]);
+        Socialite::fake('yandex', $this->makeFakeYandexUser(
+            id: 'yandex-150',
+            email: 'no-bonus@example.com',
+            name: 'Yandex User',
+        ));
+
+        $this->get(route('auth.yandex.callback'))->assertRedirect(route('dashboard', absolute: false));
+
+        $this->assertSame(0, User::query()->where('email', 'no-bonus@example.com')->sole()->bonus_balance);
+    }
+
     public function test_yandex_callback_links_yandex_id_for_existing_user_found_by_email(): void
     {
         /** @var User $user */
         $user = User::factory()->create([
             'email' => 'existing@example.com',
             'yandex_id' => null,
+            'bonus_balance' => 40,
         ]);
 
         Socialite::fake('yandex', $this->makeFakeYandexUser(
@@ -95,6 +111,7 @@ class YandexAuthTest extends TestCase
 
         $user->refresh();
         $this->assertSame('yandex-200', $user->yandex_id);
+        $this->assertSame(40, $user->bonus_balance);
     }
 
     public function test_yandex_callback_logs_in_existing_user_found_by_yandex_id_without_creating_duplicate(): void

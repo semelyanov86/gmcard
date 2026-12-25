@@ -21,6 +21,8 @@ use App\ValueObjects\MoneyValueObject;
 
 class UserForm
 {
+    private const int MAX_INTEGER = 2_147_483_647;
+
     public static function configure(Schema $schema): Schema
     {
         return $schema
@@ -47,10 +49,15 @@ class UserForm
                     ->label('Баланс')
                     ->state(static fn (?User $record): string => ($record->balance ?? MoneyValueObject::fromCents(0))->toDisplayValue())
                     ->hiddenOn(Operation::Create),
+                // The edit page saves it through SetBonusBalanceAction.
                 TextInput::make('bonus_balance')
                     ->label('Бонусный баланс')
-                    ->numeric()
-                    ->default(0),
+                    ->helperText('Целое число бонусов, 1 бонус = 1 ₽.')
+                    ->integer()
+                    ->minValue(0)
+                    ->maxValue(self::MAX_INTEGER)
+                    ->default(0)
+                    ->dehydrateStateUsing(static fn (mixed $state): int => is_numeric($state) ? (int) $state : 0),
                 TextInput::make('job')
                     ->label('Работа'),
                 Select::make('job_status')

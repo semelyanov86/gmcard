@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Actions\BonusBalance\DebitBonusBalanceAction;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
@@ -23,6 +24,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use LogicException;
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Role;
@@ -64,6 +66,20 @@ class UserAdminTest extends TestCase
         ];
     }
 
+    /**
+     * @return array<string, array{int|string|null, int, array<string, string>}>
+     */
+    public static function enteredBonuses(): array
+    {
+        return [
+            'a whole number' => ['70', 70, []],
+            'zero' => [0, 0, []],
+            'an empty field' => [null, 0, []],
+            'a part of a bonus' => ['10.5', 100, ['bonus_balance' => 'integer']],
+            'a negative number' => [-1, 100, ['bonus_balance' => 'min']],
+        ];
+    }
+
     public function test_balance_is_shown_but_not_changed_by_the_form(): void
     {
         /** @var User $user */
@@ -89,6 +105,84 @@ class UserAdminTest extends TestCase
             ->assertHasNoFormErrors();
 
         $this->assertMoney(User::query()->where('email', 'anna@example.com')->sole(), balance: 0, ledger: 0);
+    }
+
+    public function test_saving_other_fields_does_not_bring_back_bonuses_spent_meanwhile(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create(['bonus_balance' => 100]);
+        $page = Livewire::test(EditUser::class, ['record' => $user->id]);
+        DebitBonusBalanceAction::run($user->id, 60);
+
+        $page->fillForm(['name' => 'Новое имя'])->call('save')->assertHasNoFormErrors()->assertFormSet(['bonus_balance' => 40]);
+
+        $this->assertSame(['Новое имя', 40], [$user->refresh()->name, $user->bonus_balance]);
+    }
+
+    public function test_changed_bonuses_are_saved_only_after_the_current_number_was_shown(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create(['bonus_balance' => 100, 'name' => 'Старое имя']);
+        $page = Livewire::test(EditUser::class, ['record' => $user->id]);
+        DebitBonusBalanceAction::run($user->id, 60);
+
+        $page->fillForm(['name' => 'Новое имя', 'bonus_balance' => 150])->call('save');
+        $this->assertSame(
+            ['Бонусный баланс изменился, пока форма была открыта. Сейчас: 40. Проверьте значение и сохраните ещё раз.'],
+            $page->errors()->get('data.bonus_balance'),
+        );
+        $this->assertSame(['Старое имя', 40], [$user->refresh()->name, $user->bonus_balance]);
+
+        $page->call('save')->assertHasNoFormErrors();
+        $this->assertSame(['Новое имя', 150], [$user->refresh()->name, $user->bonus_balance]);
+    }
+
+    public function test_bonuses_can_be_changed_again_without_reopening_the_form(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create(['bonus_balance' => 100]);
+        $page = Livewire::test(EditUser::class, ['record' => $user->id]);
+
+        $page->fillForm(['bonus_balance' => 150])->call('save')->assertHasNoFormErrors();
+        $page->fillForm(['bonus_balance' => 200])->call('save')->assertHasNoFormErrors();
+
+        $this->assertSame(200, $user->refresh()->bonus_balance);
+    }
+
+    public function test_bonuses_and_other_fields_are_saved_together_or_not_at_all(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create(['bonus_balance' => 100]);
+        $page = Livewire::test(EditUser::class, ['record' => $user->id]);
+        User::updating(static function (User $changed): void {
+            throw_if($changed->isDirty('name'), LogicException::class, 'The user cannot be saved.');
+        });
+
+        try {
+            $page->fillForm(['name' => 'Новое имя', 'bonus_balance' => 150])->call('save');
+            $this->fail('The user was saved.');
+        } catch (LogicException $e) {
+            $this->assertSame('The user cannot be saved.', $e->getMessage());
+        }
+
+        $this->assertSame(100, $user->refresh()->bonus_balance);
+    }
+
+    /**
+     * @param  array<string, string>  $errors
+     */
+    #[DataProvider('enteredBonuses')]
+    public function test_administrator_sets_only_a_whole_number_of_bonuses(int|string|null $entered, int $saved, array $errors): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create(['bonus_balance' => 100]);
+
+        $page = Livewire::test(EditUser::class, ['record' => $user->id])
+            ->fillForm(['bonus_balance' => $entered])
+            ->call('save');
+
+        $errors === [] ? $page->assertHasNoFormErrors() : $page->assertHasFormErrors($errors);
+        $this->assertSame($saved, $user->refresh()->bonus_balance);
     }
 
     /**

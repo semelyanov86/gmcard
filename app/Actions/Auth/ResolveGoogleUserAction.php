@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Auth;
 
-use App\Actions\CreditBonusBalanceAction;
+use App\Actions\BonusBalance\CreditBonusBalanceAction;
 use App\Jobs\SendUserToVtigerJob;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
@@ -43,7 +43,7 @@ final readonly class ResolveGoogleUserAction
             $user->assignRole('user');
 
             $registrationBonus = config('bonus.registration_bonus');
-            if (is_numeric($registrationBonus)) {
+            if (is_numeric($registrationBonus) && (int) $registrationBonus > 0) {
                 CreditBonusBalanceAction::run($user->id, (int) $registrationBonus);
             }
 

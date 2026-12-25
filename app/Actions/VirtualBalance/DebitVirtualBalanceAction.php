@@ -13,6 +13,11 @@ use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Throwable;
 
+/**
+ * Spends points. The operation is refused when the user does not have enough of them.
+ *
+ * @method static VirtualBalance run(VirtualBalanceData $data)
+ */
 final readonly class DebitVirtualBalanceAction
 {
     use AsAction;
@@ -27,8 +32,14 @@ final readonly class DebitVirtualBalanceAction
      */
     public function handle(VirtualBalanceData $data): VirtualBalance
     {
+        // A negative debit would add points.
+        if ($data->amount < 1) {
+            throw ValidationException::withMessages(['amount' => 'The amount of points must be positive.']);
+        }
+
         return DB::transaction(function () use ($data) {
-            $user = User::findOrFail($data->user_id);
+            // Without the lock two debits could both see the points that are enough only for one.
+            $user = User::query()->lockForUpdate()->findOrFail($data->user_id);
 
             if ($user->virtual_balance < $data->amount) {
                 throw ValidationException::withMessages([

@@ -74,12 +74,28 @@ class GoogleAuthTest extends TestCase
         Queue::assertPushed(SendUserToVtigerJob::class);
     }
 
+    public function test_google_callback_creates_new_user_without_bonuses_when_the_registration_bonus_is_zero(): void
+    {
+        Queue::fake([SendUserToVtigerJob::class]);
+        config(['bonus.registration_bonus' => 0]);
+        Socialite::fake('google', $this->makeFakeGoogleUser(
+            id: 'google-150',
+            email: 'no-bonus@example.com',
+            name: 'Google User',
+        ));
+
+        $this->get(route('auth.google.callback'))->assertRedirect(route('dashboard', absolute: false));
+
+        $this->assertSame(0, User::query()->where('email', 'no-bonus@example.com')->sole()->bonus_balance);
+    }
+
     public function test_google_callback_links_google_id_for_existing_user_found_by_email(): void
     {
         /** @var User $user */
         $user = User::factory()->create([
             'email' => 'existing@example.com',
             'google_id' => null,
+            'bonus_balance' => 40,
         ]);
 
         Socialite::fake('google', $this->makeFakeGoogleUser(
@@ -95,6 +111,7 @@ class GoogleAuthTest extends TestCase
 
         $user->refresh();
         $this->assertSame('google-200', $user->google_id);
+        $this->assertSame(40, $user->bonus_balance);
     }
 
     public function test_google_callback_logs_in_existing_user_found_by_google_id_without_creating_duplicate(): void

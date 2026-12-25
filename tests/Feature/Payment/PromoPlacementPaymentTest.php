@@ -6,7 +6,6 @@ namespace Tests\Feature\Payment;
 
 use App\Actions\Promo\CreatePromoAction;
 use App\Data\CreatePromoData;
-use App\Enums\Promo\PromoModerationStatus;
 use App\Models\Promo;
 use App\Models\TariffPlan;
 use App\Models\User;
@@ -14,12 +13,27 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use LogicException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\AssertsMoney;
 use Tests\PromoDatabaseTestCase;
 
 class PromoPlacementPaymentTest extends PromoDatabaseTestCase
 {
     use AssertsMoney;
+
+    /**
+     * @return array<string, array{int, int, int, int}>
+     */
+    public static function mixedPayments(): array
+    {
+        return [
+            'bonuses pay a part' => [1000, 20, 0, 5000],
+            'bonuses pay everything' => [1000, 100, 30, 0],
+            'an incomplete rouble takes a whole bonus' => [1007, 100, 29, 0],
+            'an incomplete rouble is paid with money when the bonuses are spent' => [1007, 70, 0, 49],
+            'there are no bonuses' => [1000, 0, 0, 7000],
+        ];
+    }
 
     public function test_paid_placement_is_charged_once_and_does_not_sum_the_history(): void
     {
@@ -44,7 +58,6 @@ class PromoPlacementPaymentTest extends PromoDatabaseTestCase
     public function test_placement_without_enough_money_is_refused_with_the_amounts(): void
     {
         $user = $this->createUserWithTakenSlot(6999);
-        $user->forceFill(['bonus_balance' => 0])->save();
 
         try {
             CreatePromoAction::run($this->placement($user));
@@ -60,10 +73,49 @@ class PromoPlacementPaymentTest extends PromoDatabaseTestCase
         $this->assertMoney($user, balance: 6999, ledger: 6999);
     }
 
+    #[DataProvider('mixedPayments')]
+    public function test_bonuses_pay_first_and_money_pays_the_rest(int $dailyPrice, int $bonuses, int $bonusesLeft, int $charged): void
+    {
+        $user = $this->createUserWithTakenSlot(10000, $bonuses, $dailyPrice);
+
+        CreatePromoAction::run($this->placement($user, useBonusBalance: true));
+
+        $this->assertMoney($user, balance: 10000 - $charged, ledger: 10000 - $charged);
+        $this->assertSame($bonusesLeft, $user->bonus_balance);
+    }
+
+    public function test_bonuses_are_kept_when_the_user_does_not_choose_them(): void
+    {
+        $user = $this->createUserWithTakenSlot(10000, bonuses: 20);
+
+        CreatePromoAction::run($this->placement($user));
+
+        $this->assertMoney($user, balance: 3000, ledger: 3000);
+        $this->assertSame(20, $user->bonus_balance);
+    }
+
+    public function test_bonuses_are_kept_when_the_money_is_not_enough_for_the_rest(): void
+    {
+        $user = $this->createUserWithTakenSlot(4999, bonuses: 20);
+
+        try {
+            CreatePromoAction::run($this->placement($user, useBonusBalance: true));
+            $this->fail('The placement was accepted without money.');
+        } catch (ValidationException $e) {
+            $this->assertSame(
+                ['balance' => ["Недостаточно средств. Требуется: 50,00\u{A0}₽, доступно: 49,99\u{A0}₽"]],
+                $e->errors(),
+            );
+        }
+
+        $this->assertSame(1, $user->promos()->count());
+        $this->assertMoney($user, balance: 4999, ledger: 4999);
+        $this->assertSame(20, $user->bonus_balance);
+    }
+
     public function test_promo_that_cannot_be_saved_returns_the_money_and_the_bonuses(): void
     {
-        $user = $this->createUserWithTakenSlot(10000);
-        $user->forceFill(['bonus_balance' => 20])->save();
+        $user = $this->createUserWithTakenSlot(10000, bonuses: 20);
         Promo::creating(static fn () => throw new LogicException('The promo cannot be saved.'));
 
         try {
@@ -77,18 +129,14 @@ class PromoPlacementPaymentTest extends PromoDatabaseTestCase
         $this->assertSame(20, $user->bonus_balance);
     }
 
-    private function createUserWithTakenSlot(int $funds): User
+    private function createUserWithTakenSlot(int $funds, int $bonuses = 0, int $dailyPrice = 1000): User
     {
-        /** @var TariffPlan $tariff */
-        $tariff = TariffPlan::factory()->create(['ads_count' => 1, 'extra_ad_price' => 1000]);
         /** @var User $user */
-        $user = User::factory()->withFunds($funds)->create(['tariff_plan_id' => $tariff->id]);
-        Promo::factory()->create([
-            'user_id' => $user->id,
-            'moderation_status' => PromoModerationStatus::APPROVED,
-            'started_at' => now()->subDay(),
-            'available_till' => now()->addDay(),
-        ]);
+        $user = User::factory()
+            ->withFunds($funds)
+            ->for(TariffPlan::factory()->state(['ads_count' => 1, 'extra_ad_price' => $dailyPrice]), 'tariffPlan')
+            ->has(Promo::factory()->active(), 'promos')
+            ->create(['bonus_balance' => $bonuses]);
 
         return $user;
     }
