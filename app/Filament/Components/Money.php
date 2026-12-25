@@ -11,11 +11,14 @@ use InvalidArgumentException;
 
 class Money
 {
-    public static function input(?string $name = null): TextInput
+    /**
+     * @param  bool  $nullable  Save an empty input as "not specified" instead of zero
+     */
+    public static function input(?string $name = null, bool $nullable = false): TextInput
     {
         return TextInput::make($name)
             ->formatStateUsing(fn (mixed $state) => self::formatMoneyState($state))
-            ->dehydrateStateUsing(fn (mixed $state) => self::dehydrateMoneyState($state))
+            ->dehydrateStateUsing(fn (mixed $state) => $nullable && blank($state) ? null : self::dehydrateMoneyState($state))
             ->suffix('₽')
             ->inputMode('decimal')
             ->rule('regex:/^\d+(?:[\.,]\d{1,2})?$/')

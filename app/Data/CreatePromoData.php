@@ -6,6 +6,7 @@ namespace App\Data;
 
 use App\Casts\MoneyValueObjectDataCast;
 use App\ValueObjects\MoneyValueObject;
+use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Attributes\WithCast;
 use Spatie\LaravelData\Data;
@@ -19,7 +20,7 @@ final class CreatePromoData extends Data
      * @param  array<int, int>  $cityIds
      * @param  array<string, string>|null  $socialLinks
      * @param  array<string, string>|null  $schedule
-     * @param  array<int, array<string, mixed>>|null  $addresses
+     * @param  array<int, PromoAddressData>|null  $addresses  Null when the request has no addresses, so the stored ones stay
      * @param  array<int, string>|null  $photos
      */
     public function __construct(
@@ -36,7 +37,7 @@ final class CreatePromoData extends Data
         #[WithCast(MoneyValueObjectDataCast::class)]
         public ?MoneyValueObject $cashback = null,
         #[WithCast(MoneyValueObjectDataCast::class)]
-        public ?MoneyValueObject $minimumOrder = null,
+        public ?MoneyValueObject $minimumOrderAmount = null,
         public ?string $promoCode = null,
         public ?bool $freeDelivery = false,
         #[WithCast(MoneyValueObjectDataCast::class)]
@@ -46,6 +47,7 @@ final class CreatePromoData extends Data
         public ?string $youtubeUrl = null,
         public ?array $socialLinks = null,
         public ?array $schedule = null,
+        #[DataCollectionOf(PromoAddressData::class)]
         public ?array $addresses = null,
         public ?array $photos = null,
         public ?string $existingPhoto = null,

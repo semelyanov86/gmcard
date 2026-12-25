@@ -28,6 +28,14 @@ final readonly class PhoneNumberValueObject implements Stringable
         }
     }
 
+    /**
+     * Whether the number has enough digits to be dialled.
+     */
+    public function isPossible(): bool
+    {
+        return $this->phone?->isPossibleNumber() ?? false;
+    }
+
     public function toE164(): ?string
     {
         return $this->phone?->format(PhoneNumberFormat::E164);

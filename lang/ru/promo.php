@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 return [
+    'incomplete_phone' => 'Укажите телефон полностью, например +7 (903) 123-45-67.',
     'validation' => [
         // promo_type_id
         'promo_type_id.required' => 'Выберите тип акции.',
@@ -39,6 +40,7 @@ return [
         'conditions.string' => 'Условия акции указаны некорректно.',
         'minimum_order_amount.integer' => 'Минимальная сумма заказа должна быть целым числом.',
         'minimum_order_amount.min' => 'Минимальная сумма заказа не может быть отрицательной.',
+        'minimum_order_amount.max' => 'Минимальная сумма заказа не больше :max ₽.',
         'promo_code.string' => 'Промокод указан некорректно.',
         'promo_code.max' => 'Промокод слишком длинный.',
         'free_delivery.boolean' => 'Поле бесплатной доставки указано некорректно.',

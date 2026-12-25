@@ -77,7 +77,7 @@ class PromoForm
                     ->label('Перезапуск после окончания (дней)')
                     ->numeric()
                     ->default(0),
-                Money::input('sales_order_from')
+                Money::input('sales_order_from', nullable: true)
                     ->label('Минимальная сумма заказа'),
                 Money::input('free_delivery_from')
                     ->label('Бесплатная доставка от'),

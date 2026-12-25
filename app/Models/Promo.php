@@ -144,7 +144,7 @@ class Promo extends Model
      */
     public function addresses(): BelongsToMany
     {
-        return $this->belongsToMany(Address::class, 'address_promo');
+        return $this->belongsToMany(Address::class, 'address_promo')->orderByPivot('id');
     }
 
     /**

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Requests\Promo;
 
 use App\Enums\Weekday;
+use App\ValueObjects\PhoneNumberValueObject;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Override;
@@ -42,7 +44,7 @@ class CreatePromoRequest extends FormRequest
             'title' => ['required', 'string', 'max:64'],
             'description' => ['required', 'string'],
             'conditions' => ['nullable', 'string'],
-            'minimum_order_amount' => ['nullable', 'integer', 'min:0'],
+            'minimum_order_amount' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
             'promo_code' => ['nullable', 'string', 'max:255'],
             'free_delivery' => ['boolean'],
             'free_delivery_from' => ['nullable', 'integer', 'min:0'],
@@ -50,10 +52,10 @@ class CreatePromoRequest extends FormRequest
             'show_in_banner' => ['boolean'],
             'use_bonus_balance' => ['boolean'],
             'addresses' => ['nullable', 'array', 'max:4'],
-            'addresses.*.address' => ['nullable', 'string', 'max:500'],
+            'addresses.*.address' => ['nullable', 'string', 'max:255'],
             'addresses.*.schedule' => ['nullable', 'string', 'max:255'],
-            'addresses.*.phone' => ['nullable', 'string', 'max:20'],
-            'addresses.*.phone2' => ['nullable', 'string', 'max:20'],
+            'addresses.*.phone' => ['nullable', 'string', 'max:20', $this->completePhoneNumber()],
+            'addresses.*.phone2' => ['nullable', 'string', 'max:20', $this->completePhoneNumber()],
             'schedule' => ['nullable', 'array'],
             'schedule.enabled' => ['nullable', 'boolean'],
             'schedule.days' => ['nullable', 'array'],
@@ -89,5 +91,32 @@ class CreatePromoRequest extends FormRequest
     public function messages(): array
     {
         return trans('promo.validation');
+    }
+
+    /**
+     * Phone numbers of the edited promo as its form shows them.
+     *
+     * @return array<int, string>
+     */
+    protected function storedPhones(): array
+    {
+        return [];
+    }
+
+    /**
+     * A number that cannot be parsed would be stored but never shown again.
+     * Incomplete numbers saved before this check do not block other changes.
+     */
+    private function completePhoneNumber(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            $phone = is_string($value) ? PhoneNumberValueObject::from($value) : null;
+
+            if ($phone?->isPossible() || in_array($value, $this->storedPhones(), true)) {
+                return;
+            }
+
+            $fail(__('promo.incomplete_phone'));
+        };
     }
 }
