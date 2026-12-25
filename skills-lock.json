@@ -7,6 +7,13 @@
       "source": "phpstan/phpstan",
       "sourceType": "github"
     },
+    "code-review-and-quality": {
+      "commit": "702dac3bb2282d8c88c003acb15070e21331cd08",
+      "computedHash": "ccb3124b9ab127198bc486f9eee698633dd5edd3e0e02237f64c69e1766c173b",
+      "skillPath": "skills/code-review-and-quality/SKILL.md",
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
+    },
     "inertia-modal-development": {
       "commit": "6fa7b7f3f1e5bd9efc451ef9223b2f5b36412d4e",
       "computedHash": "ddf4cf9726fe62af1aed61254d7d98b72db6e951c5b0f45925843bd368efe60f",
