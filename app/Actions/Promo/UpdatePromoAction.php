@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Actions\Promo;
 
 use App\Data\CreatePromoData;
+use App\Data\PromoGalleryItemData;
 use App\Enums\Promo\PromoModerationStatus;
 use App\Models\Promo;
+use App\Models\PromoPhoto;
 use App\ValueObjects\MoneyValueObject;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -25,22 +27,28 @@ final readonly class UpdatePromoAction extends AbstractPromoSaveAction
             ]);
         }
 
-        return DB::transaction(fn (): Promo => $this->updatePromoWithinTransaction($dto));
+        $newPhotos = $dto->gallery === null
+            ? $dto->photos ?? []
+            : array_map(static fn (PromoGalleryItemData $item): ?UploadedFile => $item->file, $dto->gallery);
+
+        return $this->saveWithPhotos($newPhotos, fn (array $photoPaths): Promo => $this->updatePromo($dto, $photoPaths));
     }
 
-    private function updatePromoWithinTransaction(CreatePromoData $dto): Promo
+    /**
+     * @param  array<int, string>  $photoPaths
+     */
+    private function updatePromo(CreatePromoData $dto, array $photoPaths): Promo
     {
-        $promo = Promo::findOrFail($dto->id);
+        // The lock keeps two changes of one gallery, or a change and a copy, from mixing.
+        $promo = Promo::query()->lockForUpdate()->findOrFail($dto->id);
 
-        $updateData = $this->buildUpdateData($promo, $dto);
+        $promo->fill($this->buildUpdateData($promo, $dto))->save();
 
-        $finalPaths = $this->syncPhotosAndGetFinalPaths($promo, $dto);
-
-        if (! empty($finalPaths)) {
-            $updateData['img'] = $finalPaths[0];
+        if ($dto->gallery === null) {
+            $this->replacePhotoSlots($promo, $photoPaths);
+        } else {
+            $this->syncGallery($promo, $dto->gallery, $photoPaths);
         }
-
-        $promo->fill($updateData)->save();
 
         $this->syncRelations($promo, $dto);
 
@@ -51,37 +59,51 @@ final readonly class UpdatePromoAction extends AbstractPromoSaveAction
     }
 
     /**
-     * @return list<string>
+     * @param  array<int, PromoGalleryItemData>  $items
+     * @param  array<int, string>  $photoPaths
      */
-    private function syncPhotosAndGetFinalPaths(Promo $promo, CreatePromoData $dto): array
+    private function syncGallery(Promo $promo, array $items, array $photoPaths): void
     {
-        $uploadedPathsByIndex = $this->uploadPhotosIndexed($dto->photos);
+        $photos = [];
+        $removedIds = [];
 
-        $finalPaths = [];
+        // Laravel puts uploaded files after the other fields, the keys hold the order of the form.
+        ksort($items);
 
-        if (array_key_exists(0, $uploadedPathsByIndex)) {
-            $finalPaths = [$uploadedPathsByIndex[0]];
-        } elseif ($dto->existingPhoto) {
-            $finalPaths = [$dto->existingPhoto];
-        }
-
-        foreach ($uploadedPathsByIndex as $idx => $path) {
-            if ((int) $idx === 0) {
-                continue;
+        foreach ($items as $index => $item) {
+            if (isset($photoPaths[$index])) {
+                $photos[] = $photoPaths[$index];
+            } elseif ($item->id !== null && $item->remove) {
+                $removedIds[] = $item->id;
+            } elseif ($item->id !== null) {
+                $photos[] = $item->id;
             }
-            $finalPaths[] = $path;
         }
 
-        $promo->photos()->delete();
+        SyncPromoGalleryAction::run($promo, $photos, $removedIds);
+    }
 
-        foreach ($finalPaths as $i => $path) {
-            $promo->photos()->create([
-                'path' => $path,
-                'sort_order' => (int) $i,
-            ]);
+    /**
+     * Forms opened before the gallery was introduced send only new files under the numbers
+     * of their slots. Remove this when such forms are no longer open.
+     *
+     * @param  array<int, string>  $photoPaths
+     */
+    private function replacePhotoSlots(Promo $promo, array $photoPaths): void
+    {
+        $photos = $promo->galleryPhotos()->map(static fn (PromoPhoto $photo): int => $photo->formId())->values()->all();
+        $removedIds = [];
+
+        foreach ($photoPaths as $slot => $path) {
+            if (isset($photos[$slot]) && is_int($photos[$slot])) {
+                $removedIds[] = $photos[$slot];
+                $photos[$slot] = $path;
+            } else {
+                $photos[] = $path;
+            }
         }
 
-        return $finalPaths;
+        SyncPromoGalleryAction::run($promo, $photos, $removedIds);
     }
 
     /**
@@ -126,7 +148,6 @@ final readonly class UpdatePromoAction extends AbstractPromoSaveAction
             'days_availability' => is_array($dto->schedule) ? ($dto->schedule['days'] ?? null) : null,
             'availabe_from' => $this->getScheduleTime($dto->schedule, 'start'),
             'available_to' => $this->getScheduleTime($dto->schedule, 'end'),
-            'img' => $promo->img,
             'free_delivery_from' => $dto->freeDeliveryFrom ?? MoneyValueObject::fromCents(0),
             'discount_amount' => $discountAmount,
             'discount_currency' => $discountCurrency,

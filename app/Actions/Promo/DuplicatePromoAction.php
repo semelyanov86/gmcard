@@ -23,7 +23,11 @@ final readonly class DuplicatePromoAction
     public function handle(Promo $sourcePromo, int $userId): Promo
     {
         return DB::transaction(function () use ($sourcePromo, $userId): Promo {
-            $sourcePromo->loadMissing(['categories', 'cities', 'addresses', 'photos']);
+            // The copy shares the photo files. The lock keeps them from being deleted meanwhile.
+            $sourcePromo = Promo::query()
+                ->with(['categories', 'cities', 'addresses', 'photos'])
+                ->lockForUpdate()
+                ->findOrFail($sourcePromo->id);
 
             $newPromo = $sourcePromo->replicate();
 

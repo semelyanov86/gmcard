@@ -62,7 +62,6 @@ class PromoController extends Controller
             ...$request->validated(),
             'user_id' => $user->id,
             'id' => $promo->id,
-            'existing_photo' => $request->input('existing_photo'),
         ]);
 
         UpdatePromoAction::run($dto);

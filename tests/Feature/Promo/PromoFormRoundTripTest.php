@@ -6,11 +6,8 @@ namespace Tests\Feature\Promo;
 
 use App\Enums\Promo\PromoModerationStatus;
 use App\Models\Address;
-use App\Models\Category;
-use App\Models\City;
 use App\Models\Organisation;
 use App\Models\Promo;
-use App\Models\PromoActionButton;
 use App\Models\User;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\PromoDatabaseTestCase;
@@ -361,14 +358,6 @@ class PromoFormRoundTripTest extends PromoDatabaseTestCase
         $this->assertSame($address, $this->shownAddresses($user, $promo)[0]['address']);
     }
 
-    private function createOwner(): User
-    {
-        /** @var User $user */
-        $user = User::factory()->create(['tariff_plan_id' => null]);
-
-        return $user;
-    }
-
     /**
      * @param  array<string, mixed>  $attributes
      */
@@ -431,30 +420,5 @@ class PromoFormRoundTripTest extends PromoDatabaseTestCase
 
             return $address;
         }, $this->openForm($user, $promo)['addresses']);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function validInput(): array
-    {
-        /** @var Category $category */
-        $category = Category::factory()->createOne();
-        /** @var City $city */
-        $city = City::factory()->createOne();
-
-        return [
-            'promo_type_id' => 1,
-            'title' => 'Синтетическая акция',
-            'description' => 'Описание',
-            'conditions' => 'Условия',
-            'duration_days' => 7,
-            'category_ids' => [(string) $category->id],
-            'city_ids' => [$city->id],
-            'discount' => ['amount' => 10, 'currency' => '%'],
-            'simple_action_button_id' => PromoActionButton::factory()->createOne()->id,
-            'agree_to_terms' => true,
-            'is_draft' => true,
-        ];
     }
 }

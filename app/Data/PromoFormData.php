@@ -6,7 +6,6 @@ namespace App\Data;
 
 use App\Actions\Promo\BuildPromoFormDataAction;
 use App\Models\Promo;
-use Illuminate\Http\UploadedFile;
 use Spatie\LaravelData\Attributes\MapOutputName;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
@@ -22,8 +21,7 @@ final class PromoFormData extends Data
      * @param  array<int, array<string, mixed>>  $addresses
      * @param  array<string, mixed>  $schedule
      * @param  array<string, list<string>>|null  $socialLinks
-     * @param  list<string>  $existingPhotoPaths
-     * @param  array<int, UploadedFile|string>  $photos
+     * @param  array<int, array{id: int, path: string}>  $gallery  Photos in the order of display
      */
     public function __construct(
         public int $id,
@@ -45,9 +43,7 @@ final class PromoFormData extends Data
         public int $durationDays = 1,
         public bool $showInBanner = false,
         public ?string $youtubeUrl = null,
-        public ?string $existingPhoto = null,
-        public array $existingPhotoPaths = [],
-        public array $photos = [],
+        public array $gallery = [],
         public bool $useBonusBalance = false,
         public bool $isDraft = false,
         public bool $agreeToTerms = true,

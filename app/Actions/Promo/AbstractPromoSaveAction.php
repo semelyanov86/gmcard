@@ -7,46 +7,53 @@ namespace App\Actions\Promo;
 use App\Data\CreatePromoData;
 use App\Enums\PromoType;
 use App\Models\Promo;
+use App\Models\PromoPhoto;
 use App\ValueObjects\MoneyValueObject;
+use Closure;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
+use Throwable;
 use ValueError;
 
 abstract readonly class AbstractPromoSaveAction
 {
     use AsAction;
 
-    final public function uploadOnePhoto(UploadedFile $file): ?string
-    {
-        $path = $file->store('promos', 'public');
-
-        return $path === false ? null : $path;
-    }
-
     /**
-     * @param  array<int, UploadedFile|string|null>|null  $photos
-     * @return array<int, string>
+     * Stores the new photos and saves the promo in a transaction. The files are written
+     * before the transaction, so no database lock waits for them, and are deleted again
+     * when the promo cannot be saved.
+     *
+     * @template TResult
+     *
+     * @param  array<int, UploadedFile|string|null>  $photos
+     * @param  Closure(array<int, string>): TResult  $save  Receives the paths under the keys of the photos
+     * @return TResult
+     *
+     * @throws Throwable
      */
-    final public function uploadPhotosIndexed(?array $photos): array
+    protected function saveWithPhotos(array $photos, Closure $save): mixed
     {
-        return collect($photos ?? [])
-            ->mapWithKeys(function ($file, $index): array {
-                $i = (int) $index;
+        $storedPaths = [];
 
-                if ($file instanceof UploadedFile) {
-                    $path = $this->uploadOnePhoto($file);
-
-                    return $path !== null ? [$i => $path] : [];
+        try {
+            foreach ($photos as $index => $photo) {
+                if ($photo instanceof UploadedFile) {
+                    $storedPaths[$index] = $this->storePhoto($photo);
                 }
+            }
 
-                if (is_string($file)) {
-                    return [$i => $file];
-                }
+            $paths = $storedPaths + array_filter($photos, is_string(...));
+            ksort($paths);
 
-                return [];
-            })
-            ->sortKeys()
-            ->all();
+            return DB::transaction(static fn (): mixed => $save($paths));
+        } catch (Throwable $e) {
+            DeleteUnusedPromoPhotosAction::run($storedPaths);
+
+            throw $e;
+        }
     }
 
     protected function getPromoTypeEnum(int $id): PromoType
@@ -103,27 +110,6 @@ abstract readonly class AbstractPromoSaveAction
         return is_string($value) ? $value : null;
     }
 
-    /**
-     * @param  array<int, UploadedFile|string>|null  $photos
-     */
-    protected function handlePhotoUpload(?array $photos): ?string
-    {
-        if (empty($photos) || ! isset($photos[0])) {
-            return null;
-        }
-
-        $file = $photos[0];
-
-        if ($file instanceof UploadedFile) {
-            $path = $file->store('promos', 'public');
-
-            return $path === false ? null : $path;
-        }
-
-        /** @var string|mixed $file */
-        return is_string($file) ? $file : null;
-    }
-
     protected function syncRelations(Promo $promo, CreatePromoData $dto): void
     {
         $promo->categories()->sync($dto->categoryIds);
@@ -132,5 +118,16 @@ abstract readonly class AbstractPromoSaveAction
         if ($dto->addresses !== null) {
             SyncPromoAddressesAction::run($promo, $dto->addresses);
         }
+    }
+
+    private function storePhoto(UploadedFile $photo): string
+    {
+        $path = $photo->store(PromoPhoto::DIRECTORY, 'public');
+
+        if ($path === false) {
+            throw ValidationException::withMessages(['photos' => __('promo.photo_not_saved')]);
+        }
+
+        return $path;
     }
 }

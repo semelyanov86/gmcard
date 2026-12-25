@@ -1,81 +1,71 @@
 <script setup lang="ts">
+import PhotoControls from '@/components/Promo/PhotoControls.vue';
 import PromoAdditionalPhotos from '@/components/Promo/PromoAdditionalPhotos.vue';
 import PromoCoverUpload from '@/components/Promo/PromoCoverUpload.vue';
+import type { PromoPhoto } from '@/types/promo/PromoPhoto';
 import { ModalLink } from '@inertiaui/modal-vue';
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue';
 
-const props = defineProps<{
-    existingPhoto?: string | null;
-    existingPhotoPaths?: string[] | null;
-}>();
+/** The first photo is the cover, the next two have their own places, the rest are additional. */
+const MAIN_PHOTOS = 3;
 
-const photos = defineModel<Array<File | null>>({ required: true });
+/** The photos in the order of display, without gaps. */
+const photos = defineModel<PromoPhoto[]>({ required: true });
 
-function resolvePath(path: string): string {
-    return path.startsWith('http') ? path : `/storage/${path}`;
-}
+const previewUrls = new Map<File, string>();
+const urls = computed(() => photos.value.map(photoUrl));
 
-const paths = computed(() => props.existingPhotoPaths?.filter(Boolean) ?? []);
-
-const coverExistingPhoto = computed(() => paths.value[0] ?? props.existingPhoto ?? null);
-
-const existingSlot2Url = computed(() => (paths.value[1] ? resolvePath(paths.value[1]) : null));
-const existingSlot3Url = computed(() => (paths.value[2] ? resolvePath(paths.value[2]) : null));
-
-const displayUrl2 = computed(() => objectUrl2.value ?? existingSlot2Url.value);
-const displayUrl3 = computed(() => objectUrl3.value ?? existingSlot3Url.value);
-
-const cover1File = computed<File | null>({
-    get: () => photos.value[0] ?? null,
-    set: (file) => {
-        if (!file) return;
-        photos.value = [file, ...photos.value.slice(1)];
-    },
-});
-
-const objectUrl2 = ref<string | null>(null);
-const objectUrl3 = ref<string | null>(null);
-const showFileUpload3 = ref(false);
-
-watch(
-    paths,
-    (p) => {
-        if (p.length > 2) {
-            showFileUpload3.value = true;
-        }
-    },
-    { immediate: true },
-);
+const coverUpload = useTemplateRef('coverUpload');
+const thirdPlaceOpened = ref(false);
+const optionalPlaces = computed(() => (thirdPlaceOpened.value || photos.value.length >= MAIN_PHOTOS ? [1, 2] : [1]));
 
 onBeforeUnmount(() => {
-    if (objectUrl2.value) URL.revokeObjectURL(objectUrl2.value);
-    if (objectUrl3.value) URL.revokeObjectURL(objectUrl3.value);
+    previewUrls.forEach((url) => URL.revokeObjectURL(url));
 });
 
-function handleFileChange2(event: Event) {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
+function photoUrl(photo: PromoPhoto): string {
+    if ('path' in photo) {
+        return photo.path.startsWith('http') ? photo.path : `/storage/${photo.path}`;
+    }
 
-    if (objectUrl2.value) URL.revokeObjectURL(objectUrl2.value);
-    objectUrl2.value = URL.createObjectURL(file);
+    const url = previewUrls.get(photo.file) ?? URL.createObjectURL(photo.file);
+    previewUrls.set(photo.file, url);
 
-    const next = photos.value.slice();
-    next[1] = file;
+    return url;
+}
+
+/** Replaces the photo at the index. A file for an empty place goes to the end of the gallery. */
+function setPhoto(index: number, file: File) {
+    const next = [...photos.value];
+    next[Math.min(index, next.length)] = { file };
     photos.value = next;
 }
 
-function handleFileChange3(event: Event) {
+function movePhoto(index: number, offset: -1 | 1) {
+    const next = [...photos.value];
+    [next[index], next[index + offset]] = [next[index + offset], next[index]];
+    photos.value = next;
+}
+
+function removePhoto(index: number) {
+    photos.value = photos.value.filter((_, i) => i !== index);
+}
+
+function handleFileChange(index: number, event: Event) {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
-    if (!file) return;
+    input.value = '';
 
-    if (objectUrl3.value) URL.revokeObjectURL(objectUrl3.value);
-    objectUrl3.value = URL.createObjectURL(file);
+    if (!file) {
+        return;
+    }
 
-    const next = photos.value.slice();
-    next[2] = file;
-    photos.value = next;
+    // The first photo becomes the cover whatever place it was chosen in, so it is cropped like a cover.
+    if (photos.value.length === 0) {
+        coverUpload.value?.crop(file);
+    } else {
+        setPhoto(index, file);
+    }
 }
 </script>
 
@@ -95,72 +85,49 @@ function handleFileChange3(event: Event) {
             </div>
         </div>
         <div class="flex flex-wrap justify-between gap-2">
-            <PromoCoverUpload v-model="cover1File" :existing-photo="coverExistingPhoto" />
+            <PromoCoverUpload ref="coverUpload" :photo-url="urls[0] ?? null" @select="setPhoto(0, $event)">
+                <PhotoControls v-if="urls[0]" :index="0" :count="urls.length" @move="movePhoto(0, $event)" @remove="removePhoto(0)" />
+            </PromoCoverUpload>
 
             <div
-                class="file_uploaded files_img relative flex h-56 w-56 flex-col items-center justify-center overflow-hidden rounded-2xl bg-slate-100"
+                v-for="index in optionalPlaces"
+                :key="index"
+                class="file_upload files_img relative flex h-56 w-56 flex-col items-center justify-center overflow-hidden rounded-2xl bg-slate-100"
             >
                 <div class="relative z-10 flex h-full w-full flex-col items-center justify-center">
-                    <h2 v-if="!displayUrl2" class="text-sm font-bold lg:text-base">Обложка (необязательно)</h2>
-                    <label v-if="!displayUrl2" for="uploadImage2" class="text-sm text-gray-400">Файл не выбран</label>
+                    <h2 v-if="!urls[index]" class="text-sm font-bold lg:text-base">Обложка (необязательно)</h2>
+                    <label v-if="!urls[index]" :for="`uploadImage${index + 1}`" class="text-sm text-gray-400">Файл не выбран</label>
                     <input
                         type="file"
-                        id="uploadImage2"
+                        :id="`uploadImage${index + 1}`"
                         accept="image/*"
+                        :aria-label="urls[index] ? `Заменить фото ${index + 1}` : undefined"
                         :class="
-                            displayUrl2
+                            urls[index]
                                 ? 'absolute inset-0 z-20 opacity-0 focus:border-none focus:outline-none'
                                 : 'files_inp custom-file-input absolute bottom-10 left-10 focus:border-none focus:outline-none'
                         "
-                        @change="handleFileChange2"
+                        @change="handleFileChange(index, $event)"
                     />
                 </div>
-                <img v-if="displayUrl2" :src="displayUrl2" alt="Обложка 2" class="absolute inset-0 z-0 h-full w-full rounded-2xl object-cover" />
+                <template v-if="urls[index]">
+                    <img :src="urls[index]" :alt="`Обложка ${index + 1}`" class="absolute inset-0 z-0 h-full w-full rounded-2xl object-cover" />
+                    <PhotoControls :index="index" :count="urls.length" @move="movePhoto(index, $event)" @remove="removePhoto(index)" />
+                </template>
             </div>
 
             <div
+                v-if="optionalPlaces.length === 1"
                 class="file_uploadPlus files_img relative flex h-56 w-56 flex-col items-center justify-center overflow-hidden rounded-2xl border bg-white p-8 hover:cursor-pointer hover:border-dashed hover:border-blue-700"
-                :class="{ hidden: showFileUpload3 }"
-                @click="showFileUpload3 = true"
+                @click="thirdPlaceOpened = true"
             >
                 <span class="textPlus absolute bottom-10 text-center"
                     >Добавить еще место <br />
                     под фото</span
                 >
             </div>
-
-            <div
-                class="file_upload files_img relative flex h-56 w-56 flex-col items-center justify-center overflow-hidden rounded-2xl bg-slate-100"
-                :class="{ hidden: !showFileUpload3 }"
-            >
-                <div class="relative z-10 flex h-full w-full flex-col items-center justify-center">
-                    <h2 v-if="!displayUrl3" class="text-sm font-bold lg:text-base">Обложка (необязательно)</h2>
-                    <label v-if="!displayUrl3" for="uploadImage3" class="text-sm text-gray-400">Файл не выбран</label>
-                    <input
-                        type="file"
-                        id="uploadImage3"
-                        accept="image/*"
-                        :class="
-                            displayUrl3
-                                ? 'absolute inset-0 z-20 opacity-0 focus:border-none focus:outline-none'
-                                : 'files_inp custom-file-input absolute bottom-10 left-10 focus:border-none focus:outline-none'
-                        "
-                        @change="handleFileChange3"
-                    />
-                </div>
-                <img v-if="displayUrl3" :src="displayUrl3" alt="Обложка 3" class="absolute inset-0 z-0 h-full w-full rounded-2xl object-cover" />
-            </div>
         </div>
 
-        <div v-if="!photos[0] && props.existingPhoto && (!props.existingPhotoPaths || props.existingPhotoPaths.length === 0)" class="mt-5">
-            <p class="text-sm text-black/60">Текущее изображение</p>
-            <img
-                :src="props.existingPhoto.startsWith('http') ? props.existingPhoto : `/storage/${props.existingPhoto}`"
-                alt="Текущее изображение акции"
-                class="mt-2 h-56 w-56 rounded-2xl object-cover"
-            />
-        </div>
-
-        <PromoAdditionalPhotos v-model="photos" :initial-server-paths="paths.slice(3)" />
+        <PromoAdditionalPhotos :urls="urls" :first-index="MAIN_PHOTOS" @change="handleFileChange" @move="movePhoto" @remove="removePhoto" />
     </div>
 </template>

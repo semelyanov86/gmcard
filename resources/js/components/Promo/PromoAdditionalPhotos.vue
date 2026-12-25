@@ -1,76 +1,31 @@
 <script setup lang="ts">
+import PhotoControls from '@/components/Promo/PhotoControls.vue';
 import ChevronDownIcon from '@/components/primitives/icons/ChevronDownIcon.vue';
-import TrashIcon from '@/components/primitives/icons/TrashIcon.vue';
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
+
+const DEFAULT_PLACES = 4;
 
 const props = defineProps<{
-    initialServerPaths?: string[] | null;
+    /** Addresses of all photos of the gallery. */
+    urls: string[];
+    /** Index of the first additional photo in the gallery. */
+    firstIndex: number;
 }>();
 
-const isOpen = ref(false);
-const showSlot5 = ref(false);
+const emit = defineEmits<{
+    change: [index: number, event: Event];
+    move: [index: number, offset: -1 | 1];
+    remove: [index: number];
+}>();
 
-const photos = defineModel<Array<File | null>>({ required: true });
+const isOpen = ref(props.urls.length > props.firstIndex);
+const extraPlaceOpened = ref(false);
 
-const previews = ref<Array<string | null>>(Array(5).fill(null));
+const indexes = computed(() => {
+    const places = Math.max(extraPlaceOpened.value ? DEFAULT_PLACES + 1 : DEFAULT_PLACES, props.urls.length - props.firstIndex);
 
-function resolveStoragePath(path: string): string {
-    return path.startsWith('http') ? path : `/storage/${path}`;
-}
-
-function safeRevoke(url: string | null): void {
-    if (url?.startsWith('blob:')) {
-        URL.revokeObjectURL(url);
-    }
-}
-
-function applyServerPaths(paths: string[] | null | undefined): void {
-    if (!paths?.length) {
-        return;
-    }
-    for (let i = 0; i < 5 && i < paths.length; i++) {
-        const p = paths[i];
-        if (p) {
-            previews.value[i] = resolveStoragePath(p);
-        }
-    }
-    if (paths.length > 0) {
-        isOpen.value = true;
-    }
-    if (paths.length > 4) {
-        showSlot5.value = true;
-    }
-}
-
-onMounted(() => {
-    applyServerPaths(props.initialServerPaths ?? null);
+    return Array.from({ length: places }, (_, place) => props.firstIndex + place);
 });
-
-onBeforeUnmount(() => {
-    for (const url of previews.value) {
-        safeRevoke(url);
-    }
-});
-
-function handleFileChange(slotIndex: number, event: Event) {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
-
-    safeRevoke(previews.value[slotIndex]);
-    previews.value[slotIndex] = URL.createObjectURL(file);
-    const targetIndex = 3 + slotIndex;
-    photos.value[targetIndex] = file;
-    input.value = '';
-}
-
-function removePhoto(slotIndex: number) {
-    safeRevoke(previews.value[slotIndex]);
-    previews.value[slotIndex] = null;
-    const targetIndex = 3 + slotIndex;
-    photos.value[targetIndex] = null;
-    if (slotIndex === 4) showSlot5.value = false;
-}
 </script>
 
 <template>
@@ -87,64 +42,37 @@ function removePhoto(slotIndex: number) {
             </p>
 
             <div class="relative mt-4 flex flex-wrap justify-between">
-                <!-- Слоты 1-4 -->
-                <div v-for="i in 4" :key="i" class="additionalPhotoSlot relative h-full overflow-hidden">
-                    <template v-if="!previews[i - 1]">
+                <div v-for="(index, place) in indexes" :key="index" class="additionalPhotoSlot relative h-full overflow-hidden">
+                    <template v-if="!urls[index]">
                         <div class="additionalPhotoPlaceholderBg additionalPhotoThumb relative w-full rounded-2xl" />
                         <div class="additionalPhotoFooter relative flex w-full flex-col items-center">
                             <input
                                 type="file"
-                                :id="`additionalPhoto${i}`"
+                                :id="`additionalPhoto${place + 1}`"
                                 accept="image/*"
                                 class="custom-file-inputs absolute top-4 left-0 w-full focus:border-none focus:outline-none"
-                                @change="(e) => handleFileChange(i - 1, e)"
+                                @change="emit('change', index, $event)"
                             />
-                            <label :for="`additionalPhoto${i}`" class="additionalPhotoLabel absolute top-14 text-sm"> Файл не выбран </label>
+                            <label :for="`additionalPhoto${place + 1}`" class="additionalPhotoLabel absolute top-14 text-sm"> Файл не выбран </label>
                         </div>
                     </template>
 
                     <template v-else>
-                        <img :src="previews[i - 1]!" class="additionalPhotoThumb w-full rounded-2xl object-cover" alt="Фото" />
-                        <button type="button" class="absolute top-0 right-0 z-50 rounded-md bg-white hover:opacity-80" @click="removePhoto(i - 1)">
-                            <TrashIcon custom-class="w-7 h-7 text-black/30" />
-                        </button>
+                        <img :src="urls[index]" class="additionalPhotoThumb w-full rounded-2xl object-cover" alt="Фото" />
+                        <PhotoControls :index="index" :count="urls.length" @move="emit('move', index, $event)" @remove="emit('remove', index)" />
                     </template>
                 </div>
 
                 <!-- Кнопка добавить 5-й слот -->
                 <div
-                    v-if="!showSlot5"
+                    v-if="indexes.length === DEFAULT_PLACES"
                     class="additionalPhotoAdd additionalPhotoSlot additionalPhotoAddHoverBorder relative flex flex-col items-center justify-center overflow-hidden rounded-2xl border bg-white hover:cursor-pointer hover:border-dashed"
-                    @click="showSlot5 = true"
+                    @click="extraPlaceOpened = true"
                 >
                     <span class="absolute bottom-8 px-4 text-center text-sm"
                         >Добавить еще место <br />
                         под фото</span
                     >
-                </div>
-
-                <!-- Слот 5 -->
-                <div v-if="showSlot5" class="additionalPhotoSlot relative h-full overflow-hidden">
-                    <template v-if="!previews[4]">
-                        <div class="additionalPhotoPlaceholderBg additionalPhotoThumb relative w-full rounded-2xl" />
-                        <div class="additionalPhotoFooter relative flex w-full flex-col items-center">
-                            <input
-                                type="file"
-                                id="additionalPhoto5"
-                                accept="image/*"
-                                class="custom-file-inputs absolute top-4 left-0 w-full focus:border-none focus:outline-none"
-                                @change="(e) => handleFileChange(4, e)"
-                            />
-                            <label for="additionalPhoto5" class="additionalPhotoLabel absolute top-14 text-sm"> Файл не выбран </label>
-                        </div>
-                    </template>
-
-                    <template v-else>
-                        <img :src="previews[4]!" class="additionalPhotoThumb w-full rounded-2xl object-cover" alt="Фото" />
-                        <button type="button" class="absolute top-0 right-0 z-50 rounded-md bg-white hover:opacity-80" @click="removePhoto(4)">
-                            <TrashIcon custom-class="w-7 h-7 text-black/30" />
-                        </button>
-                    </template>
                 </div>
             </div>
         </div>

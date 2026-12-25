@@ -46,7 +46,7 @@ class BuildPromoFormDataActionTest extends PromoDatabaseTestCase
         $this->assertSame('Test description', $result->description);
         $this->assertSame('Test conditions', $result->conditions);
         $this->assertSame('TEST123', $result->promoCode);
-        $this->assertSame('test.jpg', $result->existingPhoto);
+        $this->assertSame([['id' => 0, 'path' => 'test.jpg']], $result->gallery);
         $this->assertSame('https://example.com/video', $result->youtubeUrl);
         $this->assertSame(['instagram' => ['https://instagram.com/test']], $result->socialLinks);
         $this->assertTrue($result->showInBanner);

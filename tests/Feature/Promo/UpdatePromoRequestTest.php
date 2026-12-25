@@ -35,28 +35,12 @@ class UpdatePromoRequestTest extends PromoDatabaseTestCase
         $this->assertArrayNotHasKey('agree_to_terms', $validator->errors()->toArray());
     }
 
-    public function test_validates_existing_photo(): void
-    {
-        $validator = $this->makeValidator([
-            'existing_photo' => str_repeat('a', 256),
-        ]);
-
-        $this->assertFalse($validator->passes());
-        $this->assertArrayHasKey('existing_photo', $validator->errors()->toArray());
-
-        $validator = $this->makeValidator([
-            'existing_photo' => 'photo.jpg',
-        ]);
-
-        $this->assertTrue($validator->passes() || $validator->errors()->missing('existing_photo'));
-    }
-
     public function test_inherits_parent_validation_rules(): void
     {
         $data = $this->getValidData([
             'title' => 'Test Promo',
             'description' => 'Test description',
-            'existing_photo' => 'existing-photo.jpg',
+            'gallery' => [['id' => 1], ['id' => 2, 'remove' => true]],
         ]);
 
         $validator = $this->makeValidator($data);
