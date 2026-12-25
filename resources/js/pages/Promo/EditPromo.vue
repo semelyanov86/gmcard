@@ -30,6 +30,7 @@ import ChevronRightIcon from '@/components/primitives/icons/ChevronRightIcon.vue
 import CloseIcon from '@/components/primitives/icons/CloseIcon.vue';
 import EyeIcon from '@/components/primitives/icons/EyeIcon.vue';
 import FileIcon from '@/components/primitives/icons/FileIcon.vue';
+import { galleryChanges } from '@/lib/promoGallery';
 import { notify } from '@/services/notifications';
 import type {
     CategoryModel,
@@ -45,8 +46,9 @@ import type {
 } from '@/types';
 import type { AddressData } from '@/types/address/AddressData';
 import { MoneyValueObject } from '@/types/MoneyValueObject';
+import type { PromoPhoto, StoredPromoPhoto } from '@/types/promo/PromoPhoto';
 import { useForm } from '@inertiajs/vue3';
-import { computed, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 import '../../../css/internal/output.css';
 
 interface PromoFormPayload {
@@ -75,9 +77,7 @@ interface PromoFormPayload {
     filter_city: string;
     youtube_url: string | null;
     social_links: Record<string, string[]>;
-    photos: File[];
-    existing_photo: string | null;
-    existing_photo_paths?: string[];
+    gallery: StoredPromoPhoto[];
     free_delivery_from_value?: number | null;
     is_draft: boolean;
     use_bonus_balance: boolean;
@@ -98,6 +98,9 @@ const props = defineProps<{
     sidebarMenu: MenuData[];
     promo: PromoFormPayload;
 }>();
+
+/** The props change after a validation error, the photos of the form do not. */
+const openedGallery = [...props.promo.gallery];
 
 const form = useForm({
     promo_type_id: props.promo.promo_type_id,
@@ -125,8 +128,7 @@ const form = useForm({
     city_ids: props.promo.city_ids ?? [],
     youtube_url: props.promo.youtube_url ?? '',
     social_links: props.promo.social_links ?? {},
-    photos: [] as Array<File | null>,
-    existing_photo: props.promo.existing_photo ?? null,
+    photos: [...openedGallery] as PromoPhoto[],
     agree_to_terms: true,
     is_draft: props.promo.is_draft ?? false,
 });
@@ -153,20 +155,20 @@ const cashbackMoney = computed({
 
 const conditionsModalOpen = ref(false);
 
-watch(
-    () => form.photos,
-    (photos) => {
-        if (photos && photos[0]) {
-            form.existing_photo = null;
-        }
-    },
-    { deep: true },
-);
-
 function handlePreview() {}
 
+/** Files cannot be sent with a PUT request on every server, so the method is spoofed. */
+function preparePayload(isDraft: boolean) {
+    return form.transform(({ photos, ...data }) => ({
+        ...data,
+        _method: 'put',
+        gallery: galleryChanges(openedGallery, photos),
+        is_draft: isDraft,
+    }));
+}
+
 function handleSaveDraft() {
-    form.transform((data) => ({ ...data, is_draft: true })).put(route('promos.update', props.promo.id), {
+    preparePayload(true).post(route('promos.update', props.promo.id), {
         preserveScroll: false,
         onSuccess: () => {
             notify.success('Черновик обновлён');
@@ -180,7 +182,7 @@ function handleSaveDraft() {
 }
 
 function handleUpdate() {
-    form.transform((data) => ({ ...data, is_draft: false })).put(route('promos.update', props.promo.id), {
+    preparePayload(false).post(route('promos.update', props.promo.id), {
         preserveScroll: false,
         onSuccess: () => {
             notify.success('Акция обновлена');
@@ -345,11 +347,7 @@ function handleUpdate() {
                         v-model:freeDeliveryFrom="form.free_delivery_from"
                     />
                     <PromoTitleInput v-model="form.title" :error="form.errors.title" />
-                    <PhotoUploadBlock
-                        v-model="form.photos"
-                        :existing-photo="form.existing_photo"
-                        :existing-photo-paths="props.promo.existing_photo_paths ?? []"
-                    />
+                    <PhotoUploadBlock v-model="form.photos" />
                     <YouTubeBlock v-model="form.youtube_url as string" :error="form.errors.youtube_url" />
                     <PromoDescriptionBlock
                         v-model:description="form.description"

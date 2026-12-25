@@ -12,6 +12,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use App\Actions\Promo\DeleteUnusedPromoPhotosAction;
 use App\Enums\PromoType as PromoTypeEnum;
 use App\Enums\Promo\PromoModerationStatus;
 use Override;
@@ -90,6 +93,23 @@ class Promo extends Model
         'created_at',
         'updated_at',
     ];
+
+    /**
+     * The rows of the photos are deleted by the foreign key, their files are not.
+     */
+    #[Override]
+    protected static function booted(): void
+    {
+        static::deleting(static function (Promo $promo): void {
+            $promo->load('photos');
+        });
+
+        static::deleted(static function (Promo $promo): void {
+            $paths = $promo->galleryPhotos()->map(static fn (PromoPhoto $photo): string => $photo->path)->all();
+
+            DB::afterCommit(static fn () => DeleteUnusedPromoPhotosAction::run($paths));
+        });
+    }
 
     /**
      * @return BelongsTo<User, $this>
@@ -176,7 +196,26 @@ class Promo extends Model
      */
     public function photos(): HasMany
     {
-        return $this->hasMany(PromoPhoto::class)->orderBy('sort_order');
+        return $this->hasMany(PromoPhoto::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /**
+     * Photos in the order of display, the first one is the cover.
+     *
+     * Old promos and the admin panel keep the cover in "img" only. Such a cover
+     * comes first as a photo that is not saved yet.
+     *
+     * @return Collection<int, PromoPhoto>
+     */
+    public function galleryPhotos(): Collection
+    {
+        $photos = $this->photos->toBase();
+
+        if (blank($this->img) || $photos->contains('path', $this->img)) {
+            return $photos;
+        }
+
+        return collect([$this->photos()->make(['path' => $this->img]), ...$photos]);
     }
 
     /**

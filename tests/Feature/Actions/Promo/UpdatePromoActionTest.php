@@ -261,7 +261,7 @@ class UpdatePromoActionTest extends PromoDatabaseTestCase
         UpdatePromoAction::run($dto);
     }
 
-    public function test_preserves_existing_photo_when_no_new_photo_or_existing_photo(): void
+    public function test_keeps_the_cover_when_the_request_has_no_photos(): void
     {
         /** @var User $user */
         $user = User::factory()->create();
@@ -275,7 +275,6 @@ class UpdatePromoActionTest extends PromoDatabaseTestCase
 
         $dto = $this->createUpdateDto($promo, $user, $categories, $cities, [
             'photos' => null,
-            'existingPhoto' => null,
         ]);
 
         $result = UpdatePromoAction::run($dto);
@@ -283,32 +282,10 @@ class UpdatePromoActionTest extends PromoDatabaseTestCase
         $this->assertEquals('existing-photo.jpg', $result->img);
     }
 
-    public function test_uses_existing_photo_when_provided(): void
-    {
-        /** @var User $user */
-        $user = User::factory()->create();
-        /** @var Promo $promo */
-        $promo = Promo::factory()->create([
-            'user_id' => $user->id,
-            'img' => 'old-photo.jpg',
-        ]);
-        $categories = new Collection([Category::factory()->createOne()]);
-        $cities = new Collection([City::factory()->createOne()]);
-
-        $dto = $this->createUpdateDto($promo, $user, $categories, $cities, [
-            'photos' => null,
-            'existingPhoto' => 'new-existing-photo.jpg',
-        ]);
-
-        $result = UpdatePromoAction::run($dto);
-
-        $this->assertEquals('new-existing-photo.jpg', $result->img);
-    }
-
     /**
      * @param  Collection<int, Model>  $categories
      * @param  Collection<int, Model>  $cities
-     * @param  array{title?: string, description?: string, conditions?: string|null, durationDays?: int, isDraft?: bool, id?: int|null, photos?: array<int, string>|null, existingPhoto?: string|null, simpleActionButtonId?: int}  $override
+     * @param  array{title?: string, description?: string, conditions?: string|null, durationDays?: int, isDraft?: bool, id?: int|null, photos?: array<int, string>|null, simpleActionButtonId?: int}  $override
      */
     private function createUpdateDto(?Promo $promo, User $user, Collection $categories, Collection $cities, array $override = []): CreatePromoData
     {
@@ -335,7 +312,6 @@ class UpdatePromoActionTest extends PromoDatabaseTestCase
             schedule: null,
             addresses: null,
             photos: $override['photos'] ?? null,
-            existingPhoto: $override['existingPhoto'] ?? null,
             isDraft: $override['isDraft'] ?? false,
             simpleActionButtonId: $override['simpleActionButtonId'] ?? $this->defaultSimpleActionButtonId,
         );

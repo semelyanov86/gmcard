@@ -15,7 +15,6 @@ use App\Models\Promo;
 use App\Models\User;
 use App\ValueObjects\MoneyValueObject;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -29,21 +28,18 @@ final readonly class CreatePromoAction extends AbstractPromoSaveAction
      */
     public function handle(CreatePromoData $dto): CreatePromoData
     {
-        return DB::transaction(function () use ($dto): CreatePromoData {
+        return $this->saveWithPhotos($dto->photos ?? [], function (array $photoPaths) use ($dto): CreatePromoData {
             $user = User::findOrFail($dto->userId);
 
             $cost = $dto->isDraft
                 ? $this->calculateCostForDraft($dto)
                 : $this->calculateCostForPublication($user, $dto);
 
-            $uploadedPathsByIndex = $this->uploadPhotosIndexed($dto->photos);
-            $firstPhotoPath = $uploadedPathsByIndex[0] ?? array_first($uploadedPathsByIndex);
-
-            $createData = $this->buildCreateData($dto, $cost, $firstPhotoPath);
+            $createData = $this->buildCreateData($dto, $cost, array_first($photoPaths));
 
             $promo = Promo::create($createData);
 
-            foreach ($uploadedPathsByIndex as $sortOrder => $path) {
+            foreach ($photoPaths as $sortOrder => $path) {
                 $promo->photos()->create([
                     'path' => $path,
                     'sort_order' => (int) $sortOrder,

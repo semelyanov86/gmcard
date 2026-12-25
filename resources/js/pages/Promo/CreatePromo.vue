@@ -29,6 +29,7 @@ import ChevronRightIcon from '@/components/primitives/icons/ChevronRightIcon.vue
 import CloseIcon from '@/components/primitives/icons/CloseIcon.vue';
 import EyeIcon from '@/components/primitives/icons/EyeIcon.vue';
 import FileIcon from '@/components/primitives/icons/FileIcon.vue';
+import { photoFiles } from '@/lib/promoGallery';
 import { notify } from '@/services/notifications';
 import type {
     AppPageProps,
@@ -45,6 +46,7 @@ import type {
 } from '@/types';
 import type { AddressData } from '@/types/address/AddressData';
 import { MoneyValueObject } from '@/types/MoneyValueObject';
+import type { PromoPhoto } from '@/types/promo/PromoPhoto';
 import { useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import '../../../css/internal/output.css';
@@ -109,7 +111,7 @@ const form = useForm({
     city_ids: [] as number[],
     youtube_url: '',
     social_links: {} as Record<string, string[]>,
-    photos: [] as Array<File | null>,
+    photos: [] as PromoPhoto[],
     agree_to_terms: false,
 });
 
@@ -162,7 +164,7 @@ function firstValidationMessage(errors: Record<string, string | string[]>): stri
 }
 
 function handleSaveDraft() {
-    form.transform((data) => ({ ...data, is_draft: true })).post(route('promos.store'), {
+    form.transform((data) => ({ ...data, photos: photoFiles(data.photos), is_draft: true })).post(route('promos.store'), {
         preserveScroll: false,
         onSuccess: () => {
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -176,7 +178,7 @@ function handleSaveDraft() {
 }
 
 function handleLaunch() {
-    form.post(route('promos.store'), {
+    form.transform((data) => ({ ...data, photos: photoFiles(data.photos), is_draft: false })).post(route('promos.store'), {
         preserveScroll: false,
         onSuccess: () => {
             window.scrollTo({ top: 0, behavior: 'smooth' });

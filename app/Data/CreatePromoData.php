@@ -6,6 +6,7 @@ namespace App\Data;
 
 use App\Casts\MoneyValueObjectDataCast;
 use App\ValueObjects\MoneyValueObject;
+use Illuminate\Http\UploadedFile;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Attributes\MapInputName;
 use Spatie\LaravelData\Attributes\WithCast;
@@ -21,7 +22,8 @@ final class CreatePromoData extends Data
      * @param  array<string, string>|null  $socialLinks
      * @param  array<string, string>|null  $schedule
      * @param  array<int, PromoAddressData>|null  $addresses  Null when the request has no addresses, so the stored ones stay
-     * @param  array<int, string>|null  $photos
+     * @param  array<int, UploadedFile|string|null>|null  $photos  Photos of a new promo
+     * @param  array<int, PromoGalleryItemData>|null  $gallery  Changes of a stored gallery, null when the request has none
      */
     public function __construct(
         public int $userId,
@@ -50,7 +52,8 @@ final class CreatePromoData extends Data
         #[DataCollectionOf(PromoAddressData::class)]
         public ?array $addresses = null,
         public ?array $photos = null,
-        public ?string $existingPhoto = null,
+        #[DataCollectionOf(PromoGalleryItemData::class)]
+        public ?array $gallery = null,
         public bool $isDraft = false,
         public ?int $id = null,
         public ?int $simpleActionButtonId = null,

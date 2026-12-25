@@ -6,6 +6,7 @@ namespace App\Http\Requests\Promo;
 
 use App\Models\Address;
 use App\Models\Promo;
+use App\Models\PromoPhoto;
 use Illuminate\Support\Facades\Auth;
 use Override;
 
@@ -26,7 +27,11 @@ class UpdatePromoRequest extends CreatePromoRequest
         $rules = parent::rules();
         unset($rules['agree_to_terms']);
 
-        $rules['existing_photo'] = ['nullable', 'string', 'max:255'];
+        // Kept and removed photos are listed together, so the list can be longer than the gallery.
+        $rules['gallery'] = ['nullable', 'array', 'max:' . PromoPhoto::MAX_PER_PROMO * 2];
+        $rules['gallery.*.id'] = ['nullable', 'integer', 'min:0'];
+        $rules['gallery.*.file'] = $rules['photos.*'];
+        $rules['gallery.*.remove'] = ['boolean'];
         $rules['addresses.*.id'] = ['nullable', 'integer'];
 
         return $rules;

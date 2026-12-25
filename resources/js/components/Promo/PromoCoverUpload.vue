@@ -1,25 +1,12 @@
 <script setup lang="ts">
 import Cropper from 'cropperjs';
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { nextTick, onBeforeUnmount, ref } from 'vue';
 
-const props = defineProps<{
-    modelValue: File | null;
-    existingPhoto?: string | null;
-}>();
+defineProps<{ photoUrl: string | null }>();
 
-const emit = defineEmits<{
-    (e: 'update:modelValue', value: File | null): void;
-}>();
+const emit = defineEmits<{ select: [file: File] }>();
 
-const objectUrl = ref<string | null>(null);
-
-const existingPhotoUrl = computed<string | null>(() => {
-    if (!props.existingPhoto) return null;
-    return props.existingPhoto.startsWith('http') ? props.existingPhoto : `/storage/${props.existingPhoto}`;
-});
-
-const coverPreviewUrl = computed(() => objectUrl.value ?? existingPhotoUrl.value);
-const hasCoverPreview = computed(() => !!coverPreviewUrl.value);
+defineExpose({ crop });
 
 const isPendingCrop = ref(false);
 const selectedFile = ref<File | null>(null);
@@ -37,17 +24,7 @@ const COVER_ASPECT_RATIO = OUTPUT_WIDTH / OUTPUT_HEIGHT;
 const MIN_SAVE_CROP_HEIGHT_PX = 260;
 const MIN_SAVE_CROP_WIDTH_PX = MIN_SAVE_CROP_HEIGHT_PX * COVER_ASPECT_RATIO;
 
-watch(
-    () => props.modelValue,
-    (file) => {
-        if (objectUrl.value) URL.revokeObjectURL(objectUrl.value);
-        objectUrl.value = file ? URL.createObjectURL(file) : null;
-    },
-    { immediate: true },
-);
-
 onBeforeUnmount(() => {
-    if (objectUrl.value) URL.revokeObjectURL(objectUrl.value);
     if (selectedObjectUrl.value) URL.revokeObjectURL(selectedObjectUrl.value);
     if (cropper) cropper.destroy();
 });
@@ -108,12 +85,14 @@ function closeValidationModal() {
 
 function handleFileChange(event: Event) {
     const input = event.target as HTMLInputElement;
-    const file = input.files?.[0] ?? null;
-    if (!file) return;
+    const file = input.files?.[0];
+    input.value = '';
+    if (file) crop(file);
+}
 
+function crop(file: File) {
     if (file.size > 10 * 1024 * 1024) {
         openValidationModal('Файл слишком большой (макс. 10 МБ).');
-        input.value = '';
         return;
     }
 
@@ -121,7 +100,6 @@ function handleFileChange(event: Event) {
     if (selectedObjectUrl.value) URL.revokeObjectURL(selectedObjectUrl.value);
     selectedObjectUrl.value = URL.createObjectURL(file);
     isPendingCrop.value = true;
-    input.value = '';
 }
 
 function handleCropperImageLoad() {
@@ -153,7 +131,7 @@ async function handleSave() {
             const file = new File([blob], selectedFile.value!.name, {
                 type: blob.type || selectedFile.value!.type || 'image/png',
             });
-            emit('update:modelValue', file);
+            emit('select', file);
             cleanupPending();
         },
         'image/png',
@@ -165,14 +143,15 @@ async function handleSave() {
 <template>
     <div class="file_upload files_img relative flex h-56 w-56 flex-col items-center justify-center overflow-hidden rounded-2xl bg-yellow-300">
         <div class="relative z-10 flex h-full w-full flex-col items-center justify-center">
-            <h2 v-if="!hasCoverPreview" class="text-sm font-bold lg:text-base">Обложка (обязательно)</h2>
-            <label v-if="!hasCoverPreview && !isPendingCrop" for="uploadImage" class="text-sm text-gray-400"> Файл не выбран </label>
+            <h2 v-if="!photoUrl" class="text-sm font-bold lg:text-base">Обложка (обязательно)</h2>
+            <label v-if="!photoUrl && !isPendingCrop" for="uploadImage" class="text-sm text-gray-400"> Файл не выбран </label>
             <input
                 type="file"
                 id="uploadImage"
                 accept="image/*"
+                :aria-label="photoUrl ? 'Заменить обложку' : undefined"
                 :class="
-                    hasCoverPreview
+                    photoUrl
                         ? 'absolute inset-0 z-20 opacity-0 focus:border-none focus:outline-none'
                         : 'files_inp custom-file-input absolute bottom-10 left-10 focus:border-none focus:outline-none'
                 "
@@ -180,7 +159,8 @@ async function handleSave() {
             />
         </div>
 
-        <img v-if="coverPreviewUrl" :src="coverPreviewUrl" alt="Обложка" class="absolute inset-0 z-0 h-full w-full rounded-2xl object-cover" />
+        <img v-if="photoUrl" :src="photoUrl" alt="Обложка" class="absolute inset-0 z-0 h-full w-full rounded-2xl object-cover" />
+        <slot />
 
         <Teleport to="body">
             <div

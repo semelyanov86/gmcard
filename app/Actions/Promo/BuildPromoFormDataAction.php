@@ -10,6 +10,7 @@ use App\Enums\Promo\PromoModerationStatus;
 use App\Enums\PromoType as PromoTypeEnum;
 use App\Models\Address;
 use App\Models\Promo;
+use App\Models\PromoPhoto;
 use App\ValueObjects\MoneyValueObject;
 use Illuminate\Support\Collection;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -27,25 +28,10 @@ final readonly class BuildPromoFormDataAction
             'categories:id',
             'cities:id',
             'addresses',
-            'photos' => static function ($query): void {
-                $query->orderBy('sort_order');
-            },
+            'photos',
         ]);
 
         [$discount, $cashback] = $this->splitDiscounts($promo);
-
-        /** @var list<string> $fromDb */
-        $fromDb = $promo->photos
-            ->pluck('path')
-            ->filter()
-            ->values()
-            ->all();
-
-        if ($fromDb === [] && $promo->img !== null && $promo->img !== '') {
-            $photoPaths = [$promo->img];
-        } else {
-            $photoPaths = $fromDb;
-        }
 
         /** @var array<int|string, int> $categoryIdsRaw */
         $categoryIdsRaw = $promo->categories->pluck('id')->all();
@@ -72,9 +58,10 @@ final readonly class BuildPromoFormDataAction
             durationDays: $this->resolveDurationDays($promo),
             showInBanner: (bool) $promo->show_on_home,
             youtubeUrl: $promo->video_link,
-            existingPhoto: $photoPaths[0] ?? $promo->img,
-            existingPhotoPaths: $photoPaths,
-            photos: [],
+            gallery: $promo->galleryPhotos()
+                ->map(static fn (PromoPhoto $photo): array => ['id' => $photo->formId(), 'path' => $photo->path])
+                ->values()
+                ->all(),
             useBonusBalance: false,
             isDraft: $promo->moderation_status === PromoModerationStatus::DRAFT,
             agreeToTerms: true,
