@@ -56,6 +56,9 @@ as_site "$PHP" artisan queue:restart --no-interaction
 
 echo ">>> reload"
 systemctl reload "$SERVICE"
+# Until the reload the old workers keep serving requests and may compile views
+# with the old packages, so drop everything compiled before it.
+as_site "$PHP" artisan view:clear --no-interaction
 
 echo ">>> health check"
 curl --fail --silent --show-error --output /dev/null --max-time 20 \
