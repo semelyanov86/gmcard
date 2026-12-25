@@ -30,6 +30,7 @@ class PromoController extends Controller
         $this->authorizePromo($promo);
 
         $user = auth()->user();
+        $form = PromoFormData::fromPromo($promo);
 
         return Inertia::render('Promo/EditPromo', [
             'contact' => [
@@ -38,7 +39,7 @@ class PromoController extends Controller
             ],
             'categories' => GetCategoriesAction::run(),
             'cities' => GetCitiesAction::run(),
-            'promoTypes' => GetPromoTypesAction::run(),
+            'promoTypes' => GetPromoTypesAction::run($form->promoTypeId),
             'discountFilters' => config('promo.discount_filters'),
             'defaultDescription' => config('promo.default_description'),
             'weekdays' => config('promo.weekdays'),
@@ -46,7 +47,7 @@ class PromoController extends Controller
             'user' => $user,
             'navbarMenu' => GetMenuItemsAction::run(MenuType::NAVBAR),
             'sidebarMenu' => GetMenuItemsAction::run(MenuType::PROMO_SIDEBAR),
-            'promo' => PromoFormData::fromPromo($promo),
+            'promo' => $form,
             'simpleActionButtons' => GetPromoActionButtonsAction::run(),
         ]);
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Promo;
 
+use App\Enums\PromoType as PromoTypeEnum;
 use App\Filament\Resources\Promos\Pages\CreatePromo;
 use App\Filament\Resources\Promos\Pages\EditPromo;
 use App\Filament\Resources\Promos\Pages\ListPromos;
@@ -87,7 +88,7 @@ class PromoAdminScheduleTest extends PromoDatabaseTestCase
             ->fillForm([
                 'name' => 'Ночная скидка',
                 'user_id' => $owner->id,
-                'promo_type_id' => 1,
+                'promo_type_id' => $this->type(PromoTypeEnum::SIMPLE)->id,
                 'description' => 'Описание',
                 'extra_conditions' => 'Условия',
                 'available_till' => '2027-01-31 12:00:00',

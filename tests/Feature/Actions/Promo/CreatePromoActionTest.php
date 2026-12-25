@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Actions\Promo;
 
+use App\Enums\PromoType as PromoTypeEnum;
 use App\Actions\Promo\CreatePromoAction;
 use App\Data\CreatePromoData;
 use App\Enums\Promo\PromoModerationStatus;
@@ -29,7 +30,7 @@ class CreatePromoActionTest extends PromoDatabaseTestCase
         $dto = new CreatePromoData(
             userId: $user->id,
             title: 'Test Promo',
-            promoTypeId: 1,
+            promoTypeId: $this->type(PromoTypeEnum::SIMPLE)->id,
             description: 'Test description',
             conditions: 'Test conditions',
             durationDays: 7,
@@ -59,7 +60,7 @@ class CreatePromoActionTest extends PromoDatabaseTestCase
         $dto = new CreatePromoData(
             userId: $user->id,
             title: 'Discount Promo',
-            promoTypeId: 1,
+            promoTypeId: $this->type(PromoTypeEnum::SIMPLE)->id,
             description: 'Description',
             conditions: 'Conditions',
             durationDays: 10,
@@ -87,7 +88,7 @@ class CreatePromoActionTest extends PromoDatabaseTestCase
         $dto = new CreatePromoData(
             userId: $user->id,
             title: 'Cashback Promo',
-            promoTypeId: 6,
+            promoTypeId: $this->type(PromoTypeEnum::CASHBACK)->id,
             description: 'Description',
             conditions: 'Conditions',
             durationDays: 14,
@@ -115,7 +116,7 @@ class CreatePromoActionTest extends PromoDatabaseTestCase
         $dto = new CreatePromoData(
             userId: $user->id,
             title: 'Test Promo',
-            promoTypeId: 1,
+            promoTypeId: $this->type(PromoTypeEnum::SIMPLE)->id,
             description: 'Description',
             conditions: 'Conditions',
             durationDays: 7,
@@ -144,7 +145,7 @@ class CreatePromoActionTest extends PromoDatabaseTestCase
         $dto = new CreatePromoData(
             userId: $user->id,
             title: 'Test Promo',
-            promoTypeId: 1,
+            promoTypeId: $this->type(PromoTypeEnum::SIMPLE)->id,
             description: 'Description',
             conditions: 'Conditions',
             durationDays: 7,
@@ -173,7 +174,7 @@ class CreatePromoActionTest extends PromoDatabaseTestCase
         $dto = new CreatePromoData(
             userId: $user->id,
             title: 'Draft Promo',
-            promoTypeId: 1,
+            promoTypeId: $this->type(PromoTypeEnum::SIMPLE)->id,
             description: 'Description',
             conditions: 'Conditions',
             durationDays: 7,
@@ -200,7 +201,7 @@ class CreatePromoActionTest extends PromoDatabaseTestCase
         $dto = new CreatePromoData(
             userId: $user->id,
             title: 'Published Promo',
-            promoTypeId: 1,
+            promoTypeId: $this->type(PromoTypeEnum::SIMPLE)->id,
             description: 'Description',
             conditions: 'Conditions',
             durationDays: 7,
@@ -227,7 +228,7 @@ class CreatePromoActionTest extends PromoDatabaseTestCase
         $dto = new CreatePromoData(
             userId: $user->id,
             title: 'Test Promo',
-            promoTypeId: 1,
+            promoTypeId: $this->type(PromoTypeEnum::SIMPLE)->id,
             description: 'Description',
             conditions: 'Conditions',
             durationDays: 7,
@@ -254,7 +255,7 @@ class CreatePromoActionTest extends PromoDatabaseTestCase
         $dto = new CreatePromoData(
             userId: $user->id,
             title: 'Test Promo',
-            promoTypeId: 1,
+            promoTypeId: $this->type(PromoTypeEnum::SIMPLE)->id,
             description: 'Description',
             conditions: 'Conditions',
             durationDays: 7,
@@ -286,7 +287,7 @@ class CreatePromoActionTest extends PromoDatabaseTestCase
         $dto = new CreatePromoData(
             userId: $user->id,
             title: 'Full Promo',
-            promoTypeId: 1,
+            promoTypeId: $this->type(PromoTypeEnum::SIMPLE)->id,
             description: 'Description',
             conditions: 'Conditions',
             durationDays: 7,
@@ -321,7 +322,7 @@ class CreatePromoActionTest extends PromoDatabaseTestCase
         $dto = new CreatePromoData(
             userId: $user->id,
             title: 'Test Promo',
-            promoTypeId: 1,
+            promoTypeId: $this->type(PromoTypeEnum::SIMPLE)->id,
             description: 'Description',
             conditions: 'Conditions',
             durationDays: 7,

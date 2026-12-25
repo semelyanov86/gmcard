@@ -15,8 +15,12 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use App\Filament\Components\DaysAvailabilitySelect;
 use App\Filament\Components\Money;
+use App\Enums\PromoTypeField;
 use App\Models\Promo;
+use App\Models\PromoType;
+use Closure;
 use Filament\Forms\Components\KeyValue;
+use Illuminate\Database\Eloquent\Builder;
 
 class PromoForm
 {
@@ -34,9 +38,22 @@ class PromoForm
                 Select::make('promo_type_id')
                     ->label('Тип акции')
                     ->relationship('promoType', 'name')
+                    ->live()
                     ->required(),
+                TextInput::make('discount')
+                    ->label(static fn (Get $get): string => self::typeHas($get, PromoTypeField::CASHBACK) ? 'Кэшбэк' : 'Скидка')
+                    ->visible(self::visibleWith(PromoTypeField::DISCOUNT, PromoTypeField::CASHBACK)),
+                Select::make('simple_action_button_id')
+                    ->label('Текст кнопки')
+                    ->relationship('simpleActionButton', 'title', static fn (Builder $query, ?Promo $record): Builder => $query
+                        ->where(static fn (Builder $query): Builder => $query
+                            ->where('is_active', true)
+                            ->orWhere('id', $record?->simple_action_button_id)))
+                    ->helperText('Если текст не выбран, на кнопке будет «Получить промокод».')
+                    ->visible(self::visibleWith(PromoTypeField::ACTION_BUTTON)),
                 TextInput::make('code')
-                    ->label('Код'),
+                    ->label('Код')
+                    ->visible(self::visibleWith(PromoTypeField::PROMO_CODE)),
                 TextInput::make('img')
                     ->label('Изображение'),
                 Money::input('amount')
@@ -100,11 +117,13 @@ class PromoForm
                 Money::input('sales_order_from', nullable: true)
                     ->label('Минимальная сумма заказа'),
                 Money::input('free_delivery_from')
-                    ->label('Бесплатная доставка от'),
+                    ->label('Бесплатная доставка от')
+                    ->visible(self::visibleWith(PromoTypeField::FREE_DELIVERY)),
                 Toggle::make('free_delivery')
                     ->label('Бесплатная доставка')
                     ->default(false)
-                    ->required(),
+                    ->required()
+                    ->visible(self::visibleWith(PromoTypeField::FREE_DELIVERY)),
                 DateTimePicker::make('approved_at')
                     ->label('Одобрено'),
                 Textarea::make('approving_notes')
@@ -118,8 +137,23 @@ class PromoForm
                 Select::make('organisation_id')
                     ->label('Организация')
                     ->relationship('organisation', 'name'),
-                TextInput::make('discount')
-                    ->label('Скидка'),
             ]);
+    }
+
+    /**
+     * The same fields as in the form on the site, see App\Enums\PromoType::fields().
+     *
+     * @return Closure(Get): bool
+     */
+    private static function visibleWith(PromoTypeField ...$fields): Closure
+    {
+        return static fn (Get $get): bool => self::typeHas($get, ...$fields);
+    }
+
+    private static function typeHas(Get $get, PromoTypeField ...$fields): bool
+    {
+        $type = PromoType::query()->whereKey($get('promo_type_id'))->first();
+
+        return $type !== null && array_any($fields, $type->hasField(...));
     }
 }

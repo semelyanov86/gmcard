@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Promo;
 
+use App\Enums\PromoType as PromoTypeEnum;
 use App\Http\Requests\Promo\UpdatePromoRequest;
 use App\Models\Category;
 use App\Models\City;
@@ -80,7 +81,7 @@ class UpdatePromoRequestTest extends PromoDatabaseTestCase
         $cities = new Collection([City::factory()->createOne()]);
 
         return array_merge([
-            'promo_type_id' => 1,
+            'promo_type_id' => $this->type(PromoTypeEnum::SIMPLE)->id,
             'title' => 'Test',
             'description' => 'Test',
             'duration_days' => 7,

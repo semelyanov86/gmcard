@@ -1,23 +1,13 @@
 <script setup lang="ts">
+import { promoTypeColorClass } from '@/lib/promoTypes';
 import { computed } from 'vue';
 
 const props = defineProps<{
-    promoTypeIcon?: string | null;
+    promoTypeCode?: string | null;
     class?: string;
 }>();
 
-const bgClass = computed(() => {
-    const icon = (props.promoTypeIcon ?? '').toLowerCase();
-
-    if (icon.includes('konkurs')) return 'konkurs_color';
-    if (icon.includes('coupon')) return 'coupon_color';
-    if (icon.includes('gift')) return 'gift_color';
-    if (icon.includes('cashback')) return 'cashback_color';
-    if (icon.includes('one_plus_one')) return 'plus_color';
-    if (icon.includes('two_plus_one')) return 'plus_color';
-
-    return 'simple_color';
-});
+const bgClass = computed(() => promoTypeColorClass(props.promoTypeCode));
 </script>
 
 <template>

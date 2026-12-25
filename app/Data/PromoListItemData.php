@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Data;
 
+use App\Actions\Promo\LoadPromoTypesAction;
 use App\Enums\Promo\PromoModerationStatus;
 use App\Models\Promo;
-use App\Models\PromoType;
+use Illuminate\Database\Eloquent\Collection;
 use Spatie\LaravelData\Data;
-use Closure;
 
 final class PromoListItemData extends Data
 {
@@ -33,28 +33,22 @@ final class PromoListItemData extends Data
         public ?array $photos = null,
     ) {}
 
-    public static function fromModel(Promo $promo): self
-    {
-        return self::fromPromo($promo);
-    }
-
     /**
-     * @return array<int|string, string|Closure(mixed): void>
+     * Builds the whole list at once, so the number of queries does not depend on its length.
+     *
+     * @param  Collection<int, Promo>  $promos
+     * @return list<self>
      */
-    public static function eagerLoadForListItem(): array
+    public static function fromPromos(Collection $promos): array
     {
-        return [
-            'promoType',
-            'photos' => static function ($query): void {
-                $query->orderBy('sort_order');
-            },
-        ];
+        LoadPromoTypesAction::run($promos);
+        $promos->loadMissing('photos');
+
+        return array_values(array_map(self::fromPromo(...), $promos->all()));
     }
 
-    public static function fromPromo(Promo $promo): self
+    private static function fromPromo(Promo $promo): self
     {
-        $promo->loadMissing(self::eagerLoadForListItem());
-
         $status = self::determineStatus($promo);
 
         /** @var list<string> $photoPaths */
@@ -67,11 +61,7 @@ final class PromoListItemData extends Data
         /** @var list<string>|null $photos */
         $photos = $photoPaths === [] ? null : $photoPaths;
 
-        $resolvedPromoType = $promo->promoType ?? PromoType::query()
-            ->where('name', $promo->type->value)
-            ->first();
-
-        $iconPath = $resolvedPromoType?->icon;
+        $iconPath = $promo->promoType?->icon;
         $promoTypeIcon = $iconPath !== null ? '/storage/' . mb_ltrim($iconPath, '/') : null;
 
         return new self(
@@ -82,9 +72,9 @@ final class PromoListItemData extends Data
             status: $status,
             salesOrderFrom: $promo->sales_order_from ? (int) round($promo->sales_order_from->toFloat()) : null,
             extraConditions: $promo->extra_conditions,
-            type: $promo->type->value,
+            type: $promo->typeName(),
             discount: $promo->discount,
-            promoTypeId: $promo->promo_type_id ?? $resolvedPromoType?->id,
+            promoTypeId: $promo->promoType?->id,
             promoTypeIcon: $promoTypeIcon,
             startedAt: $promo->started_at?->toIso8601String(),
             availableTill: $promo->available_till?->toIso8601String(),

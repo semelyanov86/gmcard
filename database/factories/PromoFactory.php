@@ -8,6 +8,7 @@ use App\Enums\Weekday;
 use App\Enums\PromoType;
 use App\Models\AdvCampaign;
 use App\Models\Organisation;
+use App\Models\PromoType as PromoTypeModel;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -15,13 +16,13 @@ class PromoFactory extends Factory
 {
     public function definition(): array
     {
-        $type = fake()->randomElement(PromoType::cases());
-
         return [
             'name' => fake()->sentence(3),
             'user_id' => User::factory(),
-            'promo_type_id' => $type->id(),
-            'type' => $type,
+            'type' => fake()->randomElement(PromoType::cases()),
+            'promo_type_id' => static fn (array $attributes): ?int => PromoTypeModel::query()
+                ->where('code', $attributes['type'])
+                ->value('id'),
             'code' => fake()->optional(0.7)->bothify('PROMO##??'),
             'img' => fake()->optional(0.5)->imageUrl(),
             'amount' => fake()->numberBetween(100, 10000),

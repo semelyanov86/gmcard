@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Promo;
 
+use App\Enums\PromoType as PromoTypeEnum;
 use App\Models\Category;
 use App\Models\City;
 use App\Models\Promo;
@@ -193,7 +194,7 @@ class CreatePromoControllerTest extends PromoDatabaseTestCase
         }
 
         return [
-            'promo_type_id' => 1,
+            'promo_type_id' => $this->type(PromoTypeEnum::SIMPLE)->id,
             'title' => 'Test Promo',
             'description' => 'Test description',
             'conditions' => 'Test conditions',

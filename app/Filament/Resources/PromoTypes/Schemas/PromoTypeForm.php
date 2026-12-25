@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\PromoTypes\Schemas;
 
+use App\Models\PromoType;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
@@ -18,7 +19,10 @@ class PromoTypeForm
             ->components([
                 TextInput::make('code')
                     ->label('Код')
-                    ->helperText('Уникальный код')
+                    ->helperText(static fn (?PromoType $record): string => $record?->isSystem()
+                        ? 'Это системный тип, его код связан с правилами акций и не меняется.'
+                        : 'Уникальный код')
+                    ->disabled(static fn (?PromoType $record): bool => $record?->isSystem() ?? false)
                     ->required()
                     ->unique(ignoreRecord: true)
                     ->maxLength(50)

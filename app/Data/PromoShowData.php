@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Data;
 
+use App\Actions\Promo\LoadPromoTypesAction;
+use App\Enums\PromoTypeField;
 use App\Models\Address;
 use App\Models\Promo;
-use App\Models\PromoType;
+use Illuminate\Database\Eloquent\Collection;
 use Spatie\LaravelData\Data;
 
 final class PromoShowData extends Data
@@ -31,7 +33,7 @@ final class PromoShowData extends Data
         public ?string $img,
         public array $photos,
         public ?string $promoTypeIcon,
-        public ?int $promoTypeId,
+        public ?string $promoTypeCode,
         public ?string $simpleActionButtonTitle,
         public ?string $extraConditions,
         public ?int $salesOrderFrom,
@@ -45,7 +47,7 @@ final class PromoShowData extends Data
     public static function fromPromo(Promo $promo): self
     {
         $promo->loadMissing(['photos:id,promo_id,path,sort_order', 'simpleActionButton:id,title']);
-        $resolvedPromoType = $promo->promoType ?? PromoType::where('name', $promo->type->value)->first();
+        LoadPromoTypesAction::run(new Collection([$promo]));
         $salesOrderFrom = $promo->sales_order_from;
 
         return new self(
@@ -57,9 +59,11 @@ final class PromoShowData extends Data
             photos: $promo->photos()->pluck('path')->map(
                 static fn (mixed $path): string => is_scalar($path) ? (string) $path : '',
             )->values()->all(),
-            promoTypeIcon: $resolvedPromoType?->icon,
-            promoTypeId: $promo->promo_type_id,
-            simpleActionButtonTitle: $promo->simpleActionButton?->title,
+            promoTypeIcon: $promo->promoType?->icon,
+            promoTypeCode: $promo->promoType?->code,
+            simpleActionButtonTitle: $promo->systemType()?->hasField(PromoTypeField::ACTION_BUTTON)
+                ? $promo->simpleActionButton?->title
+                : null,
             extraConditions: $promo->extra_conditions,
             salesOrderFrom: $salesOrderFrom !== null ? (int) round($salesOrderFrom->toFloat()) : null,
             hasFreeDeliveryBadge: (bool) $promo->free_delivery,

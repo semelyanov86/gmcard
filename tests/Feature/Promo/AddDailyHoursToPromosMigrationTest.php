@@ -7,6 +7,7 @@ namespace Tests\Feature\Promo;
 use App\Enums\Promo\PromoModerationStatus;
 use App\Filament\Resources\Promos\Pages\CreatePromo;
 use App\Models\Promo;
+use App\Models\PromoType;
 use App\Models\User;
 use Database\Seeders\PromoTypeSeeder;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
@@ -107,7 +108,7 @@ class AddDailyHoursToPromosMigrationTest extends TestCase
             ->fillForm([
                 'name' => 'Скидка по пятницам',
                 'user_id' => $admin->id,
-                'promo_type_id' => 1,
+                'promo_type_id' => PromoType::query()->where('code', 'simple')->value('id'),
                 'description' => 'Описание',
                 'extra_conditions' => 'Условия',
                 'available_till' => '2027-01-31 12:00:00',

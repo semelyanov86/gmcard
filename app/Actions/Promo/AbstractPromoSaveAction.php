@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Actions\Promo;
 
 use App\Data\CreatePromoData;
-use App\Enums\PromoType;
+use App\Enums\PromoTypeField;
 use App\Models\Promo;
 use App\Models\PromoPhoto;
-use App\ValueObjects\MoneyValueObject;
+use App\Models\PromoType;
 use App\ValueObjects\PromoScheduleValueObject;
 use Closure;
 use Illuminate\Http\UploadedFile;
@@ -16,7 +16,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Throwable;
-use ValueError;
 
 abstract readonly class AbstractPromoSaveAction
 {
@@ -57,39 +56,34 @@ abstract readonly class AbstractPromoSaveAction
         }
     }
 
-    protected function getPromoTypeEnum(int $id): PromoType
+    /**
+     * The type with everything that depends on it. The form also sends the values of hidden
+     * fields, so the discount or the cashback is taken only when the type has it.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws ValidationException
+     */
+    protected function getTypeChanges(CreatePromoData $dto): array
     {
-        try {
-            return PromoType::fromId($id);
-        } catch (ValueError) {
-            return PromoType::SIMPLE;
-        }
-    }
+        $type = PromoType::query()->find($dto->promoTypeId)
+            ?? throw ValidationException::withMessages(['promo_type_id' => __('promo.unknown_type')]);
 
-    protected function getDiscount(CreatePromoData $dto, PromoType $type): ?string
-    {
-        if (in_array($type, [PromoType::SIMPLE, PromoType::COUPON, PromoType::GIFT], true) && $dto->discount) {
-            return $dto->discount->toString() . ($dto->discount->getCurrency() === 'RUB' ? '₽' : '%');
-        }
+        $discount = match (true) {
+            $type->hasField(PromoTypeField::DISCOUNT) => $dto->discount,
+            $type->hasField(PromoTypeField::CASHBACK) => $dto->cashback,
+            default => null,
+        };
+        $isInRubles = $discount?->getCurrency() === 'RUB';
 
-        if (in_array($type, [PromoType::CASHBACK, PromoType::KONKURS], true) && $dto->cashback) {
-            return $dto->cashback->toString() . ($dto->cashback->getCurrency() === 'RUB' ? '₽' : '%');
-        }
-
-        return null;
-    }
-
-    protected function getAmount(CreatePromoData $dto, PromoType $type): ?MoneyValueObject
-    {
-        if (in_array($type, [PromoType::SIMPLE, PromoType::COUPON, PromoType::GIFT], true) && $dto->discount) {
-            return $dto->discount->getCurrency() === 'RUB' ? $dto->discount : null;
-        }
-
-        if (in_array($type, [PromoType::CASHBACK, PromoType::KONKURS], true) && $dto->cashback) {
-            return $dto->cashback->getCurrency() === 'RUB' ? $dto->cashback : null;
-        }
-
-        return null;
+        return [
+            'promo_type_id' => $type->id,
+            'type' => $type->systemType(),
+            'discount' => $discount === null ? null : $discount->toString() . ($isInRubles ? '₽' : '%'),
+            'amount' => $isInRubles ? $discount : null,
+            'discount_amount' => $discount?->toFloat(),
+            'discount_currency' => $discount === null ? null : ($isInRubles ? 'RUB' : 'PCT'),
+        ];
     }
 
     /**

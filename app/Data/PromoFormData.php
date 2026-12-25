@@ -25,7 +25,7 @@ final class PromoFormData extends Data
      */
     public function __construct(
         public int $id,
-        public int $promoTypeId,
+        public ?int $promoTypeId,
         public string $title,
         public string $description,
         public ?string $conditions,

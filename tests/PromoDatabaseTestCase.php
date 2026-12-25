@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Tests;
 
+use App\Enums\PromoType as PromoTypeEnum;
 use App\Models\Category;
 use App\Models\City;
 use App\Models\PromoActionButton;
+use App\Models\PromoType;
 use App\Models\User;
 use Database\Seeders\PromoTypeSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -20,7 +22,26 @@ abstract class PromoDatabaseTestCase extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // The seeded types get ids other than 1–7, so a test fails when the code relies on these numbers.
+        PromoType::factory()->count(7)->create();
+        PromoType::query()->delete();
         $this->seed(PromoTypeSeeder::class);
+    }
+
+    /**
+     * @return iterable<string, array{PromoTypeEnum}>
+     */
+    final public static function everySystemType(): iterable
+    {
+        foreach (PromoTypeEnum::cases() as $type) {
+            yield $type->value => [$type];
+        }
+    }
+
+    protected function type(PromoTypeEnum $type): PromoType
+    {
+        return PromoType::query()->where('code', $type)->sole();
     }
 
     protected function createOwner(): User
@@ -42,7 +63,7 @@ abstract class PromoDatabaseTestCase extends TestCase
         $city = City::factory()->createOne();
 
         return [
-            'promo_type_id' => 1,
+            'promo_type_id' => $this->type(PromoTypeEnum::SIMPLE)->id,
             'title' => 'Синтетическая акция',
             'description' => 'Описание',
             'conditions' => 'Условия',

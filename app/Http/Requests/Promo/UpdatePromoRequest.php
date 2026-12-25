@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Promo;
 
+use App\Actions\Promo\LoadPromoTypesAction;
 use App\Models\Address;
 use App\Models\Promo;
 use App\Models\PromoPhoto;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Override;
 
@@ -35,6 +37,20 @@ class UpdatePromoRequest extends CreatePromoRequest
         $rules['addresses.*.id'] = ['nullable', 'integer'];
 
         return $rules;
+    }
+
+    #[Override]
+    protected function currentPromoTypeId(): ?int
+    {
+        $promo = $this->route('promo');
+
+        if (! $promo instanceof Promo) {
+            return null;
+        }
+
+        LoadPromoTypesAction::run(new Collection([$promo]));
+
+        return $promo->promoType?->id;
     }
 
     #[Override]

@@ -111,44 +111,24 @@ final readonly class UpdatePromoAction extends AbstractPromoSaveAction
      */
     private function buildUpdateData(Promo $promo, CreatePromoData $dto): array
     {
-        $promoType = $this->getPromoTypeEnum($dto->promoTypeId);
-        $discount = $this->getDiscount($dto, $promoType);
-        $amount = $this->getAmount($dto, $promoType);
-
-        $discountAmount = null;
-        $discountCurrency = null;
-
-        if ($dto->discount !== null) {
-            $discountAmount = $dto->discount->toFloat();
-            $discountCurrency = $dto->discount->getCurrency() === 'RUB' ? 'RUB' : 'PCT';
-        } elseif ($dto->cashback !== null) {
-            $discountAmount = $dto->cashback->toFloat();
-            $discountCurrency = $dto->cashback->getCurrency() === 'RUB' ? 'RUB' : 'PCT';
-        }
-
         $availableTill = $promo->started_at !== null
             ? $promo->started_at->addDays($dto->durationDays)
             : CarbonImmutable::now()->addDays($dto->durationDays);
 
         $updateData = [
-            'promo_type_id' => $dto->promoTypeId,
+            ...$this->getTypeChanges($dto),
             'name' => $dto->title,
-            'type' => $promoType,
             'description' => $dto->description,
             'extra_conditions' => $dto->conditions,
             'free_delivery' => $dto->freeDelivery ?? false,
             'show_on_home' => $dto->showInBanner ?? false,
             'available_till' => $availableTill,
-            'discount' => $discount,
-            'amount' => $amount,
             'sales_order_from' => $dto->minimumOrderAmount,
             'code' => $dto->promoCode,
             'video_link' => $dto->youtubeUrl,
             'smm_links' => $dto->socialLinks,
             ...$this->getScheduleChanges($promo, $dto),
             'free_delivery_from' => $dto->freeDeliveryFrom ?? MoneyValueObject::fromCents(0),
-            'discount_amount' => $discountAmount,
-            'discount_currency' => $discountCurrency,
             'simple_action_button_id' => $dto->simpleActionButtonId,
         ];
 

@@ -158,7 +158,7 @@ class BuildPromoFormDataActionTest extends PromoDatabaseTestCase
 
         $result = BuildPromoFormDataAction::run($promo);
 
-        $this->assertSame(2, $result->promoTypeId);
+        $this->assertSame($this->type(PromoTypeEnum::COUPON)->id, $result->promoTypeId);
         $this->assertTrue($result->isDraft);
     }
 
@@ -173,7 +173,7 @@ class BuildPromoFormDataActionTest extends PromoDatabaseTestCase
         /** @var Promo $promo */
         $promo = Promo::factory()->create([
             'user_id' => $user->id,
-            'promo_type_id' => 1,
+            'promo_type_id' => $this->type(PromoTypeEnum::SIMPLE)->id,
             'type' => PromoTypeEnum::SIMPLE,
             'simple_action_button_id' => $button->id,
         ]);

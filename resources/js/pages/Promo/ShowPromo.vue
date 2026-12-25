@@ -31,7 +31,7 @@ const props = defineProps<{
         description?: string | null;
         name: string;
         promoTypeIcon?: string | null;
-        promoTypeId?: number | null;
+        promoTypeCode?: string | null;
         simpleActionButtonTitle?: string | null;
         extraConditions?: string | null;
         salesOrderFrom?: number | null;
@@ -102,7 +102,7 @@ function copyPromoCode(): void {
                                     <span class="text-2xl font-bold">{{ props.promo.name }}</span>
                                 </div>
                                 <div class="relative flex flex-col items-start">
-                                    <PromoTypeAccentLine :promo-type-icon="props.promo.promoTypeIcon" class="absolute left-10 h-full" />
+                                    <PromoTypeAccentLine :promo-type-code="props.promo.promoTypeCode" class="absolute left-10 h-full" />
                                     <h4 class="ml-14 text-sm font-bold">Дополнительный условия</h4>
                                     <p class="ml-14 text-sm">{{ props.promo.extraConditions || 'Не указаны' }}</p>
                                     <h4 class="mt-4 ml-14 text-sm font-bold">Минимальная сумма</h4>
@@ -118,8 +118,7 @@ function copyPromoCode(): void {
                             <div class="w-full px-3">
                                 <PromoTypeActionButton
                                     id="openThePromoMob"
-                                    :promo-type-icon="props.promo.promoTypeIcon"
-                                    :promo-type-id="props.promo.promoTypeId"
+                                    :promo-type-code="props.promo.promoTypeCode"
                                     :custom-label="props.promo.simpleActionButtonTitle"
                                 />
                             </div>
@@ -188,7 +187,7 @@ function copyPromoCode(): void {
                                 :sales-order-from="props.promo.salesOrderFrom"
                                 :available-till="props.promo.availableTill"
                                 :schedule="props.promo.schedule"
-                                :promo-type-id="props.promo.promoTypeId"
+                                :promo-type-code="props.promo.promoTypeCode"
                                 :simple-action-button-title="props.promo.simpleActionButtonTitle"
                                 @get-promo-code="showPromoCode = true"
                             />

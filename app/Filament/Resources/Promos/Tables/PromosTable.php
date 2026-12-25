@@ -34,6 +34,7 @@ final class PromosTable
                     ->sortable(),
                 TextColumn::make('promoType.name')
                     ->label('Тип акции')
+                    ->default(static fn (Promo $record): ?string => $record->typeName())
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('code')
