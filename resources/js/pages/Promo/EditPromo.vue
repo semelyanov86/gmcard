@@ -43,6 +43,7 @@ import type {
     SocialNetworkModel,
     WeekdayModel,
 } from '@/types';
+import type { AddressData } from '@/types/address/AddressData';
 import { MoneyValueObject } from '@/types/MoneyValueObject';
 import { useForm } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
@@ -65,7 +66,7 @@ interface PromoFormPayload {
     free_delivery_from: number | null;
     duration_days: number;
     show_in_banner: boolean;
-    addresses: any[];
+    addresses: AddressData[];
     schedule: {
         enabled: boolean;
         days: string[];
@@ -171,7 +172,8 @@ function handleSaveDraft() {
             notify.success('Черновик обновлён');
             window.scrollTo({ top: 0, behavior: 'smooth' });
         },
-        onError: () => {
+        onError: (errors) => {
+            notify.error(Object.values(errors)[0] ?? 'Не удалось сохранить акцию');
             window.scrollTo({ top: 0, behavior: 'smooth' });
         },
     });
@@ -184,7 +186,8 @@ function handleUpdate() {
             notify.success('Акция обновлена');
             window.scrollTo({ top: 0, behavior: 'smooth' });
         },
-        onError: () => {
+        onError: (errors) => {
+            notify.error(Object.values(errors)[0] ?? 'Не удалось сохранить акцию');
             window.scrollTo({ top: 0, behavior: 'smooth' });
         },
     });
@@ -357,7 +360,7 @@ function handleUpdate() {
                     />
                     <ConditionsExampleModal :isOpen="conditionsModalOpen" @close="conditionsModalOpen = false" />
                     <SocialLinksBlock v-model="form.social_links as Record<string, string[]>" :socialNetworks="props.socialNetworks" />
-                    <AddressContactBlock v-model="form.addresses" />
+                    <AddressContactBlock v-model="form.addresses" :errors="form.errors" />
                     <ScheduleBlock v-model="form.schedule as unknown as ScheduleModel" :weekdays="props.weekdays" />
                     <GeographySelector v-model="form.city_ids as number[]" :cities="props.cities" :error="form.errors.city_ids" />
                     <div class="mt-8 flex hidden flex-col rounded-2xl bg-white p-4 max-md:flex max-md:p-4" id="">

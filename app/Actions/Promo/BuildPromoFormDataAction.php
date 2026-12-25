@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Promo;
 
+use App\Data\PromoAddressData;
 use App\Data\PromoFormData;
 use App\Enums\Promo\PromoModerationStatus;
 use App\Enums\PromoType as PromoTypeEnum;
@@ -143,12 +144,7 @@ final readonly class BuildPromoFormDataAction
     private function transformAddresses(Collection $addresses): array
     {
         return $addresses->map(
-            fn (Address $address) => [
-                'address' => $address->name,
-                'schedule' => data_get($address->open_hours, 'schedule'),
-                'phone' => $address->phone ? (string) $address->phone : '',
-                'phone2' => $address->phone_secondary ? (string) $address->phone_secondary : null,
-            ]
+            static fn (Address $address): array => PromoAddressData::fromAddress($address)->toArray()
         )->values()->all();
     }
 

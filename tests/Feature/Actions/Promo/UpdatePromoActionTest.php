@@ -324,7 +324,7 @@ class UpdatePromoActionTest extends PromoDatabaseTestCase
             cityIds: $this->getCityIds($cities),
             discount: null,
             cashback: null,
-            minimumOrder: null,
+            minimumOrderAmount: null,
             promoCode: null,
             freeDelivery: false,
             freeDeliveryFrom: null,

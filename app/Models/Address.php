@@ -9,10 +9,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use App\Casts\PhoneNumberCast;
+use App\ValueObjects\PhoneNumberValueObject;
 use Override;
 
 /**
- * @property array<string, string> $open_hours
+ * @property array<string, string>|string|null $open_hours
+ * @property PhoneNumberValueObject|null $phone
+ * @property PhoneNumberValueObject|null $phone_secondary
  */
 class Address extends Model
 {
@@ -32,6 +35,16 @@ class Address extends Model
         'created_at',
         'updated_at',
     ];
+
+    /**
+     * The promo form stores the hours under "schedule", the admin panel as plain text.
+     *
+     * @return array<string, string>|null
+     */
+    public function openHoursList(): ?array
+    {
+        return is_string($this->open_hours) ? ['schedule' => $this->open_hours] : $this->open_hours;
+    }
 
     /**
      * @return HasMany<Organisation, $this>

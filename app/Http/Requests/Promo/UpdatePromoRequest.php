@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Promo;
 
+use App\Models\Address;
+use App\Models\Promo;
 use Illuminate\Support\Facades\Auth;
 use Override;
 
@@ -25,7 +27,27 @@ class UpdatePromoRequest extends CreatePromoRequest
         unset($rules['agree_to_terms']);
 
         $rules['existing_photo'] = ['nullable', 'string', 'max:255'];
+        $rules['addresses.*.id'] = ['nullable', 'integer'];
 
         return $rules;
+    }
+
+    #[Override]
+    protected function storedPhones(): array
+    {
+        $promo = $this->route('promo');
+
+        if (! $promo instanceof Promo) {
+            return [];
+        }
+
+        return $promo->addresses
+            ->flatMap(static fn (Address $address): array => [
+                $address->phone?->toE164(),
+                $address->phone_secondary?->toE164(),
+            ])
+            ->filter()
+            ->values()
+            ->all();
     }
 }

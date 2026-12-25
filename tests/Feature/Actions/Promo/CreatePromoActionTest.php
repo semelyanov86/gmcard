@@ -233,7 +233,7 @@ class CreatePromoActionTest extends PromoDatabaseTestCase
             durationDays: 7,
             categoryIds: $this->getCategoryIds($categories),
             cityIds: $this->getCityIds($cities),
-            minimumOrder: MoneyValueObject::fromString('100', 'RUB'),
+            minimumOrderAmount: MoneyValueObject::fromString('100', 'RUB'),
         );
 
         $dto = CreatePromoAction::run($dto);

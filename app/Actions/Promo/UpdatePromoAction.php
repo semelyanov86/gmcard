@@ -119,7 +119,7 @@ final readonly class UpdatePromoAction extends AbstractPromoSaveAction
             'available_till' => $availableTill,
             'discount' => $discount,
             'amount' => $amount,
-            'sales_order_from' => $dto->minimumOrder ?? MoneyValueObject::fromCents(0),
+            'sales_order_from' => $dto->minimumOrderAmount,
             'code' => $dto->promoCode,
             'video_link' => $dto->youtubeUrl,
             'smm_links' => $dto->socialLinks,

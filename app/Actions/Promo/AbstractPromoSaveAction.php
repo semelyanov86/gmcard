@@ -6,7 +6,6 @@ namespace App\Actions\Promo;
 
 use App\Data\CreatePromoData;
 use App\Enums\PromoType;
-use App\Models\Address;
 use App\Models\Promo;
 use App\ValueObjects\MoneyValueObject;
 use Illuminate\Http\UploadedFile;
@@ -130,30 +129,8 @@ abstract readonly class AbstractPromoSaveAction
         $promo->categories()->sync($dto->categoryIds);
         $promo->cities()->sync($dto->cityIds);
 
-        $addressIds = [];
-
-        if ($dto->addresses && ! empty($dto->addresses)) {
-            foreach ($dto->addresses as $addressData) {
-                if (empty($addressData['address']) && empty($addressData['phone'])) {
-                    continue;
-                }
-
-                $addressCreateData = [
-                    'name' => $addressData['address'] ?? '',
-                    'open_hours' => ! empty($addressData['schedule']) ? ['schedule' => $addressData['schedule']] : null,
-                    'phone' => $addressData['phone'] ?? '',
-                    'phone_secondary' => $addressData['phone2'] ?? null,
-                ];
-
-                $address = Address::create($addressCreateData);
-                $addressIds[] = $address->id;
-            }
-        }
-
-        if (! empty($addressIds)) {
-            $promo->addresses()->sync($addressIds);
-        } else {
-            $promo->addresses()->detach();
+        if ($dto->addresses !== null) {
+            SyncPromoAddressesAction::run($promo, $dto->addresses);
         }
     }
 }

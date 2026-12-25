@@ -83,7 +83,7 @@ final class PromoShowData extends Data
         return [
             'id' => $address->id,
             'name' => $address->name,
-            'openHours' => $address->open_hours,
+            'openHours' => $address->openHoursList(),
             'phone' => $address->phone ? (string) $address->phone : null,
             'phoneSecondary' => $address->phone_secondary ? (string) $address->phone_secondary : null,
             'website' => $address->website,

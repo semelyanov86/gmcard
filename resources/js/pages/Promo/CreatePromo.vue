@@ -43,6 +43,7 @@ import type {
     SocialNetworkModel,
     WeekdayModel,
 } from '@/types';
+import type { AddressData } from '@/types/address/AddressData';
 import { MoneyValueObject } from '@/types/MoneyValueObject';
 import { useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
@@ -98,7 +99,7 @@ const form = useForm({
     duration_days: 1,
     show_in_banner: false,
     use_bonus_balance: false,
-    addresses: [] as any[],
+    addresses: [] as AddressData[],
     schedule: {
         enabled: false,
         days: [] as string[],
@@ -350,7 +351,7 @@ function handleLaunch() {
                     />
                     <ConditionsExampleModal :isOpen="conditionsModalOpen" @close="conditionsModalOpen = false" />
                     <SocialLinksBlock v-model="form.social_links as Record<string, string[]>" :socialNetworks="props.socialNetworks" />
-                    <AddressContactBlock v-model="form.addresses" />
+                    <AddressContactBlock v-model="form.addresses" :errors="form.errors" />
                     <ScheduleBlock v-model="form.schedule as unknown as ScheduleModel" :weekdays="props.weekdays" />
                     <GeographySelector v-model="form.city_ids as number[]" :cities="props.cities" :error="form.errors.city_ids" />
                     <div class="mt-8 flex hidden flex-col rounded-2xl bg-white p-4 max-md:flex max-md:p-4" id="">

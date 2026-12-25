@@ -20,10 +20,10 @@ class AddressForm
                     ->required(),
                 Textarea::make('open_hours')
                     ->label('Часы работы')
+                    ->maxLength(255)
                     ->columnSpanFull(),
                 Phone::input('phone')
-                    ->label('Телефон')
-                    ->required(),
+                    ->label('Телефон'),
                 Phone::input('phone_secondary')
                     ->label('Дополнительный телефон'),
                 TextInput::make('website')

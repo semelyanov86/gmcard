@@ -10,10 +10,13 @@ const vImask = IMaskDirective;
 
 interface Props {
     modelValue: AddressData[];
+    /** Validation errors of the whole form, keyed like "addresses.0.phone". */
+    errors?: Partial<Record<string, string>>;
 }
 
 const props = withDefaults(defineProps<Props>(), {
     modelValue: () => [],
+    errors: () => ({}),
 });
 
 const emit = defineEmits<{
@@ -46,6 +49,20 @@ function updateAddress(index: number, field: keyof AddressData, value: string | 
     }
 
     addresses.value = updated;
+}
+
+function errorFor(index: number, field: keyof AddressData): string | undefined {
+    return props.errors[`addresses.${index}.${field}`];
+}
+
+/**
+ * The mask shows "+7 (___) ___-__-__" in an empty input, which is not a phone.
+ * The raw input value cannot be used, because it is read before the mask is applied.
+ */
+function updatePhone(index: number, field: 'phone' | 'phone2', event: Event) {
+    const mask = (event as CustomEvent<{ value: string; unmaskedValue: string }>).detail;
+
+    updateAddress(index, field, mask.unmaskedValue.length > 1 ? mask.value : '');
 }
 
 function addAddress() {
@@ -89,7 +106,9 @@ if (addresses.value.length === 0) {
                         @input="updateAddress(index, 'address', ($event.target as HTMLInputElement).value)"
                         class="rounded-md border-none"
                         placeholder="Москва, проспект Мира 82 корпус 1"
+                        maxlength="255"
                     />
+                    <p v-if="errorFor(index, 'address')" class="mt-2 text-sm text-red-600">{{ errorFor(index, 'address') }}</p>
                 </div>
                 <div class="flex w-full flex-col p-3 max-md:w-full md:w-1/2">
                     <label :for="`schedule-${index}`" class="mb-2 text-sm font-bold">График работы:</label>
@@ -100,7 +119,9 @@ if (addresses.value.length === 0) {
                         @input="updateAddress(index, 'schedule', ($event.target as HTMLInputElement).value)"
                         class="rounded-md border-none"
                         placeholder="пн-сб:с 10.00 до 20.00 вс с 10.00 до 16.00"
+                        maxlength="255"
                     />
+                    <p v-if="errorFor(index, 'schedule')" class="mt-2 text-sm text-red-600">{{ errorFor(index, 'schedule') }}</p>
                 </div>
                 <div class="flex w-full flex-col p-3 max-md:w-full md:w-1/2">
                     <label :for="`phone-${index}`" class="mb-2 text-sm font-bold">Телефон</label>
@@ -108,30 +129,32 @@ if (addresses.value.length === 0) {
                         :id="`phone-${index}`"
                         type="tel"
                         v-imask="phoneMask"
-                        :value="typeof address.phone === 'string' ? address.phone || '' : ''"
-                        @input="updateAddress(index, 'phone', ($event.target as HTMLInputElement).value)"
+                        :value="address.phone ?? ''"
+                        @accept="updatePhone(index, 'phone', $event)"
                         class="rounded-md border-none"
                         placeholder="+7 (000) 000-00-00"
                     />
+                    <p v-if="errorFor(index, 'phone')" class="mt-2 text-sm text-red-600">{{ errorFor(index, 'phone') }}</p>
                 </div>
-                <div v-if="address.phone2" class="relative w-full flex-col p-3 max-md:w-full md:w-1/2">
+                <div v-if="address.phone2 != null" class="relative w-full flex-col p-3 max-md:w-full md:w-1/2">
                     <label :for="`phone2-${index}`" class="mb-2 text-sm font-bold">Телефон 2</label>
                     <div class="relative">
                         <input
                             :id="`phone2-${index}`"
                             type="tel"
                             v-imask="phoneMask"
-                            :value="typeof address.phone2 === 'string' ? address.phone2 || '' : ''"
-                            @input="updateAddress(index, 'phone2', ($event.target as HTMLInputElement).value)"
+                            :value="address.phone2 ?? ''"
+                            @accept="updatePhone(index, 'phone2', $event)"
                             class="rounded-md border-none pr-10"
                             placeholder="+7 (000) 000-00-00"
                         />
                         <VerticalDivider custom-class="right-12 bottom-4" />
                         <DeleteIcon @click="updateAddress(index, 'phone2', undefined)" custom-class="absolute bottom-5 right-5 cursor-pointer" />
                     </div>
+                    <p v-if="errorFor(index, 'phone2')" class="mt-2 text-sm text-red-600">{{ errorFor(index, 'phone2') }}</p>
                 </div>
                 <span
-                    v-if="!address.phone2"
+                    v-else
                     @click="updateAddress(index, 'phone2', '')"
                     class="mt-6 ml-6 cursor-pointer text-sm font-bold text-blue-400 hover:border-b-2 hover:border-dashed hover:border-blue-400"
                     >+ еще телефон</span
