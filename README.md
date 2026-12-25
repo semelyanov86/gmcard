@@ -5,7 +5,7 @@ This is the project a GMCard, an application, which allows you to manage coupon 
 ## Requirements
 if you use docker, you don't need to install any of the following requirements, but if you want to run the application locally, you need to install the following:
 
-* PHP 8.4
+* PHP 8.5
 * Composer
 * Node.js 22.x
 * NPM
@@ -13,7 +13,7 @@ if you use docker, you don't need to install any of the following requirements, 
 
 ## Installation
 
-GMCard is a Laravel and Inertia application; it's build on top of Laravel 12 and uses a PostgreSql database. If you are familiar with Laravel, you should feel right at home.
+GMCard is a Laravel and Inertia application; it's build on top of Laravel 13 and uses a PostgreSql database. If you are familiar with Laravel, you should feel right at home.
 
 ### Clone the repository:
 

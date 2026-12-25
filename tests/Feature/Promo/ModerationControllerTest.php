@@ -31,6 +31,36 @@ class ModerationControllerTest extends PromoDatabaseTestCase
         $moderatorRole->givePermissionTo('moderate promos');
     }
 
+    public function test_reject_form_opens_in_modal_over_profile(): void
+    {
+        /** @var User $moderator */
+        $moderator = User::factory()->create();
+        $moderator->assignRole('moderator');
+        /** @var Promo $promo */
+        $promo = Promo::factory()->create([
+            'moderation_status' => PromoModerationStatus::PENDING,
+        ]);
+
+        $response = $this->actingAs($moderator)->get(route('moderation.promos.reject-form', $promo));
+
+        $response->assertOk();
+        $response->assertModal('Modals/RejectPromoModal', route('profile', absolute: false));
+    }
+
+    public function test_reject_form_requires_moderation_permission(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create();
+        /** @var Promo $promo */
+        $promo = Promo::factory()->create([
+            'moderation_status' => PromoModerationStatus::PENDING,
+        ]);
+
+        $response = $this->actingAs($user)->get(route('moderation.promos.reject-form', $promo));
+
+        $response->assertForbidden();
+    }
+
     public function test_approve_requires_authentication(): void
     {
         /** @var Promo $promo */

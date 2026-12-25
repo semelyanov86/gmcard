@@ -89,7 +89,7 @@ class CreatePaymentActionTest extends TestCase
         );
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Недостаточно средств: нельзя списать больше, чем на счёте.');
+        $this->expectExceptionMessageIsOrContains('Недостаточно средств: нельзя списать больше, чем на счёте.');
 
         CreatePaymentAction::run($dto);
     }
@@ -111,7 +111,7 @@ class CreatePaymentActionTest extends TestCase
         );
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Недостаточно средств');
+        $this->expectExceptionMessageIsOrContains('Недостаточно средств');
 
         CreatePaymentAction::run($dto);
     }

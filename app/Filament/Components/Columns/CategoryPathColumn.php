@@ -19,10 +19,9 @@ final class CategoryPathColumn
 
     public static function pathOf(Category $record): string
     {
-        $ancestors = $record->getAncestors();
-        $parts = $ancestors->pluck('name')->toArray();
-        $parts[] = $record->name;
-
-        return implode(' / ', $parts);
+        return $record->getAncestors()
+            ->pluck('name')
+            ->push($record->name)
+            ->implode(' / ');
     }
 }

@@ -93,6 +93,17 @@ class CreatePromoControllerTest extends PromoDatabaseTestCase
         );
     }
 
+    public function test_photo_help_opens_in_modal_over_create_page(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create(['tariff_plan_id' => null]);
+
+        $response = $this->actingAs($user)->get(route('promos.photo-help'));
+
+        $response->assertOk();
+        $response->assertModal('Modals/PhotoHelpModal', route('promos.create', absolute: false));
+    }
+
     public function test_guests_cannot_store_promo(): void
     {
         $categories = new Collection([Category::factory()->createOne()]);

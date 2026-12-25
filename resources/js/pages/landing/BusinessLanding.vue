@@ -13,6 +13,7 @@ import { SlideModel } from '@/models/SlideModel';
 import type { MetaData } from '@/types/schema';
 
 import FlashToaster from '@/components/system/FlashToaster.vue';
+import { Head } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
 const props = defineProps<{
@@ -31,10 +32,12 @@ function openPopUp() {
     isPopUpVisible.value = true;
 }
 
-useSchema(props.meta, 'landing');
+// Inertia owns the <title> element, so the title is rendered through its Head component.
+const { seoTitle } = useSchema(props.meta, 'landing');
 </script>
 
 <template>
+    <Head :title="seoTitle" />
     <FlashToaster />
     <section class="section-1">
         <div class="container">

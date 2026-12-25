@@ -90,6 +90,14 @@ class LandingPagesTest extends TestCase
         );
     }
 
+    public function test_tariff_info_opens_in_modal_over_plans_page(): void
+    {
+        $response = $this->get(route('tarif.plans.info-modal'));
+
+        $response->assertOk();
+        $response->assertModal('Modals/TariffInfoModal', route('tarif.plans', absolute: false));
+    }
+
     public function test_business_landing_has_correct_contact_data(): void
     {
         $response = $this->get(route('business.landing'));

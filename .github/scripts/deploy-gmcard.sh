@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Deploy gmcard.ru: nginx in front of Octane (RoadRunner) on PHP 8.4.
+# Deploy gmcard.ru: nginx in front of Octane (RoadRunner) on PHP 8.5.
 #
 # Installed on the server as /usr/local/bin/deploy-gmcard.sh (root:root 0755)
 # and started by .github/workflows/deploy.yml. The CI key is bound to this
@@ -17,7 +17,7 @@ set -euo pipefail
 SITE_USER=site_gmcard
 APP=/srv/legacy-sites/gmcard/current
 SHARED=/srv/legacy-sites/gmcard/shared
-PHP=/usr/bin/php8.4
+PHP=/usr/bin/php8.5
 COMPOSER=/usr/local/bin/composer
 SERVICE=octane-gmcard.service
 REPOSITORY=https://github.com/semelyanov86/gmcard.git

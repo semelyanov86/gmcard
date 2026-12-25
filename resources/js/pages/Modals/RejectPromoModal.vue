@@ -25,7 +25,7 @@ const submitReject = (close: () => void) => {
 </script>
 
 <template>
-    <Modal title="Сообщение владельцу акции" v-slot="{ close }">
+    <Modal title="Сообщение владельцу акции" max-width="2xl" :part-classes="{ panel: 'p-4' }" v-slot="{ close }">
         <form @submit.prevent="submitReject(close)">
             <div class="mb-4">
                 <label for="rejection_reason" class="mb-2 block text-sm font-medium text-gray-700">

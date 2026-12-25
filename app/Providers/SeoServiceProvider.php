@@ -18,7 +18,7 @@ class SeoServiceProvider extends ServiceProvider
 
     private function getCanonicalUrl(Request $request): string
     {
-        $routeName = $request->route()?->getName();
+        $routeName = $request->route()?->getName() ?? '';
 
         $appUrlValue = config('app.url');
         $appUrl = is_string($appUrlValue) ? $appUrlValue : '';

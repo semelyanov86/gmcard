@@ -37,7 +37,7 @@ final readonly class CreatePromoAction extends AbstractPromoSaveAction
                 : $this->calculateCostForPublication($user, $dto);
 
             $uploadedPathsByIndex = $this->uploadPhotosIndexed($dto->photos);
-            $firstPhotoPath = $uploadedPathsByIndex[0] ?? (array_values($uploadedPathsByIndex)[0] ?? null);
+            $firstPhotoPath = $uploadedPathsByIndex[0] ?? array_first($uploadedPathsByIndex);
 
             $createData = $this->buildCreateData($dto, $cost, $firstPhotoPath);
 

@@ -21,10 +21,13 @@ final readonly class GetApprovedPromosByCategoryAction
     public function handle(Category $category, array $filters = []): array
     {
         /** @var list<int> $categoryIds */
-        $categoryIds = array_values(array_unique(array_merge(
-            [$category->id],
-            $category->descendants()->get()->pluck('id')->all(),
-        )));
+        $categoryIds = $category->descendants()
+            ->get()
+            ->pluck('id')
+            ->prepend($category->id)
+            ->unique()
+            ->values()
+            ->all();
 
         if ($categoryIds === []) {
             return [];

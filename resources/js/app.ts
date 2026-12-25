@@ -4,10 +4,10 @@ import '@fancyapps/ui/dist/fancybox/fancybox.css';
 import '@splidejs/splide/dist/css/splide.min.css';
 
 import { createInertiaApp } from '@inertiajs/vue3';
-import { renderApp } from '@inertiaui/modal-vue';
+import { ModalRoot } from '@inertiaui/modal-vue';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import type { DefineComponent } from 'vue';
-import { createApp } from 'vue';
+import { createApp, h } from 'vue';
 import { ZiggyVue } from 'ziggy-js';
 import { initializeTheme } from './composables/useAppearance';
 
@@ -16,17 +16,26 @@ import Toast from 'vue-toastification';
 
 import 'vue-toastification/dist/index.css';
 
-import { createHead } from '@vueuse/head';
+import { createHead } from '@unhead/vue/client';
 import { initFlowbite } from 'flowbite';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
+function formatTitle(title: string): string {
+    if (!title) {
+        return appName;
+    }
+
+    // SEO titles already contain the brand name.
+    return title.includes('GM CARD') ? title : `${title} - ${appName}`;
+}
+
 createInertiaApp({
-    title: (title) => (title ? `${title} - ${appName}` : appName),
+    title: formatTitle,
     resolve: (name) => resolvePageComponent(`./pages/${name}.vue`, import.meta.glob<DefineComponent>('./pages/**/*.vue')),
     setup({ el, App, props, plugin }) {
         const head = createHead();
-        const app = createApp({ render: renderApp(App, props) })
+        const app = createApp({ render: () => h(ModalRoot, () => h(App, props)) })
             .use(plugin)
             .use(head)
             .use(ZiggyVue)

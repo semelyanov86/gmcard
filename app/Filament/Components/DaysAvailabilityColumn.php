@@ -21,7 +21,7 @@ final class DaysAvailabilityColumn
                     return '-';
                 }
 
-                return implode(', ', $value);
+                return implode(', ', array_filter($value, is_scalar(...)));
             })
             ->tooltip(function ($state) {
                 $value = is_string($state) ? json_decode($state, true) : $state;
@@ -29,7 +29,7 @@ final class DaysAvailabilityColumn
                     return null;
                 }
 
-                return implode("\n", $value);
+                return implode("\n", array_filter($value, is_scalar(...)));
             });
     }
 }
