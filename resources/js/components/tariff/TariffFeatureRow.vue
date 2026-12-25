@@ -12,7 +12,7 @@ const props = defineProps<{
 }>();
 
 const hasFeature = (features: TariffFeatureModel[], systemName: string): boolean =>
-    features.some((feature) => feature.system_name === systemName && feature.pivot?.is_included);
+    features.some((feature) => feature.system_name === systemName && feature.is_included);
 </script>
 
 <template>

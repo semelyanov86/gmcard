@@ -1,14 +1,19 @@
 import type { TariffFeatureModel } from '@/types/tariff/TariffFeatureModel';
+import type { TariffSubscriptionModel } from '@/types/tariff/TariffSubscriptionModel';
 
+/** Mirrors App\Data\TariffPlanData */
 export interface TariffPlanModel {
     id: number;
     slug: string;
     name: string;
     description: string | null;
-    price: number;
+    /** Price of the plan itself */
+    subscription: TariffSubscriptionModel;
     ads_count: number;
+    /** Rubles for one day of a promo in the banner */
     banner_price: number | null;
-    extra_ad_price: number | null;
+    /** Rubles for one day of a promo above the free limit */
+    extra_ad_price: number;
     banner_slots_total: number;
     own_banner_slots_total: number;
     cashback_bonus_percent: number;

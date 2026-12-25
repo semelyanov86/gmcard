@@ -9,6 +9,7 @@ use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use App\Filament\Components\RolesSelect;
 use App\Filament\Components\Money;
+use App\Filament\Resources\TariffPlans\Schemas\TariffPlanForm;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
 use App\Enums\GenderType;
@@ -59,24 +60,7 @@ class UserForm
                     ->relationship('tariffPlan', 'name')
                     ->searchable()
                     ->preload()
-                    ->createOptionForm([
-                        TextInput::make('name')
-                            ->label('Название')
-                            ->required()
-                            ->maxLength(255),
-                        TextInput::make('description')
-                            ->label('Описание'),
-                        Money::input('price')
-                            ->label('Цена')
-                            ->required(),
-                        Money::input('banner_price')
-                            ->label('Цена баннера'),
-                        TextInput::make('ads_count')
-                            ->label('Количество объявлений')
-                            ->numeric()
-                            ->default(0)
-                            ->required(),
-                    ])
+                    ->createOptionForm(static fn (Schema $schema): Schema => TariffPlanForm::configure($schema))
                     ->placeholder('Выберите тарифный план'),
                 DatePicker::make('birth_date')
                     ->label('Дата рождения'),
