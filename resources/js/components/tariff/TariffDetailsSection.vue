@@ -10,20 +10,19 @@ import TariffOwnBannerSlotsRow from '@/components/tariff/TariffOwnBannerSlotsRow
 import TariffPriceRow from '@/components/tariff/TariffPriceRow.vue';
 import TariffTopPlansSection from '@/components/tariff/TariffTopPlansSection.vue';
 import { TariffBooleanField } from '@/types/tariff/TariffBooleanField';
+import type { TariffComparisonRowModel } from '@/types/tariff/TariffComparisonRowModel';
 import type { TariffPlanModel } from '@/types/tariff/TariffPlanModel';
 
-const { tariffPlans } = defineProps<{
+const { tariffPlans, comparisonRows } = defineProps<{
     tariffPlans: TariffPlanModel[];
+    comparisonRows: TariffComparisonRowModel[];
 }>();
 
 const freeTariff = tariffPlans[0];
 const proTariff = tariffPlans[1];
 const expTariff = tariffPlans[2];
 
-const getFeatureTitle = (systemName: string): string => {
-    const feature = freeTariff.features.find((feature) => feature.system_name === systemName);
-    return feature?.display_name ?? '';
-};
+const getFeatureTitle = (systemName: string): string => comparisonRows.find((row) => row.system_name === systemName)?.title ?? '';
 </script>
 
 <template>

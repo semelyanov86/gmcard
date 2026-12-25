@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\PlanFeatures\Schemas;
 
+use App\Enums\PlanFeatureCategory;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Schemas\Schema;
@@ -23,6 +25,12 @@ class PlanFeatureForm
                     ->label('Отображаемое название')
                     ->required()
                     ->maxLength(255),
+                Select::make('category')
+                    ->label('Где показывать')
+                    ->helperText('Строки таблицы сравнения заданы на странице тарифов, новая строка сама там не появится.')
+                    ->options(PlanFeatureCategory::options())
+                    ->default(PlanFeatureCategory::INCLUDED->value)
+                    ->required(),
                 Textarea::make('description')
                     ->label('Описание')
                     ->rows(3)

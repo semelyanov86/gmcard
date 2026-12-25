@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Casts\MoneyValueObjectCast;
+use App\ValueObjects\MoneyValueObject;
 use Database\Factories\TariffPlanFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,16 +13,26 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Override;
 
+/**
+ * @property MoneyValueObject $price Subscription for a month
+ * @property MoneyValueObject|null $yearly_monthly_price Read it through yearlyMonthlyPrice()
+ * @property MoneyValueObject $extra_ad_price One day of a promo above the free limit
+ * @property MoneyValueObject|null $banner_price One day of a promo in the banner
+ */
 class TariffPlan extends Model
 {
     /** @use HasFactory<TariffPlanFactory> */
     use HasFactory;
+
+    /** The base plan of the site. Zero in the price of any other plan means that the price is not set. */
+    public const string FREE_SLUG = 'free';
 
     protected $fillable = [
         'slug',
         'name',
         'description',
         'price',
+        'yearly_monthly_price',
         'ads_count',
         'banner_price',
         'extra_ad_price',
@@ -57,13 +68,31 @@ class TariffPlan extends Model
             ->withTimestamps();
     }
 
+    public function isFree(): bool
+    {
+        return $this->slug === self::FREE_SLUG && (int) $this->price->getMoney()->getAmount() === 0;
+    }
+
+    /**
+     * Price of one month when the plan is paid for a year, null without yearly payment.
+     *
+     * A deploy replaces the code before it migrates the database, so the column may be
+     * missing for some minutes and strict attribute access would fail.
+     */
+    public function yearlyMonthlyPrice(): ?MoneyValueObject
+    {
+        return isset($this->getAttributes()['yearly_monthly_price']) ? $this->yearly_monthly_price : null;
+    }
+
     #[Override]
     protected function casts(): array
     {
         return [
             'price' => MoneyValueObjectCast::class,
+            'yearly_monthly_price' => MoneyValueObjectCast::class,
             'banner_price' => MoneyValueObjectCast::class,
             'extra_ad_price' => MoneyValueObjectCast::class,
+            'cashback_bonus_percent' => 'decimal:1',
             'auto_schedule_enabled' => 'bool',
             'auto_restart_enabled' => 'bool',
             'auto_bump_enabled' => 'bool',

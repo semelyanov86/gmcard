@@ -2,6 +2,7 @@
 import TariffButton from '@/components/tariff/TariffButton.vue';
 import TariffFeatureItem from '@/components/tariff/TariffFeatureItem.vue';
 import TariffProFeatureItem from '@/components/tariff/TariffProFeatureItem.vue';
+import type { TariffFeatureModel } from '@/types/tariff/TariffFeatureModel';
 import type { TariffPlanModel } from '@/types/tariff/TariffPlanModel';
 import { computed } from 'vue';
 
@@ -13,9 +14,12 @@ const freeTariff = tariffPlans[0];
 const proTariff = tariffPlans[1];
 const expTariff = tariffPlans[2];
 
-const freeIncludedFeatures = computed(() => freeTariff.features.filter((f) => f.category === 'included'));
-const proIncludedFeatures = computed(() => proTariff.features.filter((f) => f.category === 'included'));
-const expIncludedFeatures = computed(() => expTariff.features.filter((f) => f.category === 'included'));
+const getIncludedFeatures = (tariff: TariffPlanModel): TariffFeatureModel[] =>
+    tariff.features.filter((feature) => feature.category === 'included' && feature.is_included);
+
+const freeIncludedFeatures = computed(() => getIncludedFeatures(freeTariff));
+const proIncludedFeatures = computed(() => getIncludedFeatures(proTariff));
+const expIncludedFeatures = computed(() => getIncludedFeatures(expTariff));
 </script>
 
 <template>
