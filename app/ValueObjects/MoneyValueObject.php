@@ -28,8 +28,9 @@ final readonly class MoneyValueObject implements Cast, JsonSerializable, Stringa
             throw new InvalidArgumentException("Invalid amount format: {$amount}. Only numbers, dots and commas are allowed.");
         }
 
-        $normalizedAmount = str_replace(',', '.', $amount);
-        $amountInMinorUnits = (int) round((float) $normalizedAmount * 100);
+        /** @var numeric-string $normalizedAmount */
+        $normalizedAmount = str_replace(',', '.', mb_trim($amount));
+        $amountInMinorUnits = bcround(bcmul($normalizedAmount, '100', mb_strlen($normalizedAmount)));
 
         return new self(new Money($amountInMinorUnits, new Currency($currency)));
     }
@@ -40,6 +41,14 @@ final readonly class MoneyValueObject implements Cast, JsonSerializable, Stringa
     public static function fromCents(int $cents, string $currency = 'RUB'): self
     {
         return new self(new Money($cents, new Currency($currency)));
+    }
+
+    /**
+     * The exact amount in kopecks, as it is stored in the database.
+     */
+    public function toCents(): int
+    {
+        return (int) $this->money->getAmount();
     }
 
     public function toString(): string

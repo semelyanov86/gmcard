@@ -112,6 +112,16 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     }
 
     /**
+     * Payments of other users that this administrator made by hand.
+     *
+     * @return HasMany<Payment, $this>
+     */
+    public function authoredPayments(): HasMany
+    {
+        return $this->hasMany(Payment::class, 'author_id');
+    }
+
+    /**
      * @return HasMany<Promo, $this>
      */
     public function promos(): HasMany

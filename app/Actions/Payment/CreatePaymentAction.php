@@ -4,17 +4,21 @@ declare(strict_types=1);
 
 namespace App\Actions\Payment;
 
-use App\Actions\User\RecalculateUserBalanceAction;
 use App\Data\PaymentData;
 use App\Enums\PaymentType;
+use App\Exceptions\InsufficientFundsException;
+use App\Exceptions\PaymentException;
 use App\Models\Payment;
 use App\Models\User;
+use App\ValueObjects\MoneyValueObject;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
-use RuntimeException;
 use Throwable;
 
 /**
+ * The only way to change users.balance in daily work: the payment and the balance are saved together.
+ * An older difference between them stays as it is, see App\Actions\User\RecalculateUserBalanceAction.
+ *
  * @method static Payment run(PaymentData $dto)
  */
 final readonly class CreatePaymentAction
@@ -22,34 +26,78 @@ final readonly class CreatePaymentAction
     use AsAction;
 
     /**
+     * Returns the stored payment when the operation key was already used for the same operation.
+     *
+     * @throws PaymentException
      * @throws Throwable
      */
     public function handle(PaymentData $dto): Payment
     {
+        if (! $dto->amount->getMoney()->isPositive()) {
+            throw PaymentException::amountIsNotPositive();
+        }
+
         return DB::transaction(function () use ($dto): Payment {
-            $user = User::query()->whereKey($dto->userId)->lockForUpdate()->firstOrFail();
-            $actualBalance = RecalculateUserBalanceAction::run($dto->userId);
+            // Everything else is read after the lock, so a parallel operation cannot change it.
+            $user = User::query()->lockForUpdate()->findOrFail($dto->userId);
 
-            $amountCents = (int) $dto->amount->getMoney()->getAmount();
-            if ($dto->type === PaymentType::OUTGOING) {
-                if ($amountCents > $actualBalance) {
-                    throw new RuntimeException('Недостаточно средств: нельзя списать больше, чем на счёте.');
-                }
+            $repeated = $this->findRepeated($dto);
+
+            if ($repeated !== null) {
+                return $repeated;
             }
 
-            $attributes = $dto->toArray();
-            $attributes['payment_date'] ??= now();
+            $balance = $this->calculateBalance($user, $dto);
+            $payment = $this->createPayment($dto);
 
-            $payment = Payment::create($attributes);
-
-            if ($payment->transaction_id === null) {
-                $payment->transaction_id = $payment->id;
-                $payment->save();
-            }
-
-            RecalculateUserBalanceAction::run($dto->userId);
+            $user->forceFill(['balance' => $balance])->save();
 
             return $payment;
         });
+    }
+
+    private function findRepeated(PaymentData $dto): ?Payment
+    {
+        if ($dto->operationKey === null) {
+            return null;
+        }
+
+        $payment = Payment::query()->where('operation_key', $dto->operationKey)->first();
+
+        if ($payment !== null && ! $payment->isSameOperation($dto)) {
+            throw PaymentException::operationKeyIsTaken();
+        }
+
+        return $payment;
+    }
+
+    private function calculateBalance(User $user, PaymentData $dto): MoneyValueObject
+    {
+        $available = $user->balance ?? MoneyValueObject::fromCents(0);
+        $amount = $dto->amount->getMoney();
+
+        if ($dto->type === PaymentType::INCOMING) {
+            return new MoneyValueObject($available->getMoney()->add($amount));
+        }
+
+        if ($amount->greaterThan($available->getMoney())) {
+            throw new InsufficientFundsException(required: $dto->amount, available: $available);
+        }
+
+        return new MoneyValueObject($available->getMoney()->subtract($amount));
+    }
+
+    private function createPayment(PaymentData $dto): Payment
+    {
+        // Empty fields are left out: the code is replaced a few minutes before the migration adds the new columns.
+        $attributes = array_filter($dto->toArray(), static fn (mixed $value): bool => $value !== null);
+
+        $payment = Payment::create(['payment_date' => now(), ...$attributes]);
+
+        if ($dto->transactionId === null) {
+            $payment->update(['transaction_id' => $payment->id]);
+        }
+
+        return $payment;
     }
 }

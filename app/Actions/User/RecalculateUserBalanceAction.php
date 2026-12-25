@@ -4,46 +4,40 @@ declare(strict_types=1);
 
 namespace App\Actions\User;
 
-use App\Enums\PaymentType;
-use App\Models\Payment;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
+use Throwable;
 
 /**
+ * Sets users.balance to the sum of the payments. This changes the money a user can spend, so it runs only
+ * on purpose (user:recalc-balances --apply) and never as a part of a payment.
+ *
+ * Call it outside of other transactions: a MySQL transaction that has already read something
+ * does not see payments committed later.
+ *
  * @method static int run(int $userId)
  */
 final readonly class RecalculateUserBalanceAction
 {
     use AsAction;
 
+    /**
+     * @throws Throwable
+     */
     public function handle(int $userId): int
     {
-        $userModel = User::query()->findOrFail($userId);
+        return DB::transaction(static function () use ($userId): int {
+            // The lock comes before the sum, otherwise a payment added in between would be lost.
+            $user = User::query()->lockForUpdate()->findOrFail($userId);
+            $sum = $user->payments()->selectLedgerBalance()->toBase()->value('ledger_balance');
+            $ledgerBalance = is_numeric($sum) ? (int) $sum : 0;
 
-        $sums = Payment::query()
-            ->selectRaw(
-                '
-            SUM(CASE WHEN type = ? THEN amount ELSE 0 END) as incoming_sum,
-            SUM(CASE WHEN type = ? THEN amount ELSE 0 END) as outgoing_sum
-            ',
-                [
-                    PaymentType::INCOMING->value,
-                    PaymentType::OUTGOING->value,
-                ]
-            )
-            ->where('user_id', $userModel->id)
-            ->first();
+            if (($user->balance?->toCents() ?? 0) !== $ledgerBalance) {
+                $user->forceFill(['balance' => $ledgerBalance])->save();
+            }
 
-        $incoming = (int) (($sums->incoming_sum ?? 0));
-        $outgoing = (int) (($sums->outgoing_sum ?? 0));
-        $newBalance = $incoming - $outgoing;
-
-        $rawBalance = $userModel->getRawOriginal('balance');
-        $currentBalance = is_int($rawBalance) ? $rawBalance : 0;
-        if ($currentBalance !== $newBalance) {
-            $userModel->forceFill(['balance' => $newBalance])->save();
-        }
-
-        return $newBalance;
+            return $ledgerBalance;
+        });
     }
 }

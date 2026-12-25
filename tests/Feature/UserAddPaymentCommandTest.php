@@ -4,14 +4,30 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\AssertsMoney;
 use Tests\TestCase;
 
 class UserAddPaymentCommandTest extends TestCase
 {
+    use AssertsMoney;
     use RefreshDatabase;
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function invalidAmounts(): array
+    {
+        return [
+            'text' => ['invalid'],
+            'exponent' => ['1e3'],
+            'part of a kopeck' => ['99.999'],
+            'zero' => ['0'],
+        ];
+    }
 
     public function test_creates_incoming_payment_via_command(): void
     {
@@ -40,13 +56,7 @@ class UserAddPaymentCommandTest extends TestCase
     public function test_creates_outgoing_payment_via_command(): void
     {
         /** @var User $user */
-        $user = User::factory()->create(['balance' => 0]);
-
-        Payment::factory()->create([
-            'user_id' => $user->id,
-            'amount' => 10000,
-            'type' => 'Поступление',
-        ]);
+        $user = User::factory()->withFunds(10000)->create();
 
         $this->artisan('user:add-payment', [
             'user_id' => $user->id,
@@ -96,14 +106,15 @@ class UserAddPaymentCommandTest extends TestCase
             ->assertExitCode(1);
     }
 
-    public function test_fails_with_invalid_amount(): void
+    #[DataProvider('invalidAmounts')]
+    public function test_fails_with_invalid_amount(string $amount): void
     {
         /** @var User $user */
         $user = User::factory()->create();
 
         $this->artisan('user:add-payment', [
             'user_id' => $user->id,
-            'amount' => 'invalid',
+            'amount' => $amount,
             'type' => 'incoming',
             'description' => 'Test',
         ])
@@ -190,36 +201,41 @@ class UserAddPaymentCommandTest extends TestCase
             ->assertExitCode(1);
     }
 
-    public function test_shows_balance_correction_info(): void
+    public function test_does_not_correct_an_old_difference(): void
     {
         /** @var User $user */
-        $user = User::factory()->create(['balance' => 5000]);
+        $user = User::factory()->withFunds(3000)->create(['balance' => 5000]);
 
-        Payment::factory()->create([
-            'user_id' => $user->id,
-            'amount' => 3000,
-            'type' => 'Списание',
-        ]);
-
-        $this->artisan('user:add-payment', [
+        $exitCode = Artisan::call('user:add-payment', [
             'user_id' => $user->id,
             'amount' => '10',
             'type' => 'incoming',
             'description' => 'Test',
-        ])
-            ->assertExitCode(0);
+        ]);
+
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString("Баланс: 60,00\u{A0}₽", Artisan::output());
+        $this->assertMoney($user, balance: 6000, ledger: 4000);
+    }
+
+    public function test_repeated_key_does_not_add_a_second_payment(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create(['balance' => 0]);
+        $arguments = ['user_id' => $user->id, 'amount' => '100', 'type' => 'incoming', 'description' => 'Test', '--key' => 'bank-1'];
+
+        $firstExitCode = Artisan::call('user:add-payment', $arguments);
+        $secondExitCode = Artisan::call('user:add-payment', $arguments);
+
+        $this->assertSame([0, 0], [$firstExitCode, $secondExitCode]);
+        $this->assertStringContainsString('Платёж уже был проведён с этим ключом', Artisan::output());
+        $this->assertMoney($user, balance: 10000, ledger: 10000);
     }
 
     public function test_displays_all_balance_information(): void
     {
         /** @var User $user */
-        $user = User::factory()->create(['balance' => 0]);
-
-        Payment::factory()->create([
-            'user_id' => $user->id,
-            'amount' => 10000,
-            'type' => 'Поступление',
-        ]);
+        $user = User::factory()->withFunds(10000)->create();
 
         $this->artisan('user:add-payment', [
             'user_id' => $user->id,

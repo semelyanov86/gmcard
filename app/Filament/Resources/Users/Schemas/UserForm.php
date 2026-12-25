@@ -8,13 +8,16 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use App\Filament\Components\RolesSelect;
-use App\Filament\Components\Money;
 use App\Filament\Resources\TariffPlans\Schemas\TariffPlanForm;
 use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\Operation;
 use App\Enums\GenderType;
 use App\Enums\JobStatusType;
 use App\Filament\Components\Password;
+use App\Models\User;
+use App\ValueObjects\MoneyValueObject;
 
 class UserForm
 {
@@ -39,8 +42,11 @@ class UserForm
                     ->required()
                     ->numeric()
                     ->default(0),
-                Money::input('balance')
-                    ->label('Баланс'),
+                // Changed only by payments.
+                TextEntry::make('balance')
+                    ->label('Баланс')
+                    ->state(static fn (?User $record): string => ($record->balance ?? MoneyValueObject::fromCents(0))->toDisplayValue())
+                    ->hiddenOn(Operation::Create),
                 TextInput::make('bonus_balance')
                     ->label('Бонусный баланс')
                     ->numeric()

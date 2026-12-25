@@ -54,12 +54,7 @@ class AdminPanelProvider extends PanelProvider
                         hasAvatars: false,
                         slug: 'my-profile'
                     )
-                    ->enableTwoFactorAuthentication(
-                        condition: true,
-                        force: false,
-                        action: null,
-                        authMiddleware: false
-                    )
+                    ->enableTwoFactorAuthentication()
                     ->enableBrowserSessions(),
             ])
             ->middleware([

@@ -6,6 +6,8 @@ namespace Database\Factories;
 
 use App\Enums\JobStatusType;
 use App\Enums\GenderType;
+use App\Enums\PaymentType;
+use App\Models\Payment;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -34,6 +36,16 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'remember_token' => Str::random(10),
         ];
+    }
+
+    /**
+     * Money on the balance together with the payment it came from.
+     */
+    public function withFunds(int $cents): static
+    {
+        return $this
+            ->state(['balance' => $cents])
+            ->has(Payment::factory()->state(['amount' => $cents, 'type' => PaymentType::INCOMING]), 'payments');
     }
 
     public function unverified(): static
