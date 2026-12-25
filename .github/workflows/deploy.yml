@@ -4,6 +4,11 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
 
 jobs:
   lint:
@@ -16,38 +21,22 @@ jobs:
 
   deploy:
     needs: [lint, tests]
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    env:
-      LARAVEL_PATH: '/var/www/laravel/gmcard'
-      WWW_USER: 'www-data'
-      WWW_HOME: '/var/www'
+    permissions: {}
 
     steps:
-      - name: Run laravel commands
-        uses: appleboy/ssh-action@master
-        with:
-          host: ${{ secrets.SERVER }}
-          username: ${{ secrets.USER }}
-          key: ${{ secrets.DEPLOY_KEY }}
-          port: ${{ secrets.PORT }}
-          script: |
-            sudo cp -r /home/${{ secrets.USER }}/.ssh ${{ env.WWW_HOME }}/
-            sudo chown -R ${{ env.WWW_USER }}: ${{ env.WWW_HOME }}/.ssh
-            cd ${{ env.LARAVEL_PATH }}
-            echo -e "\033[0;32m composer install \033[0m"
-            sudo -u ${{ env.WWW_USER }} composer install
-            echo -e "\033[0;32m npm install \033[0m"
-            sudo -u ${{ env.WWW_USER }} npm install --cache ./.npm
-            echo -e "\033[0;32m git reset \033[0m"
-            sudo -u ${{ env.WWW_USER }} git reset --hard
-            echo -e "\033[0;32m task predeploy \033[0m"
-            sudo -u ${{ env.WWW_USER }} task predeploy
-            if [[ $? != 0 ]]; then exit 1; fi
-            echo -e "\033[0;32m npm run build \033[0m"
-            sudo -u ${{ env.WWW_USER }} npm run build
-            if [[ $? != 0 ]]; then exit 1; fi
-            echo -e "\033[0;32m php artisan ... \033[0m"
-            sudo -u ${{ env.WWW_USER }} php artisan queue:restart
-            sudo -u ${{ env.WWW_USER }} php artisan octane:reload
-            echo -e "\033[0;32m remove \033[0m"
-            sudo rm -rf ${{ env.WWW_HOME }}/.ssh
+      # The key is bound to /usr/local/bin/deploy-gmcard.sh on the server
+      # (source: .github/scripts/deploy-gmcard.sh), so no command is sent here.
+      - name: Run deploy script on the server
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+          SSH_USER: ${{ secrets.DEPLOY_SSH_USER }}
+        run: |
+          install -d -m 700 ~/.ssh
+          (umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519)
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -T -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=20 -o ServerAliveInterval=30 "$SSH_USER@$SSH_HOST"
