@@ -59,33 +59,26 @@ class UpdatePromoActionTest extends PromoDatabaseTestCase
         $this->assertEquals('New conditions', $result->extra_conditions);
     }
 
-    public function test_recalculates_available_till_based_on_started_at(): void
+    public function test_does_not_move_the_dates_of_a_published_promo(): void
     {
+        $this->travelTo('2027-01-05 12:00:00');
         /** @var User $user */
         $user = User::factory()->create();
-        $startedAt = CarbonImmutable::now()->subDays(2);
         /** @var Promo $promo */
-        $promo = Promo::factory()->create([
+        $promo = Promo::factory()->active()->create([
             'user_id' => $user->id,
-            'started_at' => $startedAt,
-            'available_till' => $startedAt->addDays(5),
+            'started_at' => '2027-01-03 12:00:00',
+            'available_till' => '2027-01-08 12:00:00',
+            'placement_days' => 5,
         ]);
         $categories = new Collection([Category::factory()->createOne()]);
         $cities = new Collection([City::factory()->createOne()]);
 
-        $dto = $this->createUpdateDto($promo, $user, $categories, $cities, [
-            'durationDays' => 10,
-        ]);
+        $result = UpdatePromoAction::run($this->createUpdateDto($promo, $user, $categories, $cities, ['durationDays' => 5]));
 
-        $result = UpdatePromoAction::run($dto);
-
-        $expectedAvailableTill = $startedAt->addDays(10);
-        $this->assertNotNull($result->available_till);
-        $this->assertEqualsWithDelta(
-            $expectedAvailableTill->timestamp,
-            $result->available_till->timestamp,
-            5
-        );
+        $this->assertSame(PromoModerationStatus::PENDING, $result->moderation_status);
+        $this->assertSame('2027-01-03 12:00:00', $result->started_at?->toDateTimeString());
+        $this->assertSame('2027-01-08 12:00:00', $result->available_till?->toDateTimeString());
     }
 
     public function test_recalculates_available_till_when_started_at_is_null(): void
@@ -177,11 +170,7 @@ class UpdatePromoActionTest extends PromoDatabaseTestCase
         /** @var User $user */
         $user = User::factory()->create();
         /** @var Promo $promo */
-        $promo = Promo::factory()->create([
-            'user_id' => $user->id,
-            'moderation_status' => PromoModerationStatus::PENDING,
-            'started_at' => CarbonImmutable::now(),
-        ]);
+        $promo = Promo::factory()->pending()->create(['user_id' => $user->id]);
         $categories = new Collection([Category::factory()->createOne()]);
         $cities = new Collection([City::factory()->createOne()]);
 

@@ -189,6 +189,17 @@ class TariffPlanLimitsTest extends PromoDatabaseTestCase
         $this->assertSame(15000, $cost30->totalCost);
     }
 
+    public function test_promo_that_starts_later_holds_a_place_and_a_completed_one_does_not(): void
+    {
+        $user = $this->createUserWithTariff($this->createTariffPlan(['ads_count' => 1, 'extra_ad_price' => 500]));
+
+        Promo::factory()->completed()->create(['user_id' => $user->id]);
+        $this->assertTrue(CalculateAdCostAction::run($user, 1)->isFree);
+
+        Promo::factory()->scheduled()->create(['user_id' => $user->id]);
+        $this->assertSame(500, CalculateAdCostAction::run($user, 1)->totalCost);
+    }
+
     public function test_tariff_plan_relations_work_correctly(): void
     {
         $tariff = $this->createTariffPlan();

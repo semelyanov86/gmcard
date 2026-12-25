@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Promo;
 
-use App\Enums\Promo\PromoModerationStatus;
 use App\Filament\Resources\Promos\Pages\CreatePromo;
 use App\Models\Promo;
 use App\Models\PromoType;
@@ -131,11 +130,10 @@ class AddDailyHoursToPromosMigrationTest extends TestCase
     private function createPromoOfThePreviousRelease(string $end): Promo
     {
         /** @var array<string, mixed> $attributes */
-        $attributes = Promo::factory()->raw([
+        $attributes = Promo::factory()->active()->raw([
             'days_availability' => ['md'],
             'availabe_from' => '2026-12-20',
             'available_to' => $end,
-            'moderation_status' => PromoModerationStatus::APPROVED,
         ]);
         unset($attributes['daily_start_time'], $attributes['daily_end_time']);
 

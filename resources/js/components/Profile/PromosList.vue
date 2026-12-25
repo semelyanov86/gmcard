@@ -49,7 +49,7 @@ const props = withDefaults(defineProps<Props>(), {
                     :promo-id="promo.id"
                     :show-delete="props.actionsConfig?.showDelete ?? true"
                     :show-edit="props.actionsConfig?.showEdit ?? true"
-                    :show-complete="props.actionsConfig?.showComplete ?? false"
+                    :show-complete="(props.actionsConfig?.showComplete ?? false) && promo.status === 'active'"
                     :show-raise="props.actionsConfig?.showRaise ?? false"
                     :show-admin-message="props.actionsConfig?.showAdminMessage ?? false"
                     :on-delete="props.actionsConfig?.onDelete ? () => props.actionsConfig?.onDelete?.(promo.id) : undefined"

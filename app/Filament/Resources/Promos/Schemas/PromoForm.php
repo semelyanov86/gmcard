@@ -15,7 +15,9 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use App\Filament\Components\DaysAvailabilitySelect;
 use App\Filament\Components\Money;
+use App\Enums\Promo\PromoModerationStatus;
 use App\Enums\PromoTypeField;
+use App\Filament\Resources\Promos\Pages\EditPromo;
 use App\Models\Promo;
 use App\Models\PromoType;
 use Closure;
@@ -97,10 +99,24 @@ class PromoForm
                     ]),
                 DatePicker::make('availabe_from')
                     ->label('Дата начала доступности'),
+                TextInput::make('placement_days')
+                    ->label('Срок размещения, дней')
+                    ->integer()
+                    ->minValue(1)
+                    ->maxValue(365)
+                    ->helperText('При первом одобрении акция начнётся сразу и продлится это число дней.'),
                 DateTimePicker::make('started_at')
-                    ->label('Начато'),
+                    ->label('Начато')
+                    ->helperText('Если указать начало до одобрения, акция будет действовать по датам «Начато» и «Доступно до».')
+                    // A form opened before the approval has no start yet, and it does not change the stored one.
+                    ->required(static fn (?Promo $record, mixed $livewire): bool => $record?->moderation_status === PromoModerationStatus::APPROVED
+                        && $livewire instanceof EditPromo
+                        && $livewire->shownTerm['started_at'] !== null),
                 DateTimePicker::make('available_till')
                     ->label('Доступно до')
+                    ->helperText('Пока нет начала, это предварительная дата.')
+                    ->after(static fn (Get $get): ?string => filled($get('started_at')) ? 'started_at' : null)
+                    ->validationMessages(['after' => 'Окончание должно быть позже начала.'])
                     ->required(),
                 Toggle::make('show_on_home')
                     ->label('Показывать на главной')
@@ -125,9 +141,11 @@ class PromoForm
                     ->required()
                     ->visible(self::visibleWith(PromoTypeField::FREE_DELIVERY)),
                 DateTimePicker::make('approved_at')
-                    ->label('Одобрено'),
+                    ->label('Одобрено')
+                    ->disabled(),
                 Textarea::make('approving_notes')
                     ->label('Заметки об одобрении')
+                    ->disabled()
                     ->columnSpanFull(),
                 TextInput::make('crmid')
                     ->label('CRM ID'),

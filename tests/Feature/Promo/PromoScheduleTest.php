@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Promo;
 
-use App\Enums\Promo\PromoModerationStatus;
 use App\Models\Promo;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -357,7 +356,7 @@ class PromoScheduleTest extends PromoDatabaseTestCase
     public function test_public_page_shows_the_schedule(array $stored, ?string $shown): void
     {
         /** @var Promo $promo */
-        $promo = Promo::factory()->create(['moderation_status' => PromoModerationStatus::APPROVED, ...$stored]);
+        $promo = Promo::factory()->active()->create($stored);
 
         $schedule = $this->get(route('promo.show', $promo))->assertOk()->inertiaProps('promo.schedule');
 

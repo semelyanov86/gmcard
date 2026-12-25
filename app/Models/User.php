@@ -178,14 +178,13 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     }
 
     /**
+     * Promos that hold a place of the tariff plan: those shown now and those that start later.
+     *
      * @return HasMany<Promo, $this>
      */
-    public function activePromos(): HasMany
+    public function placedPromos(): HasMany
     {
-        return $this->promos()
-            ->where('moderation_status', PromoModerationStatus::APPROVED->value)
-            ->whereNotNull('started_at')
-            ->where('available_till', '>=', now());
+        return $this->promos()->placed();
     }
 
     /**
@@ -193,10 +192,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
      */
     public function completedPromos(): HasMany
     {
-        return $this->promos()
-            ->where('moderation_status', PromoModerationStatus::APPROVED->value)
-            ->whereNotNull('started_at')
-            ->where('available_till', '<', now());
+        return $this->promos()->completed();
     }
 
     /**

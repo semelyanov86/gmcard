@@ -16,12 +16,17 @@ class CreatePromo extends CreateRecord
     protected static string $resource = PromoResource::class;
 
     /**
-     * @param  array{promo_type_id: int|string, daily_start_time: string|null, daily_end_time: string|null, ...}  $data
+     * @param  array{promo_type_id: int|string, daily_start_time: string|null, daily_end_time: string|null, placement_days: int|null, ...}  $data
      * @return array<string, mixed>
      */
     #[Override]
     protected function mutateFormDataBeforeCreate(array $data): array
     {
+        // Empty days are left to the default of the column, which does not exist yet during a deploy.
+        if ($data['placement_days'] === null) {
+            unset($data['placement_days']);
+        }
+
         return [
             ...Arr::except($data, ['daily_start_time', 'daily_end_time']),
             'type' => PromoType::query()->findOrFail($data['promo_type_id'])->systemType(),

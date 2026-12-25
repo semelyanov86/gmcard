@@ -6,6 +6,7 @@ namespace App\Http\Requests\Promo;
 
 use App\Enums\PromoTypeField;
 use App\Enums\Weekday;
+use App\Models\Promo;
 use App\Models\PromoType;
 use App\ValueObjects\PhoneNumberValueObject;
 use Closure;
@@ -60,7 +61,7 @@ class CreatePromoRequest extends FormRequest
             'promo_code' => ['nullable', 'string', 'max:255'],
             'free_delivery' => ['boolean'],
             'free_delivery_from' => ['nullable', 'integer', 'min:0'],
-            'duration_days' => ['required', 'integer', 'min:1', 'max:30'],
+            'duration_days' => ['required', 'integer', 'min:1', 'max:' . Promo::MAX_PLACEMENT_DAYS],
             'show_in_banner' => ['boolean'],
             'use_bonus_balance' => ['boolean'],
             'addresses' => ['nullable', 'array', 'max:4'],

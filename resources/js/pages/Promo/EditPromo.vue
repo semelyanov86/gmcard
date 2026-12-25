@@ -49,7 +49,7 @@ import type { AddressData } from '@/types/address/AddressData';
 import { MoneyValueObject } from '@/types/MoneyValueObject';
 import type { PromoPhoto, StoredPromoPhoto } from '@/types/promo/PromoPhoto';
 import { useForm } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import '../../../css/internal/output.css';
 
 interface PromoFormPayload {
@@ -69,6 +69,8 @@ interface PromoFormPayload {
     free_delivery: boolean;
     free_delivery_from: number | null;
     duration_days: number;
+    duration_is_fixed: boolean;
+    duration_hint: string | null;
     show_in_banner: boolean;
     addresses: AddressData[];
     schedule: ScheduleModel;
@@ -130,6 +132,14 @@ const form = useForm({
     agree_to_terms: true,
     is_draft: props.promo.is_draft ?? false,
 });
+
+/** The promo can be published while its form is open. Then its days are fixed, and the form must not send other ones. */
+watch(
+    () => (props.promo.duration_is_fixed ? props.promo.duration_days : null),
+    (fixedDays) => {
+        form.duration_days = fixedDays ?? form.duration_days;
+    },
+);
 
 const { hasField } = usePromoTypeFields(
     () => props.promoTypes,
@@ -375,11 +385,13 @@ function handleUpdate() {
                     />
                     <div class="mt-8 flex flex-row justify-between rounded-2xl bg-white p-8 max-md:flex-col max-md:p-4" id="chetyrnadsat">
                         <p class="w-96 text-black/50 max-md:mb-4 max-md:w-full">
-                            <strong class="text-black">На какое количество дней будет работать акция?</strong><br />Максимум 30 дней.
+                            <strong class="text-black">На какое количество дней будет работать акция?</strong><br />{{
+                                props.promo.duration_hint ?? 'Максимум 30 дней.'
+                            }}
                         </p>
                         <div class="flex flex-col gap-2">
                             <div class="flex items-center gap-4">
-                                <div class="relative flex w-44 items-center gap-2 max-md:w-full">
+                                <div v-if="!props.promo.duration_is_fixed" class="relative flex w-44 items-center gap-2 max-md:w-full">
                                     <span class="text-xs opacity-80">1</span>
                                     <input v-model.number="form.duration_days" class="w-36" type="range" min="1" max="30" />
                                     <span class="text-xs opacity-80">30</span>
@@ -390,6 +402,7 @@ function handleUpdate() {
                                     min="1"
                                     max="30"
                                     class="w-16 text-center text-lg"
+                                    :disabled="props.promo.duration_is_fixed"
                                     :error="!!form.errors.duration_days"
                                 />
                             </div>

@@ -4,11 +4,13 @@ import { Modal } from '@inertiaui/modal-vue';
 
 interface Props {
     promoId: number;
+    revision: number | null;
 }
 
 const props = defineProps<Props>();
 
 const form = useForm({
+    revision: props.revision,
     rejection_reason: '',
     message: '',
 });

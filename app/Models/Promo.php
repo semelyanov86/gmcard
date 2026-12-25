@@ -9,6 +9,7 @@ use App\Casts\PromoTypeLabelCast;
 use App\ValueObjects\MoneyValueObject;
 use App\ValueObjects\PromoScheduleValueObject;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -21,6 +22,7 @@ use Illuminate\Support\Facades\DB;
 use App\Actions\Promo\DeleteUnusedPromoPhotosAction;
 use App\Enums\PromoType as PromoTypeEnum;
 use App\Enums\Promo\PromoModerationStatus;
+use App\Enums\Promo\PromoState;
 use Override;
 
 /**
@@ -28,8 +30,9 @@ use Override;
  * @property MoneyValueObject|null $sales_order_from
  * @property MoneyValueObject|null $free_delivery_from
  * @property array<string, string> $smm_links
- * @property CarbonImmutable|null $started_at
- * @property CarbonImmutable|null $available_till
+ * @property CarbonImmutable|null $started_at Start of the placement, empty until the first approval
+ * @property CarbonImmutable|null $available_till End of the placement, means nothing without a start
+ * @property int|null $placement_days Ordered number of days, read it through placementDays()
  * @property array<int, string>|null $days_availability
  * @property CarbonImmutable|null $availabe_from Calendar date, not a part of the schedule
  * @property CarbonImmutable|null $available_to End of the hours written by the previous release, read it through schedule()
@@ -38,7 +41,12 @@ use Override;
  * @property PromoTypeEnum|null $type Name of the type for the previous release, read the type through systemType()
  * @property int|null $promo_type_id
  * @property string|null $discount
- * @property PromoModerationStatus $moderation_status
+ * @property PromoModerationStatus $moderation_status Changed only by App\Services\Promo\PromoLifecycle
+ * @property int $moderation_revision Number of the version sent to moderation last, read it through moderationRevision()
+ * @property CarbonImmutable|null $approved_at
+ * @property string|null $approving_notes
+ * @property MoneyValueObject|null $daily_cost
+ * @property bool $payment_required
  * @property CarbonImmutable|null $rejected_at
  * @property int|null $rejected_by
  * @property string|null $rejection_reason
@@ -54,6 +62,11 @@ class Promo extends Model
 {
     /** @use HasFactory<\Database\Factories\PromoFactory> */
     use HasFactory;
+
+    public const int MAX_PLACEMENT_DAYS = 30;
+
+    /** The previous release counted the end some moments before the row was saved. */
+    private const int SAVING_SECONDS = 10;
 
     protected $fillable = [
         'name',
@@ -72,6 +85,7 @@ class Promo extends Model
         'daily_end_time',
         'started_at',
         'available_till',
+        'placement_days',
         'show_on_home',
         'raise_on_top_hours',
         'restart_after_finish_days',
@@ -81,6 +95,7 @@ class Promo extends Model
         'approved_at',
         'approving_notes',
         'moderation_status',
+        'moderation_revision',
         'rejected_at',
         'rejected_by',
         'rejection_reason',
@@ -186,6 +201,14 @@ class Promo extends Model
     }
 
     /**
+     * @return HasMany<PromoModerationDecision, $this>
+     */
+    public function moderationDecisions(): HasMany
+    {
+        return $this->hasMany(PromoModerationDecision::class);
+    }
+
+    /**
      * @return BelongsTo<User, $this>
      */
     public function approvedBy(): BelongsTo
@@ -255,6 +278,84 @@ class Promo extends Model
     }
 
     /**
+     * The same rules as in the scopes active(), placed() and completed().
+     *
+     * Only an administrator of the previous release could leave an approved promo without a start. It waits
+     * until the start is set: no scope returns it, and it is not shown on the site.
+     */
+    public function state(): PromoState
+    {
+        return match ($this->moderation_status) {
+            PromoModerationStatus::DRAFT => PromoState::DRAFT,
+            PromoModerationStatus::PENDING => PromoState::MODERATION,
+            PromoModerationStatus::REJECTED => PromoState::REJECTED,
+            PromoModerationStatus::APPROVED => match (true) {
+                $this->isPlacementOver() => PromoState::COMPLETED,
+                $this->started_at === null || $this->started_at->isFuture() => PromoState::SCHEDULED,
+                default => PromoState::ACTIVE,
+            },
+        };
+    }
+
+    /**
+     * The end does not belong to the placement: a promo until 12:00 is not shown at 12:00.
+     */
+    public function isPlacementOver(): bool
+    {
+        return $this->started_at !== null && $this->available_till !== null && ! $this->available_till->isFuture();
+    }
+
+    /**
+     * The number of days is a part of the price, and the dates do not move after the first publication.
+     */
+    public function hasFixedPlacementDays(): bool
+    {
+        return ! $this->isPlacementOver() && ($this->started_at !== null || $this->payment_required);
+    }
+
+    /**
+     * Ordered number of days, null when it is not known for sure.
+     *
+     * The previous release did not store it, but it saved the end as an exact number of days after the
+     * start or, before the publication, after the moment of saving. Other dates are not guessed.
+     */
+    public function placementDays(): ?int
+    {
+        $stored = $this->getAttributes()['placement_days'] ?? null;
+
+        if (is_numeric($stored)) {
+            return (int) $stored;
+        }
+
+        if ($this->started_at !== null) {
+            return $this->exactDaysSince($this->started_at);
+        }
+
+        // The previous release removed the start of a published promo that became a draft, but not its approval.
+        return $this->approved_at === null
+            ? $this->exactDaysSince($this->created_at) ?? $this->exactDaysSince($this->updated_at)
+            : null;
+    }
+
+    /**
+     * Number of days for a form. A new placement cannot be longer than the forms allow.
+     */
+    public function placementDaysForForm(): int
+    {
+        $days = $this->placementDays()
+            ?? (int) ceil($this->started_at?->diffInDays($this->available_till) ?? 1);
+
+        return $this->hasFixedPlacementDays() ? max(1, $days) : min(max(1, $days), self::MAX_PLACEMENT_DAYS);
+    }
+
+    public function moderationRevision(): int
+    {
+        $revision = $this->getAttributes()['moderation_revision'] ?? 0;
+
+        return is_numeric($revision) ? (int) $revision : 0;
+    }
+
+    /**
      * The linked type decides. The "type" column counts only for a promo without a link.
      */
     public function systemType(): ?PromoTypeEnum
@@ -284,6 +385,43 @@ class Promo extends Model
             )));
     }
 
+    /**
+     * Shown on the site now.
+     *
+     * @param  Builder<$this>  $query
+     */
+    #[Scope]
+    protected function active(Builder $query): void
+    {
+        $query->placed()->where('started_at', '<=', now());
+    }
+
+    /**
+     * Holds a place of the tariff plan: is shown now or starts later.
+     *
+     * @param  Builder<$this>  $query
+     */
+    #[Scope]
+    protected function placed(Builder $query): void
+    {
+        $query
+            ->where('moderation_status', PromoModerationStatus::APPROVED)
+            ->whereNotNull('started_at')
+            ->where('available_till', '>', now());
+    }
+
+    /**
+     * @param  Builder<$this>  $query
+     */
+    #[Scope]
+    protected function completed(Builder $query): void
+    {
+        $query
+            ->where('moderation_status', PromoModerationStatus::APPROVED)
+            ->whereNotNull('started_at')
+            ->where('available_till', '<=', now());
+    }
+
     #[Override]
     protected function casts(): array
     {
@@ -299,6 +437,8 @@ class Promo extends Model
             'approved_at' => 'immutable_datetime',
             'rejected_at' => 'immutable_datetime',
             'moderation_status' => PromoModerationStatus::class,
+            'moderation_revision' => 'integer',
+            'placement_days' => 'integer',
             'amount' => MoneyValueObjectCast::class,
             'sales_order_from' => MoneyValueObjectCast::class,
             'free_delivery_from' => MoneyValueObjectCast::class,
@@ -311,5 +451,18 @@ class Promo extends Model
             'discount_amount' => 'decimal:2',
             'discount_currency' => 'string',
         ];
+    }
+
+    private function exactDaysSince(?CarbonInterface $moment): ?int
+    {
+        if ($moment === null || $this->available_till === null) {
+            return null;
+        }
+
+        $seconds = (int) $moment->diffInSeconds($this->available_till);
+        $days = (int) round($seconds / 86400);
+        $isExact = abs($seconds - $days * 86400) <= self::SAVING_SECONDS;
+
+        return $isExact && $days >= 1 && $days <= self::MAX_PLACEMENT_DAYS ? $days : null;
     }
 }

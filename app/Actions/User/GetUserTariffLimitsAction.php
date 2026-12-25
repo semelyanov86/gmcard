@@ -18,28 +18,28 @@ final readonly class GetUserTariffLimitsAction
 
     public function handle(User $user): UserTariffLimitsData
     {
-        $activePromosCount = $this->getActivePromosCount($user);
+        $placedPromosCount = $this->getPlacedPromosCount($user);
         $tariff = $user->tariffPlan;
 
         return new UserTariffLimitsData(
-            activePromos: $activePromosCount,
-            hasFreeSlot: $this->canCreateFreeAd($user, $activePromosCount, $tariff),
-            firstAdFree: $activePromosCount === 0,
+            activePromos: $placedPromosCount,
+            hasFreeSlot: $this->canCreateFreeAd($user, $placedPromosCount, $tariff),
+            firstAdFree: $placedPromosCount === 0,
             adsLimit: $tariff->ads_count ?? 0,
         );
     }
 
-    private function getActivePromosCount(User $user): int
+    private function getPlacedPromosCount(User $user): int
     {
-        return $user->activePromos()->count();
+        return $user->placedPromos()->count();
     }
 
-    private function canCreateFreeAd(User $user, int $activePromosCount, ?TariffPlan $tariff): bool
+    private function canCreateFreeAd(User $user, int $placedPromosCount, ?TariffPlan $tariff): bool
     {
         if (! $tariff) {
             return false;
         }
 
-        return $activePromosCount < $tariff->ads_count;
+        return $placedPromosCount < $tariff->ads_count;
     }
 }

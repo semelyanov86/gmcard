@@ -192,10 +192,7 @@ class PromoControllerTest extends PromoDatabaseTestCase
         /** @var User $user */
         $user = User::factory()->create(['tariff_plan_id' => null]);
         /** @var Promo $promo */
-        $promo = Promo::factory()->create([
-            'user_id' => $user->id,
-            'available_till' => now()->addDays(7),
-        ]);
+        $promo = Promo::factory()->active()->create(['user_id' => $user->id]);
 
         $response = $this->actingAs($user)->post(route('promos.complete', $promo));
 

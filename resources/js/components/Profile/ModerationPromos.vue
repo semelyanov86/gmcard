@@ -17,10 +17,10 @@ const isModerator = computed(() => {
     return userData?.role && MODERATOR_ROLES.includes(userData.role);
 });
 
-const approvePromo = (promoId: number) => {
+const approvePromo = (promo: ProfilePromo) => {
     router.post(
-        route('moderation.promos.approve', promoId),
-        {},
+        route('moderation.promos.approve', promo.id),
+        { revision: promo.revision },
         {
             preserveScroll: true,
         },

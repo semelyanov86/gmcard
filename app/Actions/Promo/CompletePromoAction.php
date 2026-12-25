@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Actions\Promo;
 
+use App\Exceptions\PromoTransitionException;
 use App\Models\Promo;
-use Carbon\CarbonImmutable;
+use App\Services\Promo\PromoLifecycle;
+use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
@@ -15,15 +17,19 @@ final readonly class CompletePromoAction
 {
     use AsAction;
 
+    public function __construct(private PromoLifecycle $lifecycle) {}
+
+    /**
+     * @throws PromoTransitionException
+     */
     public function handle(Promo $promo): Promo
     {
-        $promo->update([
-            'available_till' => CarbonImmutable::now(),
-        ]);
+        return DB::transaction(function () use ($promo): Promo {
+            $promo = Promo::query()->lockForUpdate()->findOrFail($promo->id);
 
-        $fresh = $promo->fresh();
-        assert($fresh !== null);
+            $this->lifecycle->complete($promo);
 
-        return $fresh;
+            return $promo;
+        });
     }
 }

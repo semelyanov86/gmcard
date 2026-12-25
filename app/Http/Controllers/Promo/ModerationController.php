@@ -10,17 +10,21 @@ use App\Data\ApprovePromoData;
 use App\Data\RejectPromoData;
 use App\Http\Controllers\Controller;
 use App\Data\Modals\RejectPromoModalData;
+use App\Enums\Promo\PromoState;
 use App\Http\Requests\Promo\ApprovePromoRequest;
 use App\Http\Requests\Promo\RejectPromoRequest;
 use App\Models\Promo;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use InertiaUI\Modal\Modal;
 
 class ModerationController extends Controller
 {
-    public function rejectForm(Promo $promo): Modal
+    public function rejectForm(Promo $promo, Request $request): Modal
     {
-        return new Modal('Modals/RejectPromoModal', RejectPromoModalData::fromPromo($promo)->toArray())
+        $revision = filter_var($request->query('revision'), FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE);
+
+        return new Modal('Modals/RejectPromoModal', RejectPromoModalData::fromPromo($promo, $revision)->toArray())
             ->baseRoute('profile');
     }
 
@@ -29,14 +33,17 @@ class ModerationController extends Controller
         $user = auth()->user();
         assert($user !== null);
 
-        ApprovePromoAction::run(ApprovePromoData::from([
+        $promo = ApprovePromoAction::run(ApprovePromoData::from([
             'promoId' => $promo->id,
             'moderatorId' => $user->id,
+            'revision' => $request->validated('revision'),
             'message' => $request->validated()['message'] ?? null,
         ]));
 
         return back()
-            ->with('success', 'Акция одобрена');
+            ->with('success', $promo->state() === PromoState::COMPLETED
+                ? 'Акция одобрена, но срок её размещения уже закончился'
+                : 'Акция одобрена');
     }
 
     public function reject(Promo $promo, RejectPromoRequest $request): RedirectResponse
@@ -47,6 +54,7 @@ class ModerationController extends Controller
         RejectPromoAction::run(RejectPromoData::from([
             'promoId' => $promo->id,
             'moderatorId' => $user->id,
+            'revision' => $request->validated('revision'),
             'rejectionReason' => $request->validated()['rejection_reason'],
             'message' => $request->validated()['message'] ?? null,
         ]));

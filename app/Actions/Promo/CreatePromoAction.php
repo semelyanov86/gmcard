@@ -11,12 +11,10 @@ use App\Data\PaymentData;
 use App\Data\PromoCostData;
 use App\Data\PromoPaymentData;
 use App\Enums\Promo\PromoCostType;
-use App\Enums\Promo\PromoModerationStatus;
 use App\Exceptions\InsufficientFundsException;
 use App\Models\Promo;
 use App\Models\User;
 use App\ValueObjects\MoneyValueObject;
-use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -35,9 +33,9 @@ final readonly class CreatePromoAction extends AbstractPromoSaveAction
                 ? $this->calculateCostForDraft($dto)
                 : $this->payForPublication($dto);
 
-            $createData = $this->buildCreateData($dto, $cost, array_first($photoPaths));
+            $promo = new Promo($this->buildCreateData($dto, $cost, array_first($photoPaths)));
 
-            $promo = Promo::create($createData);
+            $this->savePromo($promo, $dto);
 
             foreach ($photoPaths as $sortOrder => $path) {
                 $promo->photos()->create([
@@ -119,10 +117,6 @@ final readonly class CreatePromoAction extends AbstractPromoSaveAction
      */
     private function buildCreateData(CreatePromoData $dto, PromoCostData $cost, ?string $firstPhotoPath): array
     {
-        $moderationStatus = $dto->isDraft
-            ? PromoModerationStatus::DRAFT
-            : PromoModerationStatus::PENDING;
-
         return [
             'user_id' => $dto->userId,
             ...$this->getTypeChanges($dto),
@@ -131,15 +125,14 @@ final readonly class CreatePromoAction extends AbstractPromoSaveAction
             'extra_conditions' => $dto->conditions,
             'free_delivery' => $dto->freeDelivery ?? false,
             'show_on_home' => $dto->showInBanner ?? false,
-            'available_till' => CarbonImmutable::now()->addDays($dto->durationDays),
+            // The days that the user has just paid for, the lifecycle does not let them change any more.
+            'placement_days' => $dto->durationDays,
             'sales_order_from' => $dto->minimumOrderAmount,
             'code' => $dto->promoCode,
             'video_link' => $dto->youtubeUrl,
             'smm_links' => $dto->socialLinks,
             ...$this->getScheduleChanges(new Promo(), $dto),
             'img' => $firstPhotoPath,
-            'moderation_status' => $moderationStatus,
-            'started_at' => null,
             'raise_on_top_hours' => 0,
             'restart_after_finish_days' => 0,
             'free_delivery_from' => $dto->freeDeliveryFrom ?? MoneyValueObject::fromCents(0),

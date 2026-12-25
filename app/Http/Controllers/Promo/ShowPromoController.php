@@ -8,20 +8,25 @@ use App\Actions\Category\GetCategoriesAction;
 use App\Actions\Menu\GetMenuItemsAction;
 use App\Data\PromoShowData;
 use App\Enums\MenuType;
-use App\Enums\Promo\PromoModerationStatus;
+use App\Enums\Promo\PromoState;
 use App\Http\Controllers\Controller;
 use App\Models\Promo;
 use App\Settings\GeneralSettings;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
-use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response;
 
 class ShowPromoController extends Controller
 {
-    public function index(Promo $promo, GeneralSettings $settings): Response
+    /**
+     * A completed promo stays available by its link as an archive, but not for search engines.
+     */
+    public function index(Promo $promo, Request $request, GeneralSettings $settings): Response
     {
-        abort_if($promo->moderation_status !== PromoModerationStatus::APPROVED, 404);
+        $state = $promo->state();
+        abort_unless(in_array($state, [PromoState::ACTIVE, PromoState::COMPLETED], true), 404);
 
-        return Inertia::render('Promo/ShowPromo', [
+        $response = Inertia::render('Promo/ShowPromo', [
             'contact' => [
                 'email' => $settings->email,
                 'phone' => $settings->phone,
@@ -29,6 +34,12 @@ class ShowPromoController extends Controller
             'navbarMenu' => GetMenuItemsAction::run(MenuType::NAVBAR),
             'categories' => GetCategoriesAction::run(),
             'promo' => PromoShowData::fromPromo($promo),
-        ]);
+        ])->toResponse($request);
+
+        if ($state === PromoState::COMPLETED) {
+            $response->headers->set('X-Robots-Tag', 'noindex');
+        }
+
+        return $response;
     }
 }

@@ -62,6 +62,10 @@ final class PromosTable
                     ->label('Дата начала доступности')
                     ->date()
                     ->sortable(),
+                TextColumn::make('moderation_status')
+                    ->label('Статус')
+                    ->state(static fn (Promo $record): string => $record->state()->label())
+                    ->sortable(),
                 TextColumn::make('started_at')
                     ->label('Начато')
                     ->dateTime()

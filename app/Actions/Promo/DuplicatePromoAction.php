@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Actions\Promo;
 
-use App\Enums\Promo\PromoModerationStatus;
 use App\Models\Address;
 use App\Models\Promo;
+use App\Services\Promo\PromoLifecycle;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -17,6 +17,8 @@ use Lorisleiva\Actions\Concerns\AsAction;
 final readonly class DuplicatePromoAction
 {
     use AsAction;
+
+    public function __construct(private PromoLifecycle $lifecycle) {}
 
     /**
      * @param  positive-int  $userId
@@ -40,19 +42,10 @@ final readonly class DuplicatePromoAction
             }
 
             $newPromo->user_id = $userId;
-            $newPromo->moderation_status = PromoModerationStatus::DRAFT;
-            $newPromo->started_at = null;
-            $newPromo->approved_at = null;
-            $newPromo->approved_by = null;
-            $newPromo->approving_notes = null;
-            $newPromo->rejected_at = null;
-            $newPromo->rejected_by = null;
-            $newPromo->rejection_reason = null;
-            $newPromo->rejection_message = null;
             $newPromo->raise_on_top_hours = 0;
             $newPromo->restart_after_finish_days = 0;
 
-            $newPromo->save();
+            $this->lifecycle->saveCopy($newPromo, min($sourcePromo->placementDaysForForm(), Promo::MAX_PLACEMENT_DAYS));
 
             $newPromo->categories()->sync($sourcePromo->categories->pluck('id')->all());
             $newPromo->cities()->sync($sourcePromo->cities->pluck('id')->all());

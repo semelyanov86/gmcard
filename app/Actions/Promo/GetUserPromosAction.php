@@ -21,7 +21,7 @@ final readonly class GetUserPromosAction
     public function handle(User $user): array
     {
         return [
-            'activePromos' => PromoListItemData::fromPromos($user->activePromos()->get()),
+            'activePromos' => PromoListItemData::fromPromos($user->placedPromos()->get()),
             'completedPromos' => PromoListItemData::fromPromos($user->completedPromos()->get()),
             'draftPromos' => PromoListItemData::fromPromos($user->draftPromos()->get()),
             'moderationPromos' => PromoListItemData::fromPromos($user->moderationPromos()->get()),

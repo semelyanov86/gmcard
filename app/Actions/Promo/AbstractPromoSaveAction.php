@@ -9,6 +9,7 @@ use App\Enums\PromoTypeField;
 use App\Models\Promo;
 use App\Models\PromoPhoto;
 use App\Models\PromoType;
+use App\Services\Promo\PromoLifecycle;
 use App\ValueObjects\PromoScheduleValueObject;
 use Closure;
 use Illuminate\Http\UploadedFile;
@@ -20,6 +21,8 @@ use Throwable;
 abstract readonly class AbstractPromoSaveAction
 {
     use AsAction;
+
+    public function __construct(protected PromoLifecycle $lifecycle) {}
 
     /**
      * Stores the new photos and saves the promo in a transaction. The files are written
@@ -53,6 +56,20 @@ abstract readonly class AbstractPromoSaveAction
             DeleteUnusedPromoPhotosAction::run($storedPaths);
 
             throw $e;
+        }
+    }
+
+    /**
+     * Saves the filled promo and sends it to moderation, unless the owner wants to keep it as a draft.
+     *
+     * @throws ValidationException
+     */
+    protected function savePromo(Promo $promo, CreatePromoData $dto): void
+    {
+        if ($dto->isDraft) {
+            $this->lifecycle->saveAsDraft($promo, $dto->durationDays);
+        } else {
+            $this->lifecycle->submit($promo, $dto->durationDays);
         }
     }
 
