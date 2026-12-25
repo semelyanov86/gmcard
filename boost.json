@@ -20,9 +20,11 @@
         "fortify-development",
         "laravel-best-practices",
         "testing-best-practices",
+        "octane-development",
         "socialite-development",
         "inertia-vue-development",
         "tailwindcss-development",
+        "filament-development",
         "debugging-output-and-previewing-html-using-ray"
     ]
 }
