@@ -70,12 +70,17 @@ class Promo extends Model
     /** The previous release counted the end some moments before the row was saved. */
     private const int SAVING_SECONDS = 10;
 
+    /**
+     * The content of the promo. The owner, the cover, the placement and the moderation are written only by the actions
+     * and the services made for them.
+     *
+     * @var list<string>
+     */
     protected $fillable = [
         'name',
         'type',
         'promo_type_id',
         'code',
-        'img',
         'description',
         'extra_conditions',
         'video_link',
@@ -85,41 +90,14 @@ class Promo extends Model
         'available_to',
         'daily_start_time',
         'daily_end_time',
-        'started_at',
-        'available_till',
-        'placement_days',
-        'placement_id',
-        'show_on_home',
-        'raise_on_top_hours',
-        'restart_after_finish_days',
         'sales_order_from',
         'free_delivery_from',
         'free_delivery',
-        'approved_at',
-        'approving_notes',
-        'moderation_status',
-        'moderation_revision',
-        'rejected_at',
-        'rejected_by',
-        'rejection_reason',
-        'rejection_message',
-        'approved_by',
-        'crmid',
-        'adv_campaign_id',
-        'organisation_id',
         'discount',
-        'user_id',
-        'daily_cost',
-        'payment_required',
+        'amount',
         'discount_amount',
         'discount_currency',
         'simple_action_button_id',
-    ];
-
-    protected $guarded = [
-        'id',
-        'created_at',
-        'updated_at',
     ];
 
     /**

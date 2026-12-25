@@ -113,6 +113,6 @@ class PromoPlacementMigrationTest extends TestCase
         ] : [])]);
         unset($attributes['placement_days'], $attributes['moderation_revision']);
 
-        return Promo::query()->create($attributes);
+        return Promo::query()->forceCreate($attributes);
     }
 }

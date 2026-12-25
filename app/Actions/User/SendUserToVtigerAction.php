@@ -42,7 +42,7 @@ final readonly class SendUserToVtigerAction
             $contactId = $this->crm->findContactByEmail($user->email);
 
             if ($contactId) {
-                $user->update(['crmid' => $contactId]);
+                $user->forceFill(['crmid' => $contactId])->save();
 
                 $this->crm->createPotential(new VtigerPotentialData(
                     potentialname: "Регистрация: {$user->name}",

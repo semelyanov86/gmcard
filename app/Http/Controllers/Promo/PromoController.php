@@ -28,8 +28,6 @@ class PromoController extends Controller
 {
     public function edit(Promo $promo, GeneralSettings $settings): Response
     {
-        $this->authorizePromo($promo);
-
         $form = PromoFormData::fromPromo($promo);
 
         return Inertia::render('Promo/EditPromo', [
@@ -53,8 +51,6 @@ class PromoController extends Controller
 
     public function update(UpdatePromoRequest $request, Promo $promo): RedirectResponse
     {
-        $this->authorizePromo($promo);
-
         $user = auth()->user();
         assert($user !== null);
 
@@ -72,8 +68,6 @@ class PromoController extends Controller
 
     public function destroy(Promo $promo): RedirectResponse
     {
-        $this->authorizePromo($promo);
-
         DeletePromoAction::run($promo);
 
         return back()
@@ -82,8 +76,6 @@ class PromoController extends Controller
 
     public function duplicate(Promo $promo): RedirectResponse
     {
-        $this->authorizePromo($promo);
-
         $user = auth()->user();
         assert($user !== null);
 
@@ -98,16 +90,9 @@ class PromoController extends Controller
 
     public function complete(Promo $promo): RedirectResponse
     {
-        $this->authorizePromo($promo);
-
         CompletePromoAction::run($promo);
 
         return to_route('profile')
             ->with('success', 'Акция завершена');
-    }
-
-    private function authorizePromo(Promo $promo): void
-    {
-        abort_if($promo->user_id !== auth()->id(), 403);
     }
 }

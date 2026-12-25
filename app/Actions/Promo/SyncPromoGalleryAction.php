@@ -55,7 +55,8 @@ final readonly class SyncPromoGalleryAction
             $photo->fill(['sort_order' => $position])->save();
         }
 
-        $promo->fill(['img' => $gallery[0]->path ?? null])->save();
+        $promo->img = $gallery[0]->path ?? null;
+        $promo->save();
         $promo->unsetRelation('photos');
 
         $removedPaths = $removed->map(static fn (PromoPhoto $photo): string => $photo->path)->values()->all();

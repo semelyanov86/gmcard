@@ -15,7 +15,10 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\Response;
+use Illuminate\Database\Eloquent\Model;
 use Override;
+use UnitEnum;
 
 class PromoResource extends Resource
 {
@@ -24,6 +27,15 @@ class PromoResource extends Resource
     protected static ?string $navigationLabel = 'Промо';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+
+    /**
+     * The other abilities of the policy are about the owner on the site.
+     */
+    #[Override]
+    public static function getAuthorizationResponse(string|UnitEnum $action, ?Model $record = null): Response
+    {
+        return parent::getAuthorizationResponse('manage', $record);
+    }
 
     #[Override]
     public static function form(Schema $schema): Schema

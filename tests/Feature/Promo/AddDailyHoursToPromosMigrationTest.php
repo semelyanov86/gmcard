@@ -137,6 +137,6 @@ class AddDailyHoursToPromosMigrationTest extends TestCase
         ]);
         unset($attributes['daily_start_time'], $attributes['daily_end_time']);
 
-        return Promo::query()->create($attributes);
+        return Promo::query()->forceCreate($attributes);
     }
 }

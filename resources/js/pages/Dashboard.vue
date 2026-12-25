@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { getInitials } from '@/composables/useInitials';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -13,7 +14,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 const page = usePage();
-const auth = page.props.auth as { user?: { name?: string; avatar?: string } };
+const user = computed(() => page.props.auth.user);
 </script>
 
 <template>
@@ -64,13 +65,12 @@ const auth = page.props.auth as { user?: { name?: string; avatar?: string } };
                     <div class="w-250 rounded-xl border border-sidebar-border/70 bg-background p-4 dark:border-sidebar-border">
                         <div class="flex items-center gap-4">
                             <Avatar class="size-10 overflow-hidden rounded-full">
-                                <AvatarImage v-if="auth.user?.avatar" :src="auth.user?.avatar" :alt="auth.user?.name || 'Пользователь'" />
                                 <AvatarFallback class="rounded-full bg-black font-semibold text-white">
-                                    {{ getInitials(auth.user?.name) }}
+                                    {{ getInitials(user?.name) }}
                                 </AvatarFallback>
                             </Avatar>
                             <div class="flex flex-col">
-                                <span class="text-sm text-neutral-500">{{ auth.user?.name || 'admin' }}</span>
+                                <span class="text-sm text-neutral-500">{{ user?.name }}</span>
                                 <span class="text-base font-medium">Добро пожаловать</span>
                             </div>
                         </div>

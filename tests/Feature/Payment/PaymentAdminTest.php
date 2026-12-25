@@ -194,9 +194,10 @@ class PaymentAdminTest extends TestCase
         /** @var User $user */
         $user = User::factory()->withFunds(10000)->create();
         $action = TestAction::make('compensate')->table($user->payments()->sole());
-        $this->actingAsRole($role);
 
+        // Opened by an administrator, so only the action itself can refuse.
         $page = Livewire::test(ListPayments::class);
+        $this->actingAsRole($role);
 
         $isAllowed ? $page->assertActionVisible($action) : $page->assertActionHidden($action);
     }

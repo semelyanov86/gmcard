@@ -23,9 +23,6 @@ class ShowPromoController extends Controller
      */
     public function index(Promo $promo, Request $request, GeneralSettings $settings): Response
     {
-        $state = $promo->state();
-        abort_unless(in_array($state, [PromoState::ACTIVE, PromoState::COMPLETED], true), 404);
-
         $response = Inertia::render('Promo/ShowPromo', [
             'contact' => [
                 'email' => $settings->email,
@@ -36,7 +33,7 @@ class ShowPromoController extends Controller
             'promo' => PromoShowData::fromPromo($promo),
         ])->toResponse($request);
 
-        if ($state === PromoState::COMPLETED) {
+        if ($promo->state() === PromoState::COMPLETED) {
             $response->headers->set('X-Robots-Tag', 'noindex');
         }
 

@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Filament\Components;
 
-use Filament\Forms\Components\Select;
-use Spatie\Permission\Models\Role;
 use App\Enums\RoleType;
+use Filament\Forms\Components\Select;
+use Illuminate\Database\Eloquent\Builder;
 use Override;
 
+/**
+ * Only a super admin gives any role. The query limits both the options and what the form accepts.
+ */
 class RolesSelect extends Select
 {
     #[Override]
@@ -16,20 +19,9 @@ class RolesSelect extends Select
     {
         return parent::make($name)
             ->multiple()
-            ->relationship('roles', 'name')
-            ->options(function () {
-                $user = auth()->user();
-
-                if ($user && $user->hasRole(RoleType::SUPER_ADMIN->value)) {
-                    return Role::pluck('name', 'id');
-                }
-
-                if ($user && $user->hasRole(RoleType::ADMIN->value)) {
-                    return Role::whereIn('name', RoleType::adminAssignable())->pluck('name', 'id');
-                }
-
-                return [];
-            })
+            ->relationship('roles', 'name', static fn (Builder $query): Builder => auth()->user()?->isSuperAdmin()
+                ? $query
+                : $query->whereIn('name', RoleType::adminAssignable()))
             ->preload();
     }
 }

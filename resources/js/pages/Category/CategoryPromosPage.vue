@@ -7,14 +7,12 @@ import NavBar from '@/components/NavBar.vue';
 import FilterBlock from '@/components/main/FilterBlock.vue';
 import PopularPromotions from '@/components/main/PopularPromotions.vue';
 import FlashToaster from '@/components/system/FlashToaster.vue';
-import type { AppPageProps, CategoryModel, CityModel, ContactModel, DiscountFilterOptionModel, MenuData, PromoTypeModel } from '@/types';
+import type { CategoryModel, CityModel, ContactModel, DiscountFilterOptionModel, MenuData, PromoTypeModel } from '@/types';
 import type { PromoFiltersModel } from '@/types/filter/PromoFiltersModel';
 import type { ProfilePromo } from '@/types/promo/ProfilePromo';
-import { Link, usePage } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import '../../../css/internal/output.css';
-
-const page = usePage<AppPageProps>();
 
 const props = defineProps<{
     contact: ContactModel;
@@ -32,7 +30,7 @@ const hasPromos = computed(() => (props.promos?.length ?? 0) > 0);
 </script>
 <template>
     <div class="category-promos-page">
-        <Header :user-data="page.props.userData" />
+        <Header />
         <FlashToaster />
         <section id="section-1" class="body h-full max-w-full overflow-hidden pb-9">
             <MobileMenu />

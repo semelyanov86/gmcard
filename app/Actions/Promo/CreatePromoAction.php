@@ -41,7 +41,7 @@ final readonly class CreatePromoAction
      */
     private function createPromo(CreatePromoData $dto, array $photoPaths): Promo
     {
-        $promo = new Promo([
+        $promo = new Promo()->forceFill([
             'user_id' => $dto->userId,
             'raise_on_top_hours' => 0,
             'restart_after_finish_days' => 0,

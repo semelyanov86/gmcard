@@ -37,19 +37,12 @@ class Payment extends Model
         'payment_date',
         'amount',
         'type',
-        'currency',
         'description',
         'transaction_id',
         'user_id',
         'operation_key',
         'compensates_payment_id',
         'author_id',
-    ];
-
-    protected $guarded = [
-        'id',
-        'created_at',
-        'updated_at',
     ];
 
     /**

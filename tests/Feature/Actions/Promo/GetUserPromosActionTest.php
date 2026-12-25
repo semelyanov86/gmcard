@@ -22,7 +22,7 @@ class GetUserPromosActionTest extends PromoDatabaseTestCase
             'activePromos' => [$this->createPromo($user, 'active'), $this->createPromo($user, 'scheduled')],
             'completedPromos' => [$this->createPromo($user, 'completed')],
             'draftPromos' => [$this->createPromo($user, 'draft')],
-            'moderationPromos' => [$this->createPromo($user, 'pending')],
+            'pendingPromos' => [$this->createPromo($user, 'pending')],
             'rejectedPromos' => [$this->createPromo($user, 'rejected')],
         ];
 
@@ -41,7 +41,7 @@ class GetUserPromosActionTest extends PromoDatabaseTestCase
         $this->assertEmpty($result['activePromos']);
         $this->assertEmpty($result['completedPromos']);
         $this->assertEmpty($result['draftPromos']);
-        $this->assertEmpty($result['moderationPromos']);
+        $this->assertEmpty($result['pendingPromos']);
     }
 
     public function test_maps_to_promo_list_item_data(): void

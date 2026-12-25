@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders\Auth;
 
+use App\Enums\PermissionType;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Permission;
@@ -14,12 +15,12 @@ class PermissionsSeeder extends Seeder
     public function run(): void
     {
         $accessAdminPermission = Permission::firstOrCreate(
-            ['name' => 'access admin'],
+            ['name' => PermissionType::ACCESS_ADMIN->value],
             ['created_at' => Carbon::now(), 'updated_at' => Carbon::now()]
         );
 
         $moderatePromosPermission = Permission::firstOrCreate(
-            ['name' => 'moderate promos'],
+            ['name' => PermissionType::MODERATE_PROMOS->value],
             ['created_at' => Carbon::now(), 'updated_at' => Carbon::now()]
         );
 

@@ -28,15 +28,11 @@ final readonly class ResolveYandexUserAction
             ->first();
 
         if (! $user) {
-            $user = User::create([
-                'name' => $name,
-                'email' => $email,
-                'yandex_id' => $yandexId,
-                'password' => Str::password(32),
-            ]);
+            $user = new User(['name' => $name, 'email' => $email]);
+            $user->forceFill(['yandex_id' => $yandexId, 'password' => Str::password(32)])->save();
             $isNewUser = true;
         } elseif (! $user->yandex_id) {
-            $user->update(['yandex_id' => $yandexId]);
+            $user->forceFill(['yandex_id' => $yandexId])->save();
         }
 
         if ($isNewUser) {

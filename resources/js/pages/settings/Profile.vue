@@ -8,10 +8,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
-import type { CityModel, User } from '@/types';
+import type { CityModel, ProfileModel } from '@/types';
 
 interface Props {
     mustVerifyEmail: boolean;
+    /** Absent for the seconds of a deploy when the new assets are served by the previous PHP code. Saving would clear these fields then */
+    profile?: Pick<ProfileModel, 'job' | 'country' | 'city'>;
     status?: string;
     cities: CityModel[];
 }
@@ -19,15 +21,14 @@ interface Props {
 const props = defineProps<Props>();
 
 const page = usePage();
-const user = page.props.auth.user as User;
-const userData = page.props.userData;
+const user = page.props.auth.user;
 
 const form = useForm({
-    name: user.name,
-    email: user.email,
-    job: userData?.job ?? '',
-    country: userData?.country ?? '',
-    city: userData?.city,
+    name: user?.name ?? '',
+    email: user?.email ?? '',
+    job: props.profile?.job ?? '',
+    country: props.profile?.country ?? '',
+    city: props.profile?.city,
 });
 
 const submit = () => {
@@ -91,7 +92,7 @@ const submit = () => {
                         <InputError class="mt-2" :message="form.errors.city" />
                     </div>
 
-                    <div v-if="props.mustVerifyEmail && !user.email_verified_at">
+                    <div v-if="props.mustVerifyEmail">
                         <p class="-mt-4 text-sm text-muted-foreground">
                             Адрес электронной почты не подтверждён.
                             <Link
@@ -110,7 +111,7 @@ const submit = () => {
                     </div>
 
                     <div class="flex items-center gap-4">
-                        <Button :disabled="form.processing">Сохранить</Button>
+                        <Button :disabled="form.processing || !props.profile">Сохранить</Button>
 
                         <Transition
                             enter-active-class="transition ease-in-out"

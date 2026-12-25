@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Settings;
 use App\Actions\City\GetCitiesAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,9 +20,17 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): Response
     {
+        $user = $request->user();
+        assert($user !== null);
+
         return Inertia::render('settings/Profile', [
-            'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
+            'mustVerifyEmail' => ! $user->hasVerifiedEmail(),
             'status' => $request->session()->get('status'),
+            'profile' => [
+                'job' => $user->job,
+                'country' => $user->country,
+                'city' => $user->city,
+            ],
             'cities' => GetCitiesAction::run(),
         ]);
     }

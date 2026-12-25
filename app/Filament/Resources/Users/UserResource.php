@@ -11,12 +11,10 @@ use App\Filament\Resources\Users\Schemas\UserForm;
 use App\Filament\Resources\Users\Tables\UsersTable;
 use App\Models\User;
 use BackedEnum;
-use App\Enums\RoleType;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Model;
 use Override;
 
 class UserResource extends Resource
@@ -26,36 +24,6 @@ class UserResource extends Resource
     protected static ?string $navigationLabel = 'Пользователи';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
-
-    #[Override]
-    public static function canCreate(): bool
-    {
-        $user = auth()->user();
-
-        return $user && ($user->hasRole(RoleType::SUPER_ADMIN->value) || $user->hasRole(RoleType::ADMIN->value));
-    }
-
-    #[Override]
-    public static function canEdit(Model $record): bool
-    {
-        $user = auth()->user();
-
-        if ($user && $user->hasRole(RoleType::SUPER_ADMIN->value)) {
-            return true;
-        }
-
-        if ($user && $user->hasRole(RoleType::ADMIN->value)) {
-            return method_exists($record, 'hasRole') && ($record->hasRole(RoleType::MODERATOR->value) || $record->hasRole(RoleType::USER->value));
-        }
-
-        return false;
-    }
-
-    #[Override]
-    public static function canDelete(Model $record): bool
-    {
-        return self::canEdit($record);
-    }
 
     #[Override]
     public static function form(Schema $schema): Schema

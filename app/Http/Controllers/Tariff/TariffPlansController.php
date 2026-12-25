@@ -16,18 +16,13 @@ class TariffPlansController extends Controller
 {
     public function index(GeneralSettings $settings): Response
     {
-        $user = auth()->user();
-        if ($user) {
-            $user->loadMissing('tariffPlan');
-        }
-
         return Inertia::render('TarifPlans', [
             'contact' => [
                 'email' => $settings->email,
                 'phone' => $settings->phone,
             ],
             'serviceStatusBlocks' => config('tariff.status_blocks'),
-            'tariffPlans' => GetTariffPlansAction::run(),
+            'tariffPlans' => GetTariffPlansAction::run(auth()->user()),
             'comparisonRows' => GetTariffComparisonRowsAction::run(),
         ]);
     }

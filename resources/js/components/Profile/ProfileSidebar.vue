@@ -1,21 +1,14 @@
 <script setup lang="ts">
 import ModerationButton from '@/components/Profile/ModerationButton.vue';
 import ProfileMenuItem from '@/components/Profile/ProfileMenuItem.vue';
-import { MODERATOR_ROLES } from '@/composables/useUserRoles';
-import type { UserDataModel } from '@/types';
 import { ProfileTab } from '@/types/enums/profile';
 import { Link } from '@inertiajs/vue3';
-import { computed } from 'vue';
 
 const activeTab = defineModel<ProfileTab>();
 
 const props = defineProps<{
-    userData?: UserDataModel | null;
+    canModerate: boolean;
 }>();
-
-const isAdminOrModerator = computed(() => {
-    return props.userData?.role && MODERATOR_ROLES.includes(props.userData.role);
-});
 </script>
 
 <template>
@@ -46,6 +39,11 @@ const isAdminOrModerator = computed(() => {
                     @click="activeTab = ProfileTab.Completed"
                 />
                 <ProfileMenuItem
+                    label="Мои акции на модерации"
+                    :is-active="activeTab === ProfileTab.Pending"
+                    @click="activeTab = ProfileTab.Pending"
+                />
+                <ProfileMenuItem
                     label="Мои отклоненные акции"
                     :is-active="activeTab === ProfileTab.Rejected"
                     @click="activeTab = ProfileTab.Rejected"
@@ -59,6 +57,6 @@ const isAdminOrModerator = computed(() => {
                 </p>
             </ul>
         </div>
-        <ModerationButton v-if="isAdminOrModerator" :is-active="activeTab === ProfileTab.Moderation" @click="activeTab = ProfileTab.Moderation" />
+        <ModerationButton v-if="props.canModerate" :is-active="activeTab === ProfileTab.Moderation" @click="activeTab = ProfileTab.Moderation" />
     </div>
 </template>

@@ -15,6 +15,7 @@ use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use App\Enums\GenderType;
 use App\Enums\JobStatusType;
+use App\Enums\PermissionType;
 use App\Enums\RoleType;
 use App\Enums\Promo\PromoModerationStatus;
 use Jeffgreco13\FilamentBreezy\Traits\TwoFactorAuthenticatable as BreezyTwoFactor;
@@ -41,7 +42,8 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     use Notifiable;
 
     /**
-     * The attributes that are mass assignable.
+     * What a person tells about themselves. The password, the confirmation of the email, the tariff, the links to other
+     * systems and all balances are written only by the actions made for them.
      *
      * @var list<string>
      */
@@ -57,10 +59,6 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
         'birth_date',
         'gender',
         'code',
-        'crmid',
-        'tariff_plan_id',
-        'google_id',
-        'yandex_id',
     ];
 
     /**
@@ -71,30 +69,39 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     protected $hidden = [
         'password',
         'remember_token',
-    ];
-
-    /**
-     * The attributes that should be guarded from mass assignment.
-     *
-     * @var list<string>
-     */
-    protected $guarded = [
-        'balance',
-        'reserved_balance',
-        'bonus_balance',
-        'reserved_bonuses',
-        'virtual_balance',
-        'id',
-        'created_at',
-        'updated_at',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
+        'google_id',
+        'yandex_id',
+        'crmid',
     ];
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->can('access admin')
-            || $this->hasRole(RoleType::SUPER_ADMIN->value)
-            || $this->hasRole(RoleType::ADMIN->value)
+        return $this->can(PermissionType::ACCESS_ADMIN->value)
+            || $this->isAdministrator()
             || $this->hasRole(RoleType::MODERATOR->value);
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->hasRole(RoleType::SUPER_ADMIN->value);
+    }
+
+    /**
+     * An admin or a super admin. The difference between them is decided by the policies.
+     */
+    public function isAdministrator(): bool
+    {
+        return $this->hasRole([RoleType::SUPER_ADMIN->value, RoleType::ADMIN->value]);
+    }
+
+    /**
+     * The permission counts and not the role: it can be given to a user directly.
+     */
+    public function canModeratePromos(): bool
+    {
+        return $this->can(PermissionType::MODERATE_PROMOS->value);
     }
 
     /**
@@ -244,7 +251,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     /**
      * @return HasMany<Promo, $this>
      */
-    public function moderationPromos(): HasMany
+    public function pendingPromos(): HasMany
     {
         return $this->promos()
             ->where('moderation_status', PromoModerationStatus::PENDING->value);

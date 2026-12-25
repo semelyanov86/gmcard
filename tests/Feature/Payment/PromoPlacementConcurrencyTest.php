@@ -60,7 +60,7 @@ class PromoPlacementConcurrencyTest extends PromoDatabaseTestCase
     {
         $this->competeForTheUser($this->submission($throughDraft), $this->submission($throughDraft));
 
-        $this->assertSame(1, $this->user->moderationPromos()->count());
+        $this->assertSame(1, $this->user->pendingPromos()->count());
         $this->assertSame(1, $this->placements()->count());
         $this->assertReserved(money: 0, bonuses: 0);
     }
@@ -74,7 +74,7 @@ class PromoPlacementConcurrencyTest extends PromoDatabaseTestCase
 
         $this->competeForTheUser($operation, $operation);
 
-        $this->assertSame(1, $this->user->moderationPromos()->count());
+        $this->assertSame(1, $this->user->pendingPromos()->count());
         $this->assertReserved(money: 0, bonuses: 70);
     }
 
@@ -86,7 +86,7 @@ class PromoPlacementConcurrencyTest extends PromoDatabaseTestCase
 
         $this->competeForTheUser($operation, $operation);
 
-        $this->assertSame(1, $this->user->moderationPromos()->count());
+        $this->assertSame(1, $this->user->pendingPromos()->count());
         $this->assertReserved(money: 7000, bonuses: 0);
     }
 
@@ -98,7 +98,7 @@ class PromoPlacementConcurrencyTest extends PromoDatabaseTestCase
 
         $this->competeForTheUser($operation, $operation);
 
-        $this->assertSame(1, $this->user->moderationPromos()->count());
+        $this->assertSame(1, $this->user->pendingPromos()->count());
         $this->assertReserved(money: 2000, bonuses: 0);
     }
 
