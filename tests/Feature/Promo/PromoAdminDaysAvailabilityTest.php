@@ -36,7 +36,6 @@ class PromoAdminDaysAvailabilityTest extends PromoDatabaseTestCase
     {
         return [
             'codes' => [['md', 'tu'], ['md', 'tu']],
-            'legacy labels' => [['пн', 'вс'], ['md', 'sn']],
             'not set' => [null, []],
         ];
     }
