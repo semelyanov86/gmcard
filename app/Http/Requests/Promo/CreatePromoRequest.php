@@ -16,6 +16,20 @@ use Override;
 
 class CreatePromoRequest extends FormRequest
 {
+    /**
+     * What the price depends on. The form asks for the price and submits the promo by the same rules.
+     *
+     * @return array<string, array<int, string>>
+     */
+    public static function placementRules(int $maxDays): array
+    {
+        return [
+            'duration_days' => ['required', 'integer', 'min:1', "max:{$maxDays}"],
+            'show_in_banner' => ['boolean'],
+            'use_bonus_balance' => ['boolean'],
+        ];
+    }
+
     public function authorize(): bool
     {
         return auth()->check();
@@ -61,9 +75,10 @@ class CreatePromoRequest extends FormRequest
             'promo_code' => ['nullable', 'string', 'max:255'],
             'free_delivery' => ['boolean'],
             'free_delivery_from' => ['nullable', 'integer', 'min:0'],
-            'duration_days' => ['required', 'integer', 'min:1', 'max:' . Promo::MAX_PLACEMENT_DAYS],
-            'show_in_banner' => ['boolean'],
-            'use_bonus_balance' => ['boolean'],
+            ...self::placementRules(Promo::MAX_PLACEMENT_DAYS),
+            'expected_money' => ['nullable', 'integer', 'min:0'],
+            'expected_bonuses' => ['nullable', 'integer', 'min:0'],
+            'submission_key' => ['nullable', 'string', 'max:100'],
             'addresses' => ['nullable', 'array', 'max:4'],
             'addresses.*.address' => ['nullable', 'string', 'max:255'],
             'addresses.*.schedule' => ['nullable', 'string', 'max:255'],

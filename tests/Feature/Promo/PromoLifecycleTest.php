@@ -8,7 +8,6 @@ use App\Enums\Promo\PromoModerationStatus;
 use App\Models\Category;
 use App\Models\Promo;
 use App\Models\PromoModerationDecision;
-use App\Models\TariffPlan;
 use App\Models\User;
 use Illuminate\Testing\TestResponse;
 use Override;
@@ -288,19 +287,20 @@ class PromoLifecycleTest extends PromoDatabaseTestCase
         $this->saveForm($promo, isDraft: false, changes: ['duration_days' => 30])->assertSessionHasNoErrors();
     }
 
-    public function test_paid_term_cannot_be_changed(): void
+    /**
+     * The previous release charged a promo when it was sent to moderation. A newer request can still be changed,
+     * see PromoPlacementBillingTest.
+     */
+    public function test_term_paid_before_the_publication_cannot_be_changed(): void
     {
         /** @var User $payer */
-        $payer = User::factory()->withFunds(100000)
-            ->for(TariffPlan::factory()->state(['ads_count' => 1, 'extra_ad_price' => 1000]), 'tariffPlan')
-            ->has(Promo::factory()->active(), 'promos')
-            ->create();
+        $payer = User::factory()->withFunds(93000)->create();
         $this->owner = $payer;
-        $promo = $this->submitNewPromo(['duration_days' => 7, 'show_in_banner' => false]);
-        $this->assertTrue($promo->payment_required);
+        /** @var Promo $promo */
+        $promo = Promo::factory()->pending()->create(['user_id' => $payer->id, 'payment_required' => true, 'show_on_home' => true]);
         $form = $this->actingAs($payer)->get(route('promos.edit', $promo))->assertOk();
         $this->assertSame(7, $form->inertiaProps('promo.duration_days'));
-        $this->assertTrue($form->inertiaProps('promo.duration_is_fixed'));
+        $this->assertTrue($form->inertiaProps('promo.placement_is_fixed'));
 
         foreach ([true, false] as $isDraft) {
             $this->saveForm($promo, $isDraft, ['duration_days' => 30])
@@ -341,14 +341,14 @@ class PromoLifecycleTest extends PromoDatabaseTestCase
 
         $form = $this->actingAs($this->owner)->get(route('promos.edit', $promo))->assertOk();
 
-        $this->assertSame($isFixed, $form->inertiaProps('promo.duration_is_fixed'));
-        $this->assertSame($hint === null ? null : trans("promo.placement_days.{$hint}"), $form->inertiaProps('promo.duration_hint'));
+        $this->assertSame($isFixed, $form->inertiaProps('promo.placement_is_fixed'));
+        $this->assertSame($hint === null ? null : trans("promo.placement_days.{$hint}"), $form->inertiaProps('promo.placement_hint'));
     }
 
     public function test_free_term_can_be_changed_until_the_first_publication(): void
     {
         $promo = $this->submitNewPromo(['duration_days' => 7]);
-        $this->assertFalse($this->actingAs($this->owner)->get(route('promos.edit', $promo))->inertiaProps('promo.duration_is_fixed'));
+        $this->assertFalse($this->actingAs($this->owner)->get(route('promos.edit', $promo))->inertiaProps('promo.placement_is_fixed'));
 
         $this->saveForm($promo, isDraft: false, changes: ['duration_days' => 10])->assertSessionHasNoErrors();
         $this->decide('approve', $promo, revision: 2);
@@ -421,7 +421,7 @@ class PromoLifecycleTest extends PromoDatabaseTestCase
         $this->assertNull($copy->approving_notes);
         $this->assertFalse($copy->payment_required);
         $this->assertSame(0, $copy->daily_cost?->toCents());
-        $this->assertFalse($copy->hasFixedPlacementDays());
+        $this->assertFalse($copy->hasFixedPlacement());
     }
 
     /**

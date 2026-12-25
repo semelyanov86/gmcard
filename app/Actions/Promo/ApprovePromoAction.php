@@ -8,8 +8,9 @@ use App\Data\ApprovePromoData;
 use App\Exceptions\PromoTransitionException;
 use App\Models\Promo;
 use App\Services\Promo\PromoLifecycle;
-use Illuminate\Support\Facades\DB;
+use App\Services\Promo\PromoTransaction;
 use Lorisleiva\Actions\Concerns\AsAction;
+use Throwable;
 
 /**
  * @method static Promo run(ApprovePromoData $dto)
@@ -18,19 +19,21 @@ final readonly class ApprovePromoAction
 {
     use AsAction;
 
-    public function __construct(private PromoLifecycle $lifecycle) {}
+    public function __construct(
+        private PromoTransaction $transaction,
+        private PromoLifecycle $lifecycle,
+    ) {}
 
     /**
      * @throws PromoTransitionException
+     * @throws Throwable
      */
     public function handle(ApprovePromoData $dto): Promo
     {
-        return DB::transaction(function () use ($dto): Promo {
-            $promo = Promo::query()->lockForUpdate()->findOrFail($dto->promoId);
-
+        return $this->transaction->change($dto->promoId, function (Promo $promo) use ($dto): Promo {
             $this->lifecycle->approve($promo, $dto->revision, $dto->moderatorId, $dto->message);
 
             return $promo;
-        });
+        }, actorId: $dto->moderatorId);
     }
 }

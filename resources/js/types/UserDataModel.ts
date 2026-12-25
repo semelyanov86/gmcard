@@ -5,6 +5,8 @@ export interface UserDataModel {
     last_name: string | null;
     age: number | null;
     balance: number | null;
+    /** A part of the balance that waits for the moderation of promos. */
+    reserved_balance: number | null;
     virtual_balance: number | null;
     job: string | null;
     job_status: string | null;

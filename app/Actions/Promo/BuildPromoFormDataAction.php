@@ -9,10 +9,13 @@ use App\Data\PromoFormData;
 use App\Enums\Promo\PromoModerationStatus;
 use App\Enums\PromoTypeField;
 use App\Models\Address;
+use App\Models\Category;
+use App\Models\City;
 use App\Models\Promo;
 use App\Models\PromoPhoto;
-use App\ValueObjects\MoneyValueObject;
+use App\ValueObjects\PromoDiscountValueObject;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -34,12 +37,8 @@ final readonly class BuildPromoFormDataAction
 
         LoadPromoTypesAction::run(new EloquentCollection([$promo]));
 
-        [$discount, $cashback] = $this->splitDiscounts($promo);
-
-        /** @var array<int|string, int> $categoryIdsRaw */
-        $categoryIdsRaw = $promo->categories->pluck('id')->all();
-        /** @var array<int|string, int> $cityIdsRaw */
-        $cityIdsRaw = $promo->cities->pluck('id')->all();
+        $discount = PromoDiscountValueObject::fromStored($promo->discount)?->toForm();
+        $isCashback = $promo->systemType()?->hasField(PromoTypeField::CASHBACK) ?? false;
 
         return new PromoFormData(
             id: $promo->id,
@@ -47,68 +46,32 @@ final readonly class BuildPromoFormDataAction
             title: $promo->name,
             description: $promo->description ?? '',
             conditions: $promo->extra_conditions,
-            discount: $discount,
-            cashback: $cashback,
-            categoryIds: array_values(array_map(fn (int $id): string => (string) $id, $categoryIdsRaw)),
-            cityIds: array_values(array_map(fn (int $id): int => $id, $cityIdsRaw)),
+            discount: $isCashback ? null : $discount,
+            cashback: $isCashback ? $discount : null,
+            categoryIds: $promo->categories->map(static fn (Category $category): string => (string) $category->id)->values()->all(),
+            cityIds: $promo->cities->map(static fn (City $city): int => $city->id)->values()->all(),
             addresses: $this->transformAddresses($promo->addresses),
             schedule: $promo->schedule()->toForm(),
             socialLinks: $this->normalizeSocialLinks($promo->smm_links),
             promoCode: $promo->code,
-            minimumOrderAmount: $this->moneyToInt($promo->sales_order_from),
+            minimumOrderAmount: $promo->sales_order_from?->toWholeRoubles(),
             freeDelivery: (bool) $promo->free_delivery,
-            freeDeliveryFrom: $this->moneyToInt($promo->free_delivery_from),
+            freeDeliveryFrom: $promo->free_delivery_from?->toWholeRoubles(),
             durationDays: $promo->placementDaysForForm(),
-            durationIsFixed: $promo->hasFixedPlacementDays(),
-            durationHint: $this->getDurationHint($promo),
+            placementIsFixed: $promo->hasFixedPlacement(),
+            placementHint: $this->getPlacementHint($promo),
             showInBanner: (bool) $promo->show_on_home,
             youtubeUrl: $promo->video_link,
             gallery: $promo->galleryPhotos()
                 ->map(static fn (PromoPhoto $photo): array => ['id' => $photo->formId(), 'path' => $photo->path])
                 ->values()
                 ->all(),
-            useBonusBalance: false,
+            useBonusBalance: $promo->reservedPlacement()->uses_bonuses ?? false,
             isDraft: $promo->moderation_status === PromoModerationStatus::DRAFT,
             agreeToTerms: true,
             filterCity: '',
             simpleActionButtonId: $promo->simple_action_button_id,
         );
-    }
-
-    /**
-     * @return array{0: array<string, float|string>|null, 1: array<string, float|string>|null} [discount, cashback]
-     */
-    private function splitDiscounts(Promo $promo): array
-    {
-        $discountValue = $this->parseDiscountValue($promo->discount);
-        $isCashbackType = $promo->systemType()?->hasField(PromoTypeField::CASHBACK) ?? false;
-
-        return [
-            $isCashbackType ? null : $discountValue,
-            $isCashbackType ? $discountValue : null,
-        ];
-    }
-
-    /**
-     * @return array<string, float|string>|null
-     */
-    private function parseDiscountValue(?string $value): ?array
-    {
-        if (! $value) {
-            return null;
-        }
-
-        if (preg_match('/([\d.,]+)\s*(%|₽)?/u', $value, $matches)) {
-            $amount = (float) str_replace(',', '.', $matches[1]);
-            $currency = $matches[2] ?? '%';
-
-            return [
-                'amount' => $amount,
-                'currency' => $currency,
-            ];
-        }
-
-        return null;
     }
 
     /**
@@ -122,59 +85,31 @@ final readonly class BuildPromoFormDataAction
         )->values()->all();
     }
 
-    private function moneyToInt(?MoneyValueObject $money): ?int
-    {
-        if (! $money) {
-            return null;
-        }
-
-        return (int) round($money->toFloat());
-    }
-
     /**
+     * Old promos keep one link of a network as a text, newer ones keep a list.
+     *
      * @return array<string, list<string>>
      */
     private function normalizeSocialLinks(mixed $value): array
     {
-        if (! is_array($value)) {
-            return [];
-        }
-
-        /** @var array<string, list<string>> $normalized */
         $normalized = [];
 
-        foreach ($value as $network => $links) {
-            if (! is_string($network)) {
-                continue;
-            }
-
-            if (is_string($links)) {
-                $trimmed = mb_trim($links);
-                $normalized[$network] = $trimmed !== '' ? [$trimmed] : [];
-
-                continue;
-            }
-
-            if (is_array($links)) {
-                $normalized[$network] = array_values(array_filter(
-                    array_map(
-                        static fn (mixed $link): string => is_string($link) ? mb_trim($link) : '',
-                        $links
-                    ),
-                    static fn (string $link): bool => $link !== ''
-                ));
+        foreach (is_array($value) ? $value : [] as $network => $links) {
+            if (is_string($network) && (is_string($links) || is_array($links))) {
+                $trimmed = array_map(mb_trim(...), array_filter(Arr::wrap($links), is_string(...)));
+                $normalized[$network] = array_values(array_filter($trimmed, static fn (string $link): bool => $link !== ''));
             }
         }
 
         return $normalized;
     }
 
-    private function getDurationHint(Promo $promo): ?string
+    private function getPlacementHint(Promo $promo): ?string
     {
         $key = match (true) {
             $promo->isPlacementOver() => 'new_placement',
             $promo->started_at !== null => 'started',
-            $promo->hasFixedPlacementDays() => 'paid',
+            $promo->hasFixedPlacement() => 'paid',
             default => null,
         };
 

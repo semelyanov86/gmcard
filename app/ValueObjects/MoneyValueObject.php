@@ -61,6 +61,11 @@ final readonly class MoneyValueObject implements Cast, JsonSerializable, Stringa
         return (float) $this->toString();
     }
 
+    public function toWholeRoubles(): int
+    {
+        return (int) round($this->toFloat());
+    }
+
     public function getCurrency(): string
     {
         return $this->money->getCurrency()->getCode();

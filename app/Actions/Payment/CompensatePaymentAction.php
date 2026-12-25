@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Actions\Payment;
 
+use App\Actions\BonusBalance\CreditBonusBalanceAction;
 use App\Data\PaymentData;
+use App\Enums\Promo\PromoPlacementStatus;
 use App\Exceptions\PaymentException;
 use App\Models\Payment;
 use App\Models\User;
@@ -13,7 +15,8 @@ use Lorisleiva\Actions\Concerns\AsAction;
 use Throwable;
 
 /**
- * Cancels a payment with an opposite one, the original stays unchanged.
+ * Cancels a payment with an opposite one, the original stays unchanged. When a placement was paid with
+ * money and bonuses, the bonuses are returned together with the money.
  *
  * @method static Payment run(Payment $payment, string $reason, int $authorId)
  */
@@ -42,7 +45,16 @@ final readonly class CompensatePaymentAction
                 throw PaymentException::alreadyCompensated($payment->id);
             }
 
-            return CreatePaymentAction::run(PaymentData::forCompensation($payment, $reason, $authorId));
+            $compensation = CreatePaymentAction::run(PaymentData::forCompensation($payment, $reason, $authorId));
+            $placement = $payment->placement()->first();
+
+            if ($placement !== null && $placement->bonus_amount > 0) {
+                CreditBonusBalanceAction::run($placement->user_id, $placement->bonus_amount);
+            }
+
+            $placement?->update(['status' => PromoPlacementStatus::REFUNDED]);
+
+            return $compensation;
         });
     }
 }

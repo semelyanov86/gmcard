@@ -13,6 +13,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Operation;
+use App\Data\PromoPaymentData;
 use App\Enums\GenderType;
 use App\Enums\JobStatusType;
 use App\Filament\Components\Password;
@@ -48,6 +49,13 @@ class UserForm
                 TextEntry::make('balance')
                     ->label('Баланс')
                     ->state(static fn (?User $record): string => ($record->balance ?? MoneyValueObject::fromCents(0))->toDisplayValue())
+                    ->hiddenOn(Operation::Create),
+                TextEntry::make('reserve')
+                    ->label('В резерве за размещение акций')
+                    ->state(static fn (?User $record): string => $record === null
+                        ? ''
+                        : new PromoPaymentData($record->reservedBonuses(), $record->reservedBalance())->toDisplayValue())
+                    ->helperText('Входит в баланс, но до решения модератора не может быть потрачено.')
                     ->hiddenOn(Operation::Create),
                 // The edit page saves it through SetBonusBalanceAction.
                 TextInput::make('bonus_balance')

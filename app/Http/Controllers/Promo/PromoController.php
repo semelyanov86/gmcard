@@ -8,6 +8,7 @@ use App\Actions\Category\GetCategoriesAction;
 use App\Actions\City\GetCitiesAction;
 use App\Actions\Menu\GetMenuItemsAction;
 use App\Actions\Promo\CompletePromoAction;
+use App\Actions\Promo\DeletePromoAction;
 use App\Actions\Promo\DuplicatePromoAction;
 use App\Actions\Promo\GetPromoTypesAction;
 use App\Actions\Promo\UpdatePromoAction;
@@ -29,7 +30,6 @@ class PromoController extends Controller
     {
         $this->authorizePromo($promo);
 
-        $user = auth()->user();
         $form = PromoFormData::fromPromo($promo);
 
         return Inertia::render('Promo/EditPromo', [
@@ -44,7 +44,6 @@ class PromoController extends Controller
             'defaultDescription' => config('promo.default_description'),
             'weekdays' => config('promo.weekdays'),
             'socialNetworks' => config('promo.social_networks'),
-            'user' => $user,
             'navbarMenu' => GetMenuItemsAction::run(MenuType::NAVBAR),
             'sidebarMenu' => GetMenuItemsAction::run(MenuType::PROMO_SIDEBAR),
             'promo' => $form,
@@ -75,7 +74,7 @@ class PromoController extends Controller
     {
         $this->authorizePromo($promo);
 
-        $promo->delete();
+        DeletePromoAction::run($promo);
 
         return back()
             ->with('success', 'Акция удалена');

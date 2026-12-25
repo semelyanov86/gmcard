@@ -161,6 +161,9 @@ const cityLabel = computed(() => {
                                                 <div class="tooltip-arrow" data-popper-arrow></div>
                                             </div>
                                         </div>
+                                        <p v-if="page.props.userData?.reserved_balance" class="mt-1 text-sm text-gray-500">
+                                            В резерве за акции на модерации: {{ page.props.userData.reserved_balance }} руб.
+                                        </p>
                                     </div>
                                     <Link :href="route('promos.create')" class="rounded-lg bg-primary px-4 py-2 text-white hover:opacity-90"
                                         >Запустить акцию</Link

@@ -33,6 +33,7 @@ use Override;
  * @property CarbonImmutable|null $started_at Start of the placement, empty until the first approval
  * @property CarbonImmutable|null $available_till End of the placement, means nothing without a start
  * @property int|null $placement_days Ordered number of days, read it through placementDays()
+ * @property int|null $placement_id Current placement, empty for drafts and for placements of the previous release
  * @property array<int, string>|null $days_availability
  * @property CarbonImmutable|null $availabe_from Calendar date, not a part of the schedule
  * @property CarbonImmutable|null $available_to End of the hours written by the previous release, read it through schedule()
@@ -45,8 +46,8 @@ use Override;
  * @property int $moderation_revision Number of the version sent to moderation last, read it through moderationRevision()
  * @property CarbonImmutable|null $approved_at
  * @property string|null $approving_notes
- * @property MoneyValueObject|null $daily_cost
- * @property bool $payment_required
+ * @property MoneyValueObject|null $daily_cost Price of a day in the current placement
+ * @property bool $payment_required The current placement is not free
  * @property CarbonImmutable|null $rejected_at
  * @property int|null $rejected_by
  * @property string|null $rejection_reason
@@ -57,6 +58,7 @@ use Override;
  * @property string|null $discount_currency
  * @property-read PromoActionButton|null $simpleActionButton
  * @property-read PromoType|null $promoType
+ * @property-read PromoPlacement|null $placement
  */
 class Promo extends Model
 {
@@ -86,6 +88,7 @@ class Promo extends Model
         'started_at',
         'available_till',
         'placement_days',
+        'placement_id',
         'show_on_home',
         'raise_on_top_hours',
         'restart_after_finish_days',
@@ -201,6 +204,14 @@ class Promo extends Model
     }
 
     /**
+     * @return BelongsTo<PromoPlacement, $this>
+     */
+    public function placement(): BelongsTo
+    {
+        return $this->belongsTo(PromoPlacement::class, 'placement_id');
+    }
+
+    /**
      * @return HasMany<PromoModerationDecision, $this>
      */
     public function moderationDecisions(): HasMany
@@ -306,11 +317,21 @@ class Promo extends Model
     }
 
     /**
-     * The number of days is a part of the price, and the dates do not move after the first publication.
+     * The days and the banner make the price, so they do not change after the first publication. The previous
+     * release charged a promo when it was sent to moderation, such a promo keeps what was paid for.
      */
-    public function hasFixedPlacementDays(): bool
+    public function hasFixedPlacement(): bool
     {
-        return ! $this->isPlacementOver() && ($this->started_at !== null || $this->payment_required);
+        return ! $this->isPlacementOver()
+            && ($this->started_at !== null || ($this->payment_required && ! $this->hasPlacement()));
+    }
+
+    /**
+     * The placement that waits for the moderation, with its money and bonuses reserved.
+     */
+    public function reservedPlacement(): ?PromoPlacement
+    {
+        return $this->hasPlacement() && $this->placement?->isReserved() ? $this->placement : null;
     }
 
     /**
@@ -345,7 +366,15 @@ class Promo extends Model
         $days = $this->placementDays()
             ?? (int) ceil($this->started_at?->diffInDays($this->available_till) ?? 1);
 
-        return $this->hasFixedPlacementDays() ? max(1, $days) : min(max(1, $days), self::MAX_PLACEMENT_DAYS);
+        return $this->hasFixedPlacement() ? max(1, $days) : min(max(1, $days), self::MAX_PLACEMENT_DAYS);
+    }
+
+    /**
+     * The form returns fixed days as they are, and an administrator can set them above the limit.
+     */
+    public function maxPlacementDaysForForm(): int
+    {
+        return max(self::MAX_PLACEMENT_DAYS, $this->placementDaysForForm());
     }
 
     public function moderationRevision(): int
@@ -397,7 +426,7 @@ class Promo extends Model
     }
 
     /**
-     * Holds a place of the tariff plan: is shown now or starts later.
+     * Is shown now or starts later.
      *
      * @param  Builder<$this>  $query
      */
@@ -408,6 +437,29 @@ class Promo extends Model
             ->where('moderation_status', PromoModerationStatus::APPROVED)
             ->whereNotNull('started_at')
             ->where('available_till', '>', now());
+    }
+
+    /**
+     * Takes a place of the tariff plan, from the submission until the end of the term.
+     *
+     * A draft holds no place. But a published promo that its owner took back or a moderator rejected keeps the
+     * place, because its term goes on and it returns to the site without a new price.
+     *
+     * @param  Builder<$this>  $query
+     */
+    #[Scope]
+    protected function holdingPlace(Builder $query): void
+    {
+        $query->where(static fn (Builder $query): Builder => $query
+            ->where(static fn (Builder $query): Builder => $query
+                ->whereNull('started_at')
+                ->where('moderation_status', PromoModerationStatus::PENDING))
+            ->orWhere(static fn (Builder $query): Builder => $query
+                ->whereNotNull('started_at')
+                ->where('available_till', '>', now())
+                ->where(static fn (Builder $query): Builder => $query
+                    ->whereIn('moderation_status', [PromoModerationStatus::APPROVED, PromoModerationStatus::PENDING])
+                    ->orWhereNotNull('placement_id'))));
     }
 
     /**
@@ -451,6 +503,15 @@ class Promo extends Model
             'discount_amount' => 'decimal:2',
             'discount_currency' => 'string',
         ];
+    }
+
+    /**
+     * A deploy replaces the code before it migrates the database, so the column may be missing for some
+     * minutes and strict attribute access would fail.
+     */
+    private function hasPlacement(): bool
+    {
+        return isset($this->getAttributes()['placement_id']);
     }
 
     private function exactDaysSince(?CarbonInterface $moment): ?int

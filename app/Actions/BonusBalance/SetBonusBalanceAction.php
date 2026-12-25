@@ -40,6 +40,10 @@ final readonly class SetBonusBalanceAction
                 throw BonusBalanceException::changedMeanwhile($current);
             }
 
+            if ($bonuses < $user->reservedBonuses()) {
+                throw BonusBalanceException::isReserved($user->reservedBonuses(), $current);
+            }
+
             $user->forceFill(['bonus_balance' => $bonuses])->save();
         });
     }

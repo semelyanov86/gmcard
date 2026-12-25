@@ -30,6 +30,21 @@ final class PromoTransitionException extends RuntimeException implements Shouldn
         return new self('Завершить можно только действующую акцию. Проверьте обновлённый список.');
     }
 
+    public static function placementCannotBePaid(): self
+    {
+        return new self('Акция не одобрена: на счёте владельца не хватает денег или бонусов, зарезервированных за размещение. Отклоните заявку или обратитесь к администратору.');
+    }
+
+    public static function ownerIsChanged(): self
+    {
+        return new self('Изменения не сохранены: у акции только что сменился владелец. Проверьте обновлённый список.');
+    }
+
+    public static function submissionIsAlreadyUsed(): self
+    {
+        return new self('Эта заявка уже обработана. Проверьте список акций.');
+    }
+
     /**
      * The profile shows the current lists together with the message.
      */

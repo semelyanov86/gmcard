@@ -12,6 +12,6 @@ final class InsufficientFundsException extends PaymentException
         public readonly MoneyValueObject $required,
         public readonly MoneyValueObject $available,
     ) {
-        parent::__construct('Недостаточно средств: нельзя списать больше, чем на счёте.');
+        parent::__construct('Недостаточно средств: нельзя списать больше, чем доступно на счёте.');
     }
 }

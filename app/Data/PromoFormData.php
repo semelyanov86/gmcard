@@ -21,6 +21,7 @@ final class PromoFormData extends Data
      * @param  array<int, array<string, mixed>>  $addresses
      * @param  array<string, mixed>  $schedule
      * @param  array<string, list<string>>|null  $socialLinks
+     * @param  bool  $placementIsFixed  Neither the days nor the banner can be changed
      * @param  array<int, array{id: int, path: string}>  $gallery  Photos in the order of display
      */
     public function __construct(
@@ -41,8 +42,8 @@ final class PromoFormData extends Data
         public bool $freeDelivery = false,
         public ?int $freeDeliveryFrom = null,
         public int $durationDays = 1,
-        public bool $durationIsFixed = false,
-        public ?string $durationHint = null,
+        public bool $placementIsFixed = false,
+        public ?string $placementHint = null,
         public bool $showInBanner = false,
         public ?string $youtubeUrl = null,
         public array $gallery = [],

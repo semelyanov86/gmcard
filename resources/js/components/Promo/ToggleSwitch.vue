@@ -1,6 +1,9 @@
 <script setup lang="ts">
 defineProps<{
     modelValue: boolean;
+    disabled?: boolean;
+    /** The accessible name, when no text belongs to the switch. */
+    label?: string;
 }>();
 
 defineEmits<{
@@ -9,15 +12,17 @@ defineEmits<{
 </script>
 
 <template>
-    <label class="toggle-switch relative inline-flex cursor-pointer items-center">
+    <label class="toggle-switch relative inline-flex items-center" :class="disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'">
         <input
             type="checkbox"
             :checked="modelValue"
+            :disabled="disabled"
+            :aria-label="label"
             @change="$emit('update:modelValue', ($event.target as HTMLInputElement).checked)"
             class="peer sr-only"
         />
         <div
-            class="toggle-bg relative h-7 w-14 rounded-full border border-gray-200 bg-gray-200 peer-checked:border-blue-600 peer-checked:bg-blue-600 peer-focus:outline-none"
+            class="toggle-bg relative h-7 w-14 rounded-full border border-gray-200 bg-gray-200 peer-checked:border-blue-600 peer-checked:bg-blue-600 peer-focus:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-blue-400 peer-focus-visible:ring-offset-2"
         ></div>
     </label>
 </template>

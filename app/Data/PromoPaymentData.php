@@ -41,4 +41,18 @@ final class PromoPaymentData extends Data
     {
         return new self(0, MoneyValueObject::fromCents($totalCost));
     }
+
+    /**
+     * For example "40,00 ₽ и 30 бонусов".
+     */
+    public function toDisplayValue(): string
+    {
+        $bonuses = trans_choice('promo.placement.bonuses', $this->bonuses);
+
+        return match (true) {
+            $this->bonuses === 0 => $this->money->toDisplayValue(),
+            $this->money->toCents() === 0 => $bonuses,
+            default => "{$this->money->toDisplayValue()} и {$bonuses}",
+        };
+    }
 }

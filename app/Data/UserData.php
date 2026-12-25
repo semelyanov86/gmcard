@@ -36,6 +36,7 @@ final class UserData extends Data
         public ?string $role = null,
         public ?GenderType $gender = null,
         public ?string $code = null,
+        public ?MoneyValueObject $reserved_balance = null,
     ) {}
 
     public static function fromModel(User $user, bool $loadRoles = true): self
@@ -66,6 +67,7 @@ final class UserData extends Data
             'role' => $role?->name,
             'gender' => $user->gender,
             'code' => $user->code,
+            'reserved_balance' => $user->reservedBalance(),
         ]);
     }
 }

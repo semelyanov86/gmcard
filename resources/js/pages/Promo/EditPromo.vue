@@ -30,7 +30,9 @@ import ChevronRightIcon from '@/components/primitives/icons/ChevronRightIcon.vue
 import CloseIcon from '@/components/primitives/icons/CloseIcon.vue';
 import EyeIcon from '@/components/primitives/icons/EyeIcon.vue';
 import FileIcon from '@/components/primitives/icons/FileIcon.vue';
+import { usePlacementQuote } from '@/composables/usePlacementQuote';
 import { usePromoTypeFields } from '@/composables/usePromoTypeFields';
+import { useSubmissionKey } from '@/composables/useSubmissionKey';
 import { galleryChanges } from '@/lib/promoGallery';
 import { notify } from '@/services/notifications';
 import type {
@@ -69,8 +71,8 @@ interface PromoFormPayload {
     free_delivery: boolean;
     free_delivery_from: number | null;
     duration_days: number;
-    duration_is_fixed: boolean;
-    duration_hint: string | null;
+    placement_is_fixed: boolean;
+    placement_hint: string | null;
     show_in_banner: boolean;
     addresses: AddressData[];
     schedule: ScheduleModel;
@@ -93,7 +95,6 @@ const props = defineProps<{
     defaultDescription: string;
     weekdays: WeekdayModel[];
     socialNetworks: SocialNetworkModel[];
-    user?: any;
     navbarMenu: MenuData[];
     sidebarMenu: MenuData[];
     promo: PromoFormPayload;
@@ -133,11 +134,14 @@ const form = useForm({
     is_draft: props.promo.is_draft ?? false,
 });
 
-/** The promo can be published while its form is open. Then its days are fixed, and the form must not send other ones. */
+/** The promo can be published while its form is open. Then its placement is fixed, and the form must not send another one. */
 watch(
-    () => (props.promo.duration_is_fixed ? props.promo.duration_days : null),
-    (fixedDays) => {
-        form.duration_days = fixedDays ?? form.duration_days;
+    () => props.promo.placement_is_fixed,
+    (isFixed) => {
+        if (isFixed) {
+            form.duration_days = props.promo.duration_days;
+            form.show_in_banner = props.promo.show_in_banner;
+        }
     },
 );
 
@@ -145,6 +149,21 @@ const { hasField } = usePromoTypeFields(
     () => props.promoTypes,
     () => form.promo_type_id,
 );
+
+const {
+    price,
+    error: priceError,
+    refusal: priceRefusal,
+    isLoading: isPriceLoading,
+    canBeOrdered,
+    refresh: refreshPrice,
+} = usePlacementQuote(route('promos.edit.placement-quote', props.promo.id), () => ({
+    duration_days: form.duration_days,
+    show_in_banner: form.show_in_banner,
+    use_bonus_balance: form.use_bonus_balance,
+}));
+
+const { keyFor, forgetKey } = useSubmissionKey();
 
 const discountMoney = computed({
     get: () => new MoneyValueObject(form.discount?.amount ?? null, form.discount?.currency ?? '%'),
@@ -164,42 +183,42 @@ const conditionsModalOpen = ref(false);
 
 function handlePreview() {}
 
-/** Files cannot be sent with a PUT request on every server, so the method is spoofed. */
-function preparePayload(isDraft: boolean) {
-    return form.transform(({ photos, ...data }) => ({
-        ...data,
-        _method: 'put',
-        gallery: galleryChanges(openedGallery, photos),
-        is_draft: isDraft,
-    }));
+function submit(isDraft: boolean, success: string): void {
+    form.transform(({ photos, ...data }) => {
+        const content = { ...data, gallery: galleryChanges(openedGallery, photos), is_draft: isDraft };
+
+        return {
+            ...content,
+            // Files cannot be sent with a PUT request on every server, so the method is spoofed.
+            _method: 'put',
+            expected_money: price.value?.expected_money,
+            expected_bonuses: price.value?.expected_bonuses,
+            submission_key: keyFor(content),
+        };
+    }).post(route('promos.update', props.promo.id), {
+        preserveScroll: false,
+        onSuccess: () => {
+            forgetKey();
+            notify.success(success);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        },
+        onError: (errors) => {
+            refreshPrice(errors.placement ?? errors.balance);
+            notify.error(Object.values(errors)[0] ?? 'Не удалось сохранить акцию');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        },
+        onNetworkError: () => {
+            notify.error('Нет ответа от сервера. Отправьте форму ещё раз, не меняя её: если заявка уже принята, вторая не появится.');
+        },
+    });
 }
 
 function handleSaveDraft() {
-    preparePayload(true).post(route('promos.update', props.promo.id), {
-        preserveScroll: false,
-        onSuccess: () => {
-            notify.success('Черновик обновлён');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        },
-        onError: (errors) => {
-            notify.error(Object.values(errors)[0] ?? 'Не удалось сохранить акцию');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        },
-    });
+    submit(true, 'Черновик обновлён');
 }
 
 function handleUpdate() {
-    preparePayload(false).post(route('promos.update', props.promo.id), {
-        preserveScroll: false,
-        onSuccess: () => {
-            notify.success('Акция обновлена');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        },
-        onError: (errors) => {
-            notify.error(Object.values(errors)[0] ?? 'Не удалось сохранить акцию');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        },
-    });
+    submit(false, 'Акция обновлена');
 }
 </script>
 
@@ -386,12 +405,12 @@ function handleUpdate() {
                     <div class="mt-8 flex flex-row justify-between rounded-2xl bg-white p-8 max-md:flex-col max-md:p-4" id="chetyrnadsat">
                         <p class="w-96 text-black/50 max-md:mb-4 max-md:w-full">
                             <strong class="text-black">На какое количество дней будет работать акция?</strong><br />{{
-                                props.promo.duration_hint ?? 'Максимум 30 дней.'
+                                props.promo.placement_hint ?? 'Максимум 30 дней.'
                             }}
                         </p>
                         <div class="flex flex-col gap-2">
                             <div class="flex items-center gap-4">
-                                <div v-if="!props.promo.duration_is_fixed" class="relative flex w-44 items-center gap-2 max-md:w-full">
+                                <div v-if="!props.promo.placement_is_fixed" class="relative flex w-44 items-center gap-2 max-md:w-full">
                                     <span class="text-xs opacity-80">1</span>
                                     <input v-model.number="form.duration_days" class="w-36" type="range" min="1" max="30" />
                                     <span class="text-xs opacity-80">30</span>
@@ -402,7 +421,7 @@ function handleUpdate() {
                                     min="1"
                                     max="30"
                                     class="w-16 text-center text-lg"
-                                    :disabled="props.promo.duration_is_fixed"
+                                    :disabled="props.promo.placement_is_fixed"
                                     :error="!!form.errors.duration_days"
                                 />
                             </div>
@@ -411,29 +430,27 @@ function handleUpdate() {
                     </div>
                     <div class="mt-8 flex flex-row items-start justify-between rounded-2xl bg-white p-8 max-md:flex-col max-md:p-4" id="pyatnadsat">
                         <div class="max-w-md max-md:mb-4 max-md:w-full">
-                            <h3 class="font-bold">
-                                Желаете чтобы акция появлялась в баннере на главной странице?<span
-                                    id="hiddenText"
-                                    class="hidden font-normal text-black/50"
-                                    >В этом случае стоимость запуска акции составит x10 от стандартной цены.</span
-                                >
-                            </h3>
+                            <h3 class="font-bold">Желаете чтобы акция появлялась в баннере на главной странице?</h3>
                         </div>
                         <div class="flex items-center gap-2">
                             <span class="all_text text-base" id="notAgree">Нет</span>
-                            <ToggleSwitch v-model="form.show_in_banner" />
+                            <ToggleSwitch
+                                v-model="form.show_in_banner"
+                                label="Показывать в баннере на главной странице"
+                                :disabled="props.promo.placement_is_fixed"
+                            />
                             <span class="all_text text_opac text-base" id="agree">Да, желаю</span>
                         </div>
                     </div>
+                    <p v-if="form.errors.show_in_banner" class="mt-2 text-sm text-red-300">{{ form.errors.show_in_banner }}</p>
                     <PremiumOptions />
                     <PricingSummary
-                        :balance="props.user?.balance"
-                        :bonus-balance="props.user?.bonus_balance"
                         v-model:use-bonus-balance="form.use_bonus_balance"
-                        :duration-days="form.duration_days"
-                        :show-in-banner="form.show_in_banner"
-                        :active-promos-count="props.user?.active_promos_count"
-                        :user-tariff="props.user?.tariff_plan"
+                        :price="price"
+                        :error="priceError"
+                        :refusal="priceRefusal"
+                        :is-loading="isPriceLoading"
+                        @retry="refreshPrice()"
                     />
                     <div class="mt-5 flex items-center gap-2">
                         <input v-model="form.agree_to_terms" type="checkbox" id="rules" />
@@ -451,7 +468,7 @@ function handleUpdate() {
                             </PrimaryButton>
                         </div>
                     </div>
-                    <PrimaryButton @click="handleUpdate" :disabled="form.processing || !form.agree_to_terms" large class="mt-5">
+                    <PrimaryButton @click="handleUpdate" :disabled="form.processing || !form.agree_to_terms || !canBeOrdered" large class="mt-5">
                         <span class="text-white">Сохранить изменения</span>
                     </PrimaryButton>
                 </div>

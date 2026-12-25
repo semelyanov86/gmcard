@@ -39,7 +39,7 @@ class PromoFactory extends Factory
             'started_at' => null,
             'available_till' => now()->addDays(7),
             'placement_days' => 7,
-            'show_on_home' => fake()->boolean(30),
+            'show_on_home' => false,
             'raise_on_top_hours' => fake()->numberBetween(0, 24),
             'restart_after_finish_days' => fake()->numberBetween(0, 30),
             'sales_order_from' => fake()->numberBetween(0, 5000),
