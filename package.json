@@ -25,7 +25,7 @@
         "vue-tsc": "^3.2.6"
     },
     "dependencies": {
-        "@ckeditor/ckeditor5-vue": "^7.3.1",
+        "@ckeditor/ckeditor5-vue": "^9.0.1",
         "@fancyapps/ui": "^6.1.13",
         "@inertiajs/vue3": "^2.0.0",
         "@inertiaui/modal-vue": "^0.21.0",
@@ -34,7 +34,7 @@
         "@vitejs/plugin-vue": "^5.2.1",
         "@vueuse/core": "^12.8.2",
         "@vueuse/head": "^0.9.8",
-        "ckeditor5": "^47.6.1",
+        "ckeditor5": "^49.3.2",
         "class-variance-authority": "^0.7.1",
         "clsx": "^2.1.1",
         "concurrently": "^9.0.1",
