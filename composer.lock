@@ -3277,16 +3277,16 @@
         },
         {
             "name": "jeffgreco13/filament-breezy",
-            "version": "v3.2.11",
+            "version": "v3.2.12",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Jacobtims/filament-breezy.git",
-                "reference": "d5b57e83348013ed461d23034f37ed89051100c4"
+                "reference": "64e764b7035436df725bb56f103125c971ce76a3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Jacobtims/filament-breezy/zipball/d5b57e83348013ed461d23034f37ed89051100c4",
-                "reference": "d5b57e83348013ed461d23034f37ed89051100c4",
+                "url": "https://api.github.com/repos/Jacobtims/filament-breezy/zipball/64e764b7035436df725bb56f103125c971ce76a3",
+                "reference": "64e764b7035436df725bb56f103125c971ce76a3",
                 "shasum": ""
             },
             "require": {
@@ -3352,9 +3352,9 @@
             ],
             "support": {
                 "issues": "https://github.com/Jacobtims/filament-breezy/issues",
-                "source": "https://github.com/Jacobtims/filament-breezy/tree/v3.2.11"
+                "source": "https://github.com/Jacobtims/filament-breezy/tree/v3.2.12"
             },
-            "time": "2026-12-25T14:17:00+00:00"
+            "time": "2026-12-26T08:01:43+00:00"
         },
         {
             "name": "kalnoy/nestedset",
