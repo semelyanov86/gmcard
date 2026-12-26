@@ -20,27 +20,28 @@ class MockVtigerAdapter implements VtigerCrmInterface
         ];
     }
 
-    public function createContact(VtigerContactData $dto): array
+    public function createContact(VtigerContactData $dto): string
     {
-        return [
-            'id' => '12x456',
-            'firstname' => $dto->firstname,
-            'lastname' => $dto->lastname,
-            'email' => $dto->email,
-        ];
+        return '12x456';
     }
 
-    public function createPotential(VtigerPotentialData $dto): array
+    public function createPotential(VtigerPotentialData $dto): string
     {
-        return [
-            'id' => '13x789',
-            'potentialname' => $dto->potentialname,
-            'sales_stage' => $dto->sales_stage,
-        ];
+        return '13x789';
     }
 
     public function findContactByEmail(string $email): ?string
     {
-        return '12x456';
+        return null;
+    }
+
+    public function findPotentialBySource(string $source): ?string
+    {
+        return null;
+    }
+
+    public function findPotentialOfContact(string $contactId, string $namePrefix): ?string
+    {
+        return null;
     }
 }

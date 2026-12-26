@@ -8,7 +8,9 @@ use App\Actions\BonusBalance\CreditBonusBalanceAction;
 use App\Data\RegistrationData;
 use App\Enums\RoleType;
 use App\Jobs\SendUserToVtigerJob;
+use App\Models\CrmSync;
 use App\Models\User;
+use App\Services\CRM\CrmSyncLifecycle;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -17,11 +19,11 @@ use Lorisleiva\Actions\Concerns\AsAction;
 use Throwable;
 
 /**
- * Registers a person, whichever way they came. The account, its role and its bonus are saved together or not at
- * all. The email and the CRM job are sent only after the commit.
+ * Registers a person, whichever way they came. The account, its role, its bonus and the note that the CRM has to get
+ * it are saved together or not at all. The email and the CRM job are sent only after the commit.
  *
- * The CRM job is dispatched only here. A listener of Registered must not dispatch it, because the event may be
- * dispatched again.
+ * The CRM job of a new account is dispatched only here. A listener of Registered must not dispatch it, because the
+ * event may be dispatched again.
  *
  * @method static User run(RegistrationData $registration)
  */
@@ -31,6 +33,8 @@ final readonly class RegisterUserAction
 
     /** Competing registrations of one email may deadlock in MySQL. */
     private const int TRANSACTION_ATTEMPTS = 3;
+
+    public function __construct(private CrmSyncLifecycle $crmSyncLifecycle) {}
 
     /**
      * @throws UniqueConstraintViolationException When an account already has this email or this id of the provider
@@ -43,9 +47,16 @@ final readonly class RegisterUserAction
             $user->assignRole(RoleType::USER->value);
             $this->creditRegistrationBonus($user);
 
+            if (CrmSync::isTableReady()) {
+                $this->crmSyncLifecycle->open($user->id);
+            }
+
             DB::afterCommit(static function () use ($user): void {
-                // The job goes first, so a mail server that does not answer cannot lose it.
-                dispatch(new SendUserToVtigerJob($user->id));
+                // The job goes first, so a mail server that does not answer cannot lose it. Without the queue the
+                // account still works, and the sync gets another job later.
+                rescue(static function () use ($user): void {
+                    dispatch(new SendUserToVtigerJob($user->id));
+                });
                 event(new Registered($user));
             });
 

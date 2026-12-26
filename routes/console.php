@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Console\Commands\PromoRaise;
 use App\Console\Commands\PromoRestart;
+use App\Console\Commands\UserSyncCrm;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -15,3 +16,6 @@ Artisan::command('inspire', function (): void {
 // Both may be late or run twice, see the actions. The server has to call "php artisan schedule:run" every minute.
 Schedule::command(PromoRestart::class)->everyFiveMinutes()->withoutOverlapping(30);
 Schedule::command(PromoRaise::class)->everyFiveMinutes()->withoutOverlapping(30);
+
+// Only the syncs that have lost their job, the queue repeats the others itself.
+Schedule::command(UserSyncCrm::class, ['--stale'])->hourly()->withoutOverlapping(30);

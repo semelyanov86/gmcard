@@ -10,21 +10,18 @@ use App\Data\VtigerContactData;
 use App\Data\VtigerPotentialData;
 use App\Exceptions\VtigerCrmException;
 use Salaros\Vtiger\VTWSCLib\WSClient;
+use Salaros\Vtiger\VTWSCLib\WSException;
 use Throwable;
 
-final readonly class VtigerCrmAdapter implements VtigerCrmInterface
+final class VtigerCrmAdapter implements VtigerCrmInterface
 {
-    protected WSClient $client;
+    /** For one request. App\Jobs\SendUserToVtigerJob makes up to six of them and has a time limit of its own. */
+    private const int TIMEOUT_SECONDS = 10;
 
-    public function __construct()
-    {
-        $url = config_string('services.vtiger.url');
-        $username = config_string('services.vtiger.username');
-        $accessKey = config_string('services.vtiger.access_key');
-
-
-        $this->client = new WSClient($url, $username, $accessKey);
-    }
+    /**
+     * @param  WSClient|null  $client  Logs in as soon as it is created, so by default it waits for the first request
+     */
+    public function __construct(private ?WSClient $client = null) {}
 
     /**
      * @return array<string, scalar>
@@ -33,7 +30,7 @@ final readonly class VtigerCrmAdapter implements VtigerCrmInterface
     public function createLead(PopUpData $dto): array
     {
         try {
-            $result = $this->client->entities->createOne('Leads', [
+            $result = $this->client()->entities->createOne('Leads', [
                 'lastname' => $dto->name,
                 'email' => $dto->email,
                 'phone' => $dto->phone?->toE164(),
@@ -48,13 +45,12 @@ final readonly class VtigerCrmAdapter implements VtigerCrmInterface
     }
 
     /**
-     * @return array<string, scalar>
      * @throws VtigerCrmException
      */
-    public function createContact(VtigerContactData $dto): array
+    public function createContact(VtigerContactData $dto): string
     {
         try {
-            $result = $this->client->entities->createOne('Contacts', [
+            return $this->create('Contacts', [
                 'firstname' => $dto->firstname,
                 'lastname' => $dto->lastname,
                 'email' => $dto->email,
@@ -64,21 +60,18 @@ final readonly class VtigerCrmAdapter implements VtigerCrmInterface
                 'leadsource' => $dto->leadsource,
                 'assigned_user_id' => $dto->assigned_user_id,
             ]);
-
-            return $result ?? [];
         } catch (Throwable $e) {
             throw VtigerCrmException::failedToCreateContact($dto->email, $e);
         }
     }
 
     /**
-     * @return array<string, scalar>
      * @throws VtigerCrmException
      */
-    public function createPotential(VtigerPotentialData $dto): array
+    public function createPotential(VtigerPotentialData $dto): string
     {
         try {
-            $result = $this->client->entities->createOne('Potentials', [
+            return $this->create('Potentials', [
                 'potentialname' => $dto->potentialname,
                 'sales_stage' => $dto->sales_stage,
                 'related_to' => $dto->related_to,
@@ -88,9 +81,8 @@ final readonly class VtigerCrmAdapter implements VtigerCrmInterface
                 'assigned_user_id' => $dto->assigned_user_id,
                 'description' => $dto->description,
                 'leadsource' => $dto->leadsource,
+                'source' => $dto->source,
             ]);
-
-            return $result ?? [];
         } catch (Throwable $e) {
             throw VtigerCrmException::failedToCreatePotential($dto->potentialname, $e);
         }
@@ -102,11 +94,86 @@ final readonly class VtigerCrmAdapter implements VtigerCrmInterface
     public function findContactByEmail(string $email): ?string
     {
         try {
-            $result = $this->client->runQuery("SELECT id FROM Contacts WHERE email='{$email}';");
-
-            return $result[0]['id'] ?? null;
+            return $this->findId("SELECT id FROM Contacts WHERE email={$this->quote($email)};");
         } catch (Throwable $e) {
             throw VtigerCrmException::failedToFindContact($email, $e);
         }
+    }
+
+    /**
+     * @throws VtigerCrmException
+     */
+    public function findPotentialBySource(string $source): ?string
+    {
+        try {
+            return $this->findId("SELECT id FROM Potentials WHERE source={$this->quote($source)};");
+        } catch (Throwable $e) {
+            throw VtigerCrmException::failedToFindPotential($e);
+        }
+    }
+
+    /**
+     * @throws VtigerCrmException
+     */
+    public function findPotentialOfContact(string $contactId, string $namePrefix): ?string
+    {
+        try {
+            return $this->findId("SELECT id FROM Potentials WHERE contact_id={$this->quote($contactId)} AND potentialname LIKE {$this->quote($namePrefix . '%')};");
+        } catch (Throwable $e) {
+            throw VtigerCrmException::failedToFindPotential($e);
+        }
+    }
+
+    private function client(): WSClient
+    {
+        return $this->client ??= new WSClient(
+            config_string('services.vtiger.url'),
+            config_string('services.vtiger.username'),
+            config_string('services.vtiger.access_key'),
+            requestTimeout: self::TIMEOUT_SECONDS,
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $fields
+     * @throws WSException
+     */
+    private function create(string $module, array $fields): string
+    {
+        return $this->idOf($this->client()->entities->createOne($module, $fields));
+    }
+
+    /**
+     * @throws WSException
+     */
+    private function findId(string $query): ?string
+    {
+        $records = $this->client()->runQuery($query);
+
+        return $records === [] ? null : $this->idOf($records[0] ?? null);
+    }
+
+    /**
+     * The client returns null for an answer that is not JSON, for example for an error page. It confirms nothing.
+     *
+     * @throws WSException
+     */
+    private function idOf(mixed $record): string
+    {
+        $id = is_array($record) ? $record['id'] ?? null : null;
+
+        if (! is_string($id) || $id === '') {
+            throw new WSException('The CRM answered without the id of the record', 'INVALID_RESPONSE');
+        }
+
+        return $id;
+    }
+
+    /**
+     * The CRM copies the text into its SQL as it is, so it has to be safe both for the CRM and for MySQL.
+     */
+    private function quote(string $value): string
+    {
+        return "'" . str_replace(['\\', "'"], ['\\\\', "''"], $value) . "'";
     }
 }

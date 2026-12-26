@@ -18,5 +18,6 @@ final class VtigerPotentialData extends Data
         public ?string $assigned_user_id = null,
         public ?string $description = null,
         public ?string $leadsource = null,
+        public ?string $source = null,
     ) {}
 }
