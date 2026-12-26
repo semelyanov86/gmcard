@@ -83,7 +83,7 @@ if (addresses.value.length === 0) {
 </script>
 
 <template>
-    <div class="mt-8 flex flex-col rounded-2xl bg-white p-8 max-md:p-4" id="desyatyi">
+    <div class="mt-8 flex flex-col rounded-2xl bg-white p-8 max-md:p-4">
         <h3 class="text-base font-bold">Укажите в блоке: график работы, адрес и телефоны</h3>
         <p class="all_text text-black/50">для одной акции можно заполнить не более 4-х блоков</p>
 

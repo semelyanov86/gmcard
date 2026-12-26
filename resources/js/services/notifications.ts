@@ -1,3 +1,5 @@
+import type { Flash } from '@/types';
+import { router } from '@inertiajs/vue3';
 import { useToast } from 'vue-toastification';
 
 export type NotifyOptions = {
@@ -36,3 +38,18 @@ export const notify: NotificationService = {
         });
     },
 };
+
+/** The history keeps the props of a page, so a shown message is removed from them. Otherwise going back would repeat it. */
+export function showFlashOnce({ success, error }: Flash): void {
+    if (success) {
+        notify.success(success);
+    }
+
+    if (error) {
+        notify.error(error);
+    }
+
+    if (success || error) {
+        router.replaceProp('flash', {});
+    }
+}

@@ -10,7 +10,7 @@ interface Props {
     error?: string;
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), { maxCities: 20 });
 
 const emit = defineEmits<{
     'update:modelValue': [value: number[]];
@@ -28,7 +28,7 @@ const filteredCities = computed(() => {
 const selectedCities = computed(() => props.cities.filter((city) => selectedCityIds.value.has(city.id)));
 
 function selectCity(city: CityModel) {
-    if (selectedCityIds.value.size >= (props.maxCities ?? 20)) {
+    if (selectedCityIds.value.size >= props.maxCities) {
         return;
     }
     selectedCityIds.value.add(city.id);

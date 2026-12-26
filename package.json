@@ -9,7 +9,8 @@
         "format:check": "prettier --check resources/",
         "lint": "eslint . --fix",
         "check": "eslint .",
-        "check:type": "vue-tsc"
+        "check:type": "vue-tsc",
+        "test": "node tests/js/run.mjs"
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",

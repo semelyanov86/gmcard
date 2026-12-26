@@ -26,14 +26,14 @@ class UpdatePromoRequestTest extends PromoDatabaseTestCase
         $this->promoActionButton = PromoActionButton::factory()->create();
     }
 
-    public function test_does_not_require_agree_to_terms(): void
+    public function test_requires_agree_to_terms(): void
     {
-        $data = $this->getValidData();
+        $data = $this->getValidData(['agree_to_terms' => false]);
 
         $validator = $this->makeValidator($data);
 
-        $this->assertTrue($validator->passes());
-        $this->assertArrayNotHasKey('agree_to_terms', $validator->errors()->toArray());
+        $this->assertFalse($validator->passes());
+        $this->assertSame(['agree_to_terms'], $validator->errors()->keys());
     }
 
     public function test_inherits_parent_validation_rules(): void
@@ -89,6 +89,7 @@ class UpdatePromoRequestTest extends PromoDatabaseTestCase
             'city_ids' => $cities->pluck('id')->toArray(),
             'discount' => ['amount' => 10, 'currency' => '%'],
             'simple_action_button_id' => $this->promoActionButton->id,
+            'agree_to_terms' => true,
         ], $override);
     }
 

@@ -104,7 +104,6 @@ class CreatePromoRequest extends FormRequest
                 'date_format:H:i',
                 'different:schedule.timeRange.start',
             ],
-            'filter_city' => ['nullable', 'string'],
             'city_ids' => ['required', 'array', 'min:1'],
             'city_ids.*' => ['required', 'integer', 'exists:cities,id'],
             'youtube_url' => ['nullable', 'string', 'url', 'max:2083'],
@@ -113,7 +112,8 @@ class CreatePromoRequest extends FormRequest
             'social_links.*.*' => ['nullable', 'string', 'url', 'max:2083'],
             'photos' => ['nullable', 'array', 'max:10'],
             'photos.*' => ['nullable', 'file', 'image', 'max:10240'],
-            'agree_to_terms' => [Rule::requiredIf(fn () => ! $this->input('is_draft', false)), 'accepted'],
+            // A draft is not sent anywhere, so its owner does not have to agree yet.
+            'agree_to_terms' => [Rule::excludeIf($this->boolean('is_draft')), 'accepted'],
             'is_draft' => ['nullable', 'boolean'],
             'simple_action_button_id' => [
                 'nullable', 'integer', Rule::requiredIf($type?->hasField(PromoTypeField::ACTION_BUTTON) ?? false),

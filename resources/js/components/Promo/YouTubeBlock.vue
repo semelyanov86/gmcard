@@ -27,7 +27,7 @@ watch(isOpen, (newValue) => {
 </script>
 
 <template>
-    <div class="mt-8 flex flex-col rounded-2xl bg-white p-8 max-md:p-4" id="sedmoi">
+    <div class="mt-8 flex flex-col rounded-2xl bg-white p-8 max-md:p-4" id="youtube-video">
         <div class="flex flex-row items-center justify-between max-md:flex-col max-md:items-start">
             <p class="all_text max-w-md text-black/50 max-md:mb-4 max-md:w-full">
                 <strong class="text-base text-black">Если у вас есть видео на YouTube о том, чем вы занимаетесь</strong>
@@ -35,7 +35,7 @@ watch(isOpen, (newValue) => {
             </p>
             <ToggleSwitch v-model="isOpen" />
         </div>
-        <div v-show="isOpen" class="my-4" id="youtube_link">
+        <div v-show="isOpen" class="my-4">
             <div class="h-px w-full bg-black/30"></div>
             <div class="mt-4 flex flex-col">
                 <label for="" class="font-bold">Ссылка на ролик</label>

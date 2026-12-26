@@ -227,6 +227,7 @@ class PromoControllerTest extends PromoDatabaseTestCase
             'city_ids' => $cities->pluck('id')->toArray(),
             'discount' => ['amount' => 10, 'currency' => '%'],
             'simple_action_button_id' => $this->promoActionButton->id,
+            'agree_to_terms' => true,
         ];
     }
 }

@@ -38,8 +38,6 @@ class PromoController extends Controller
             'categories' => GetCategoriesAction::run(),
             'cities' => GetCitiesAction::run(),
             'promoTypes' => GetPromoTypesAction::run($form->promoTypeId),
-            'discountFilters' => config('promo.discount_filters'),
-            'defaultDescription' => config('promo.default_description'),
             'weekdays' => config('promo.weekdays'),
             'socialNetworks' => config('promo.social_networks'),
             'navbarMenu' => GetMenuItemsAction::run(MenuType::NAVBAR),
@@ -63,7 +61,7 @@ class PromoController extends Controller
         UpdatePromoAction::run($dto);
 
         return to_route('profile')
-            ->with('success', 'Акция обновлена');
+            ->with('success', $dto->isDraft ? 'Черновик обновлён' : 'Акция обновлена');
     }
 
     public function destroy(Promo $promo): RedirectResponse

@@ -49,8 +49,6 @@ final class PromoFormData extends Data
         public array $gallery = [],
         public bool $useBonusBalance = false,
         public bool $isDraft = false,
-        public bool $agreeToTerms = true,
-        public string $filterCity = '',
         public ?int $simpleActionButtonId = null,
     ) {}
 
