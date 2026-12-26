@@ -249,7 +249,11 @@ class PromoPreviewTest extends PromoDatabaseTestCase
             is_array($page['addresses']) ? $page['addresses'] : [],
         );
 
-        return [...Arr::except($page, ['id', 'availableTill', 'placementDays']), 'addresses' => $addresses];
+        // The page takes the links by their names, and MySQL stores the keys of JSON in its own order.
+        $links = is_array($page['socialLinks']) ? $page['socialLinks'] : [];
+        ksort($links);
+
+        return [...Arr::except($page, ['id', 'availableTill', 'placementDays']), 'addresses' => $addresses, 'socialLinks' => $links];
     }
 
     /**
