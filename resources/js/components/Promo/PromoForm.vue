@@ -209,7 +209,12 @@ const conditionsModalOpen = ref(false);
             </div>
         </div>
         <p v-if="form.errors.show_in_banner" class="mt-2 text-sm text-red-300">{{ form.errors.show_in_banner }}</p>
-        <PremiumOptions />
+        <PremiumOptions
+            v-if="form.premium_options && options.premiumOptionsAccess"
+            v-model="form.premium_options"
+            :access="options.premiumOptionsAccess"
+            :errors="form.errors"
+        />
         <PricingSummary
             v-model:use-bonus-balance="form.use_bonus_balance"
             :price="price"

@@ -8,10 +8,12 @@ use App\Actions\Promo\ApprovePromoAction;
 use App\Actions\Promo\CreatePromoAction;
 use App\Actions\Promo\DeletePromoAction;
 use App\Actions\Promo\DuplicatePromoAction;
+use App\Actions\Promo\RestartPromosAction;
 use App\Actions\Promo\UpdatePromoAction;
 use App\Data\ApprovePromoData;
 use App\Data\CreatePromoData;
 use App\Enums\Promo\PromoPlacementStatus;
+use App\Enums\Promo\PromoState;
 use App\Models\Promo;
 use App\Models\PromoPlacement;
 use App\Models\TariffPlan;
@@ -152,6 +154,20 @@ class PromoPlacementConcurrencyTest extends PromoDatabaseTestCase
         $this->assertSame('Новое название', $promo->refresh()->name);
         $this->assertSame(1, $this->user->draftPromos()->count());
         $this->assertReserved(money: 7000, bonuses: 0);
+    }
+
+    public function test_simultaneous_restarts_start_one_placement(): void
+    {
+        $this->user->tariffPlan()->update(['auto_restart_enabled' => true]);
+        $promo = Promo::factory()->completed()->createOne(['user_id' => $this->user->id, 'restart_after_finish_days' => 5]);
+        $operation = static fn (): int => RestartPromosAction::run();
+
+        $this->competeForTheUser($operation, $operation);
+
+        $this->assertSame(1, $this->placements()->count());
+        $this->assertSame(PromoState::ACTIVE, $promo->refresh()->state());
+        // The run that came second must not take the new term for a missing free place.
+        $this->assertNull($promo->restart_skip_reason);
     }
 
     /**

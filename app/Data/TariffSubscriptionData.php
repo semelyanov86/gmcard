@@ -26,52 +26,33 @@ final class TariffSubscriptionData extends Data
 
     public static function fromModel(TariffPlan $plan): self
     {
-        $isFree = $plan->isFree();
-
         return new self(
-            is_free: $isFree,
+            is_free: $plan->isFree(),
             can_buy_online: false,
-            offers: $isFree ? [] : self::offers(self::kopecks($plan->price), self::kopecks($plan->yearlyMonthlyPrice())),
+            offers: array_map(static fn (TariffPeriod $period): TariffOfferData => self::offer($plan, $period), $plan->soldPeriods()),
         );
     }
 
-    /**
-     * @return list<TariffOfferData>
-     */
-    private static function offers(int $monthly, int $yearly): array
+    private static function offer(TariffPlan $plan, TariffPeriod $period): TariffOfferData
     {
-        $offers = [];
+        $price = $plan->monthlyPriceFor($period) ?? 0;
 
-        if ($monthly > 0) {
-            $offers[] = new TariffOfferData(TariffPeriod::MONTH, self::rubles($monthly), null);
-        }
-
-        if ($yearly > 0) {
-            $offers[] = new TariffOfferData(TariffPeriod::YEAR, self::rubles($yearly), self::discount($monthly, $yearly));
-        }
-
-        return $offers;
+        return new TariffOfferData(
+            period: $period,
+            monthly_price: MoneyValueObject::fromCents($price)->toFloat(),
+            discount_percent: self::discount($plan->monthlyPriceFor(TariffPeriod::MONTH) ?? 0, $price),
+        );
     }
 
     /**
      * Rounds down, so the page never promises more than the prices give.
      */
-    private static function discount(int $monthly, int $yearly): ?int
+    private static function discount(int $singleMonth, int $price): ?int
     {
-        if ($yearly >= $monthly) {
+        if ($price >= $singleMonth) {
             return null;
         }
 
-        return intdiv(($monthly - $yearly) * 100, $monthly) ?: null;
-    }
-
-    private static function kopecks(?MoneyValueObject $price): int
-    {
-        return (int) $price?->getMoney()->getAmount();
-    }
-
-    private static function rubles(int $kopecks): float
-    {
-        return MoneyValueObject::fromCents($kopecks)->toFloat();
+        return intdiv(($singleMonth - $price) * 100, $singleMonth) ?: null;
     }
 }

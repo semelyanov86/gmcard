@@ -206,6 +206,14 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     }
 
     /**
+     * @return HasMany<TariffRequest, $this>
+     */
+    public function tariffRequests(): HasMany
+    {
+        return $this->hasMany(TariffRequest::class);
+    }
+
+    /**
      * @return HasMany<PromoUsage, $this>
      */
     public function promoUsages(): HasMany

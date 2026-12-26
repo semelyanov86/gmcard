@@ -16,6 +16,7 @@ final class PromoListItemData extends Data
      * @param  string  $description  Text without formatting
      * @param  string  $status  See App\Enums\Promo\PromoState
      * @param  string|null  $availableTill  End of the placement, null until it has a start
+     * @param  string|null  $restartNote  Why the promo was not started again by itself
      * @param  int  $revision  Version for the decision of a moderator
      */
     public function __construct(
@@ -36,6 +37,7 @@ final class PromoListItemData extends Data
         public ?string $code,
         public ?string $rejectionReason = null,
         public ?string $rejectionMessage = null,
+        public ?string $restartNote = null,
         /** @var list<string>|null */
         public ?array $photos = null,
     ) {}
@@ -87,6 +89,7 @@ final class PromoListItemData extends Data
             code: $promo->code,
             rejectionReason: $promo->rejection_reason,
             rejectionMessage: $promo->rejection_message,
+            restartNote: $promo->restartSkipReason()?->message(),
             photos: $photos,
         );
     }

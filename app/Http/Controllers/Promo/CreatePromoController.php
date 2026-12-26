@@ -11,6 +11,7 @@ use App\Actions\Promo\CreatePromoAction;
 use App\Actions\Promo\GetPromoTypesAction;
 use App\Actions\PromoButton\GetPromoActionButtonsAction;
 use App\Data\CreatePromoData;
+use App\Data\PremiumOptionsAccessData;
 use App\Enums\MenuType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Promo\CreatePromoRequest;
@@ -24,6 +25,9 @@ class CreatePromoController extends Controller
 {
     public function index(GeneralSettings $settings): Response
     {
+        $user = auth()->user();
+        assert($user !== null);
+
         return Inertia::render('Promo/CreatePromo', [
             'contact' => [
                 'email' => $settings->email,
@@ -38,6 +42,7 @@ class CreatePromoController extends Controller
             'navbarMenu' => GetMenuItemsAction::run(MenuType::NAVBAR),
             'sidebarMenu' => GetMenuItemsAction::run(MenuType::PROMO_SIDEBAR),
             'simpleActionButtons' => GetPromoActionButtonsAction::run(),
+            'premiumOptionsAccess' => PremiumOptionsAccessData::fromUser($user),
         ]);
     }
 

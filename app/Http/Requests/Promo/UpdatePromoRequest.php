@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Promo;
 
 use App\Actions\Promo\LoadPromoTypesAction;
+use App\Data\PremiumOptionsData;
 use App\Models\Address;
 use App\Models\Promo;
 use App\Models\PromoPhoto;
@@ -75,6 +76,14 @@ class UpdatePromoRequest extends CreatePromoRequest
             ->filter()
             ->values()
             ->all();
+    }
+
+    #[Override]
+    protected function storedPremiumOptions(): ?PremiumOptionsData
+    {
+        $promo = $this->route('promo');
+
+        return $promo instanceof Promo ? PremiumOptionsData::fromPromo($promo) : null;
     }
 
     #[Override]

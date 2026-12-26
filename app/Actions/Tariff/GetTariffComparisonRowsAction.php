@@ -17,7 +17,8 @@ final readonly class GetTariffComparisonRowsAction
     use AsAction;
 
     /**
-     * Titles of the comparison table. They belong to the whole table and not to one of the plans.
+     * Titles of the comparison table. They belong to the whole table and not to one of the plans. The features go
+     * first, then the rows that show a column of the plan.
      *
      * @return list<TariffComparisonRowData>
      */
@@ -26,7 +27,8 @@ final readonly class GetTariffComparisonRowsAction
         $features = PlanFeature::query()
             ->where('category', PlanFeatureCategory::DETAILED)
             ->orderBy('id')
-            ->get();
+            ->get()
+            ->sortBy(static fn (PlanFeature $feature): int => (int) array_search($feature->system_name, ['', ...PlanFeature::PLAN_COLUMN_ROWS], true));
 
         return array_values($features->map(static fn (PlanFeature $feature): TariffComparisonRowData => new TariffComparisonRowData(
             system_name: $feature->system_name,

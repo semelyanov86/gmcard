@@ -44,7 +44,7 @@ final readonly class GetApprovedPromosForHomeAction
                 ->where('discount_amount', '>=', (float) $filters['min_discount']);
         }
 
-        $promos = $query->latest()->take(24)->get();
+        $promos = $query->inCatalogOrder()->take(24)->get();
 
         return PromoListItemData::fromPromos($promos);
     }

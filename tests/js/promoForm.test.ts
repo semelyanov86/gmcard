@@ -237,6 +237,7 @@ test('an edited promo keeps what is stored, but not the consent', () => {
         addresses: [{ id: 1, address: 'Тестовая, 1', schedule: null, phone: '+7 (900) 000-00-01', phone2: '+7 (900) 000-00-02' }],
         schedule: { enabled: true, days: ['mon'], timeRange: { enabled: true, start: '10:00', end: '18:00' } },
         show_in_banner: true,
+        premium_options: { raise_every_hours: 24, restart_for_days: null },
     };
     const promo: EditedPromo = {
         ...stored,
@@ -252,6 +253,8 @@ test('an edited promo keeps what is stored, but not the consent', () => {
     };
 
     assert.deepEqual(editedPromoValues(promo), { ...stored, photos: gallery, agree_to_terms: false });
+    // Options that the server did not tell must not be sent back as switched off.
+    assert.equal(editedPromoValues({ ...promo, premium_options: undefined }).premium_options, null);
 });
 
 test('an error of a nested field belongs to its block', () => {

@@ -5,7 +5,7 @@ import type { TariffSubscriptionModel } from '@/types/tariff/TariffSubscriptionM
 export interface TariffPlanModel {
     id: number;
     slug: string;
-    /** The plan of the signed-in user, for everybody else the free one */
+    /** The terms of this plan apply to the signed-in user. A guest has no such plan */
     is_current: boolean;
     name: string;
     description: string | null;

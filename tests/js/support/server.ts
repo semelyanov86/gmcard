@@ -2,6 +2,7 @@
 import type { Flash } from '@/types';
 import type { PlacementPrice } from '@/types/promo/PlacementPrice';
 import type { PromoPage } from '@/types/promo/PromoPage';
+import type { TariffPriceModel } from '@/types/tariff/TariffPriceModel';
 import { http, router } from '@inertiajs/vue3';
 
 interface Visit {
@@ -15,6 +16,8 @@ interface Visit {
 interface Question {
     query: URLSearchParams;
     answer: (price: Partial<PlacementPrice>) => Promise<void>;
+    answerTariff: (price: Partial<TariffPriceModel>) => Promise<void>;
+    fail: (status: number, body?: object) => Promise<void>;
 }
 
 interface Preview {
@@ -45,6 +48,14 @@ const freePrice: PlacementPrice = {
     available_bonuses: 0,
     expected_money: 0,
     expected_bonuses: 0,
+};
+
+export const tariffPrice: TariffPriceModel = {
+    total: '200,00 ₽',
+    full_total: null,
+    promo_code: null,
+    discount_percent: null,
+    expected_total: 20000,
 };
 
 /** Lets the pending promises and the watchers of Vue finish. */
@@ -98,6 +109,8 @@ http.setClient({
                 questions.push({
                     query: new URL(url, 'https://gmcard.test').searchParams,
                     answer: (price) => respond(200, { ...freePrice, ...price }),
+                    answerTariff: (price) => respond(200, { ...tariffPrice, ...price }),
+                    fail: (status, body = {}) => respond(status, body),
                 });
             }
         }),

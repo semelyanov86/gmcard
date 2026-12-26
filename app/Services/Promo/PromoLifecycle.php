@@ -6,9 +6,11 @@ namespace App\Services\Promo;
 
 use App\Data\PlacementOrderData;
 use App\Enums\Promo\PromoModerationStatus;
+use App\Enums\Promo\PromoRestartSkipReason;
 use App\Enums\Promo\PromoState;
 use App\Exceptions\PromoTransitionException;
 use App\Models\Promo;
+use App\Models\User;
 use App\ValueObjects\MoneyValueObject;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
@@ -87,11 +89,7 @@ final readonly class PromoLifecycle
         $now = CarbonImmutable::now();
 
         if ($promo->started_at === null) {
-            $days = $promo->placementDays() ?? throw PromoTransitionException::placementDaysAreUnknown();
-
-            $promo->placement_days = $days;
-            $promo->started_at = $now;
-            $promo->available_till = $now->addDays($days);
+            $this->startTerm($promo, $promo->placementDays() ?? throw PromoTransitionException::placementDaysAreUnknown(), $now);
         }
 
         $promo->moderation_status = PromoModerationStatus::APPROVED;
@@ -138,7 +136,65 @@ final readonly class PromoLifecycle
         }
 
         $promo->available_till = CarbonImmutable::now();
+        $promo->forbidRestartAfterManualEnd();
         $promo->save();
+    }
+
+    /**
+     * Starts a new term of a completed promo by itself. Its content was approved and has not changed since then, so
+     * it does not go to moderation again.
+     *
+     * Nobody confirms a price here, so only a free placement is made. Otherwise the promo stays completed, keeps the
+     * reason and is not tried again. A promo that a parallel run has already restarted is left alone.
+     *
+     * @return bool Whether the promo is shown again
+     *
+     * @throws ValidationException
+     * @throws PromoTransitionException
+     */
+    public function restart(Promo $promo): bool
+    {
+        if (! $promo->isAwaitingRestart()) {
+            return false;
+        }
+
+        $order = new PlacementOrderData($promo->restart_after_finish_days, $promo->show_on_home);
+        $promo->restart_skip_reason = $this->findRestartObstacle($promo, $order);
+
+        if ($promo->restart_skip_reason !== null) {
+            $promo->save();
+
+            return false;
+        }
+
+        $this->orderPlacement($promo, $order);
+        $this->billing->reserve($promo, $order);
+        $this->startTerm($promo, $order->days, CarbonImmutable::now());
+        $promo->save();
+        $this->billing->settle($promo);
+
+        return true;
+    }
+
+    private function findRestartObstacle(Promo $promo, PlacementOrderData $order): ?PromoRestartSkipReason
+    {
+        if (! User::query()->findOrFail($promo->user_id)->effectiveTariffPlan()?->auto_restart_enabled) {
+            return PromoRestartSkipReason::NOT_IN_PLAN;
+        }
+
+        try {
+            return $this->billing->quote($promo, $order)->cost?->isFree ? null : PromoRestartSkipReason::NO_FREE_PLACE;
+        } catch (ValidationException) {
+            // The places of the plan in the banner are taken, or the plan has no price for a place above the limit.
+            return PromoRestartSkipReason::NO_FREE_PLACE;
+        }
+    }
+
+    private function startTerm(Promo $promo, int $days, CarbonImmutable $now): void
+    {
+        $promo->placement_days = $days;
+        $promo->started_at = $now;
+        $promo->available_till = $now->addDays($days);
     }
 
     /**
@@ -204,6 +260,7 @@ final readonly class PromoLifecycle
         $promo->placement_days = null;
         $promo->daily_cost = MoneyValueObject::fromCents(0);
         $promo->payment_required = false;
+        $promo->setRestartSkipReason(null);
     }
 
     private function forgetDecision(Promo $promo): void

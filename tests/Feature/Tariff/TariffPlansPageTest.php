@@ -5,15 +5,20 @@ declare(strict_types=1);
 namespace Tests\Feature\Tariff;
 
 use App\Enums\MenuType;
+use App\Enums\TariffRequestStatus;
+use App\Filament\Resources\TariffPlans\Pages\EditTariffPlan;
 use App\Models\Menu;
 use App\Models\PlanFeature;
 use App\Models\TariffPlan;
+use App\Models\TariffRequest;
 use App\Models\User;
 use Database\Seeders\Promo\PlanFeaturesSeeder;
 use Database\Seeders\Promo\TariffPlansSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
+use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class TariffPlansPageTest extends TestCase
@@ -67,6 +72,19 @@ class TariffPlansPageTest extends TestCase
                 false,
                 [['period' => 'month', 'monthly_price' => 50, 'discount_percent' => null]],
             ],
+        ];
+    }
+
+    /**
+     * @return array<string, array{TariffRequestStatus, bool}>
+     */
+    public static function requestsOnThePage(): array
+    {
+        return [
+            'waiting' => [TariffRequestStatus::PENDING, true],
+            'rejected' => [TariffRequestStatus::REJECTED, true],
+            'connected' => [TariffRequestStatus::CONNECTED, false],
+            'cancelled' => [TariffRequestStatus::CANCELLED, false],
         ];
     }
 
@@ -248,9 +266,116 @@ class TariffPlansPageTest extends TestCase
         /** @var User $withoutPlan */
         $withoutPlan = User::factory()->create();
 
-        $this->assertSame(['free' => true, 'expert' => false], $this->currentPlans());
+        $this->assertSame(['free' => false, 'expert' => false], $this->currentPlans());
         $this->assertSame(['free' => false, 'expert' => true], $this->actingAs($withPlan)->currentPlans());
         $this->assertSame(['free' => true, 'expert' => false], $this->actingAs($withoutPlan)->currentPlans());
+    }
+
+    public function test_page_tells_a_guest_a_user_without_a_plan_and_a_free_plan_apart(): void
+    {
+        $free = $this->createPlan(['slug' => 'free']);
+        /** @var User $withoutPlan */
+        $withoutPlan = User::factory()->create();
+        /** @var User $onFreePlan */
+        $onFreePlan = User::factory()->create(['tariff_plan_id' => $free->id]);
+
+        $this->assertNull($this->viewer());
+        $this->assertSame(['has_plan' => false, 'request' => null], $this->actingAs($withoutPlan)->viewer());
+        $this->assertSame(['has_plan' => true, 'request' => null], $this->actingAs($onFreePlan)->viewer());
+    }
+
+    #[DataProvider('requestsOnThePage')]
+    public function test_page_shows_only_a_waiting_or_a_rejected_request(TariffRequestStatus $status, bool $isShown): void
+    {
+        $plan = $this->createPlan(['slug' => 'pro']);
+        TariffRequest::factory()->create(['total' => 100]);
+        $request = TariffRequest::factory()->createOne([
+            'tariff_plan_id' => $plan->id,
+            'plan_name' => 'Pro',
+            'total' => 16000,
+            'promo_code' => 'SALE',
+            'status' => $status,
+            'rejection_reason' => 'Причина',
+        ]);
+
+        $viewer = $this->actingAs($request->user()->sole())->viewer();
+
+        $this->assertSame($isShown ? [
+            'id' => $request->id,
+            'plan_id' => $plan->id,
+            'plan_name' => 'Pro',
+            'period' => 'month',
+            'total' => "160,00\u{A0}₽",
+            'promo_code' => 'SALE',
+            'status' => $status->value,
+            'rejection_reason' => 'Причина',
+        ] : null, $viewer['request'] ?? null);
+    }
+
+    public function test_price_changed_in_the_admin_panel_is_shown_at_once(): void
+    {
+        $plan = $this->createPlan(['slug' => 'pro', 'price' => 20000]);
+        Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        /** @var User $admin */
+        $admin = User::factory()->create();
+        $this->actingAs($admin->assignRole('admin'));
+
+        Livewire::test(EditTariffPlan::class, ['record' => $plan->id])
+            ->fillForm(['price' => '250', 'yearly_monthly_price' => '199,50', 'extra_ad_price' => '1', 'banner_price' => '2'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame([
+            ['period' => 'month', 'monthly_price' => 250, 'discount_percent' => null],
+            ['period' => 'year', 'monthly_price' => 199.5, 'discount_percent' => 20],
+        ], $this->get(route('tarif.plans'))->assertOk()->inertiaProps('tariffPlans.0.subscription.offers'));
+    }
+
+    public function test_comparison_goes_in_the_order_of_the_page(): void
+    {
+        foreach (['auto_bump_enabled', 'free_promos_limit', 'new_feature', 'extra_ad_price', 'custom_promotions'] as $name) {
+            PlanFeature::factory()->createOne(['system_name' => $name, 'category' => 'detailed']);
+        }
+
+        /** @var list<array{system_name: string}> $rows */
+        $rows = $this->get(route('tarif.plans'))->assertOk()->inertiaProps('comparisonRows');
+
+        $this->assertSame(
+            ['new_feature', 'custom_promotions', 'free_promos_limit', 'extra_ad_price', 'auto_bump_enabled'],
+            array_column($rows, 'system_name'),
+        );
+    }
+
+    public function test_window_explains_the_row_with_the_text_of_the_admin_panel(): void
+    {
+        PlanFeature::factory()->createOne([
+            'system_name' => 'free_promos_limit',
+            'display_name' => 'Сколько акций бесплатно?',
+            'description' => 'Столько акций идёт одновременно.',
+            'category' => 'detailed',
+        ]);
+
+        $this->get(route('tarif.plans.info-modal', ['row' => 'free_promos_limit']))
+            ->assertModal('Modals/TariffInfoModal', '/tariff/plans')
+            ->assertInertia(static fn (AssertableInertia $page): AssertableInertia => $page
+                ->where('title', 'Сколько акций бесплатно?')
+                ->where('description', 'Столько акций идёт одновременно.'));
+        $this->get(route('tarif.plans.info-modal'))
+            ->assertModal('Modals/TariffInfoModal', '/tariff/plans')
+            ->assertInertia(static fn (AssertableInertia $page): AssertableInertia => $page
+                ->where('title', null)
+                ->where('description', null));
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function viewer(): ?array
+    {
+        /** @var array<string, mixed>|null $viewer */
+        $viewer = $this->get(route('tarif.plans'))->assertOk()->inertiaProps('viewer');
+
+        return $viewer;
     }
 
     /**

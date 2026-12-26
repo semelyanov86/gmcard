@@ -21,10 +21,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use App\Actions\Promo\DeleteUnusedPromoPhotosAction;
 use App\Enums\PromoType as PromoTypeEnum;
 use App\Enums\Promo\PromoModerationStatus;
+use App\Enums\Promo\PromoRestartSkipReason;
 use App\Enums\Promo\PromoState;
 use Override;
 
@@ -46,6 +48,10 @@ use Override;
  * @property string|null $daily_end_time
  * @property PromoTypeEnum|null $type Name of the type for the previous release, read the type through systemType()
  * @property int|null $promo_type_id
+ * @property int $raise_on_top_hours Zero when the promo is not raised
+ * @property CarbonImmutable|null $raised_at The last moment when the schedule put the promo to the top
+ * @property int $restart_after_finish_days Zero when the promo is not restarted
+ * @property PromoRestartSkipReason|null $restart_skip_reason Use restartSkipReason() and setRestartSkipReason()
  * @property string|null $discount
  * @property PromoModerationStatus $moderation_status Changed only by App\Services\Promo\PromoLifecycle
  * @property int $moderation_revision Number of the version sent to moderation last, read it through moderationRevision()
@@ -72,8 +78,17 @@ class Promo extends Model
 
     public const int MAX_PLACEMENT_DAYS = 30;
 
+    /** A week. */
+    public const int MAX_RAISE_HOURS = 168;
+
+    /** The automatic restart is not made up for later: a promo that finished long ago must not appear by surprise. */
+    private const int RESTART_WINDOW_DAYS = 3;
+
     /** The previous release counted the end some moments before the row was saved. */
     private const int SAVING_SECONDS = 10;
+
+    /** Whether the column of the raises exists. Once it does, it is not asked again. */
+    private static bool $canBeRaised = false;
 
     /**
      * The content of the promo. The owner, the cover, the placement and the moderation are written only by the actions
@@ -300,6 +315,67 @@ class Promo extends Model
     }
 
     /**
+     * The last moment up to now when the promo had to go to the top, null while its interval is not over.
+     *
+     * The moments are counted from the start of the placement and not from the run of the schedule, so a late or a
+     * repeated run gives the same one.
+     */
+    public function dueRaise(): ?CarbonImmutable
+    {
+        if ($this->raise_on_top_hours <= 0 || $this->state() !== PromoState::ACTIVE || $this->started_at === null) {
+            return null;
+        }
+
+        $last = $this->raised_at?->isAfter($this->started_at) ? $this->raised_at : $this->started_at;
+        $interval = $this->raise_on_top_hours * CarbonInterface::MINUTES_PER_HOUR * CarbonInterface::SECONDS_PER_MINUTE;
+        $passed = intdiv(CarbonImmutable::now()->getTimestamp() - $last->getTimestamp(), $interval);
+
+        return $passed === 0 ? null : $last->addSeconds($passed * $interval);
+    }
+
+    /**
+     * The same rules as in the scope awaitingRestart().
+     */
+    public function isAwaitingRestart(): bool
+    {
+        return $this->state() === PromoState::COMPLETED
+            && $this->restart_after_finish_days > 0
+            && $this->restart_skip_reason === null
+            && $this->available_till?->isAfter(CarbonImmutable::now()->subDays(self::RESTART_WINDOW_DAYS));
+    }
+
+    /**
+     * Why the promo that is over has not started again, null when nobody expects it to.
+     *
+     * A deploy replaces the code before it migrates the database, so the column may be missing for some minutes.
+     */
+    public function restartSkipReason(): ?PromoRestartSkipReason
+    {
+        $isExpected = $this->restart_after_finish_days > 0 && $this->state() === PromoState::COMPLETED;
+
+        return $isExpected && isset($this->getAttributes()['restart_skip_reason']) ? $this->restart_skip_reason : null;
+    }
+
+    /**
+     * Null lets the promo start again. A new promo has no reason, so there is nothing to clear.
+     */
+    public function setRestartSkipReason(?PromoRestartSkipReason $reason): void
+    {
+        if (array_key_exists('restart_skip_reason', $this->getAttributes())) {
+            $this->restart_skip_reason = $reason;
+        }
+    }
+
+    /**
+     * Whoever has set the end of the term by hand does not expect the promo to come back. It counts also when
+     * the option is still off or a moderator has not decided yet: both may change later.
+     */
+    public function forbidRestartAfterManualEnd(): void
+    {
+        $this->setRestartSkipReason($this->isPlacementOver() ? PromoRestartSkipReason::COMPLETED_BY_HAND : null);
+    }
+
+    /**
      * The days and the banner make the price, so they do not change after the first publication. The previous
      * release charged a promo when it was sent to moderation, such a promo keeps what was paid for.
      */
@@ -485,6 +561,40 @@ class Promo extends Model
             ->where('available_till', '<=', now());
     }
 
+    /**
+     * Finished recently and has to start again. Whether the plan of the owner allows it, is decided on the restart.
+     *
+     * @param  Builder<$this>  $query
+     */
+    #[Scope]
+    protected function awaitingRestart(Builder $query): void
+    {
+        $query
+            ->completed()
+            ->where('available_till', '>', now()->subDays(self::RESTART_WINDOW_DAYS))
+            ->where('restart_after_finish_days', '>', 0)
+            ->whereNull('restart_skip_reason');
+    }
+
+    /**
+     * New and raised promos go first.
+     *
+     * A deploy replaces the code before it migrates the database, and the public pages must not fail for these
+     * minutes. The check of the column can be removed in the next release.
+     *
+     * @param  Builder<$this>  $query
+     */
+    #[Scope]
+    protected function inCatalogOrder(Builder $query): void
+    {
+        self::$canBeRaised = self::$canBeRaised || Schema::hasColumn('promos', 'raised_at');
+
+        $query
+            ->when(self::$canBeRaised, static fn (Builder $query): Builder => $query->orderByRaw('COALESCE(raised_at, created_at) DESC'))
+            ->latest()
+            ->latest('id');
+    }
+
     #[Override]
     protected function casts(): array
     {
@@ -508,7 +618,9 @@ class Promo extends Model
             'daily_cost' => MoneyValueObjectCast::class,
             'payment_required' => 'boolean',
             'raise_on_top_hours' => 'integer',
+            'raised_at' => 'immutable_datetime',
             'restart_after_finish_days' => 'integer',
+            'restart_skip_reason' => PromoRestartSkipReason::class,
             'crmid' => 'string',
             'type' => PromoTypeLabelCast::class,
             'description' => RichTextCast::class,

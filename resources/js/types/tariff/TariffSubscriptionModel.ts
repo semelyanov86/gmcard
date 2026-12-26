@@ -1,6 +1,9 @@
+/** See App\Enums\TariffPeriod */
+export type TariffPeriod = 'month' | 'year';
+
 /** Mirrors App\Data\TariffOfferData */
 export interface TariffOfferModel {
-    period: 'month' | 'year';
+    period: TariffPeriod;
     /** Rubles for one month of the period */
     monthly_price: number;
     discount_percent: number | null;

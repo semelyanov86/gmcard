@@ -18,4 +18,6 @@ export interface ProfilePromo {
     likes_count?: number;
     rejectionReason?: string | null;
     rejectionMessage?: string | null;
+    /** Why the completed promo was not restarted by itself */
+    restartNote?: string | null;
 }

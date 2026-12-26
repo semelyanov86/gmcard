@@ -19,8 +19,8 @@ class PlanFeature extends Model
     use HasFactory;
 
     /**
-     * Rows of the comparison table that show a column of the plan. Only their titles are
-     * used, a link to a plan means nothing for them.
+     * Rows of the comparison table that show a column of the plan, in the order of the page. Only their titles and
+     * descriptions are used, a link to a plan means nothing for them.
      */
     public const array PLAN_COLUMN_ROWS = [
         'free_promos_limit',

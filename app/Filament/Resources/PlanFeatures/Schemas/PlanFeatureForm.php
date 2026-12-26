@@ -27,12 +27,13 @@ class PlanFeatureForm
                     ->maxLength(255),
                 Select::make('category')
                     ->label('Где показывать')
-                    ->helperText('Строки таблицы сравнения заданы на странице тарифов, новая строка сама там не появится.')
+                    ->helperText('Новая строка таблицы сравнения показывает, есть ли эта возможность в тарифе.')
                     ->options(PlanFeatureCategory::options())
                     ->default(PlanFeatureCategory::INCLUDED->value)
                     ->required(),
                 Textarea::make('description')
                     ->label('Описание')
+                    ->helperText('Для строки таблицы сравнения его открывает знак вопроса. Без описания знака нет.')
                     ->rows(3)
                     ->columnSpanFull(),
             ]);
