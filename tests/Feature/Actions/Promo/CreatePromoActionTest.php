@@ -45,8 +45,8 @@ class CreatePromoActionTest extends PromoDatabaseTestCase
             'id' => $dto->id,
             'user_id' => $user->id,
             'name' => 'Test Promo',
-            'description' => 'Test description',
-            'extra_conditions' => 'Test conditions',
+            'description' => '<p>Test description</p>',
+            'extra_conditions' => '<p>Test conditions</p>',
         ]);
     }
 

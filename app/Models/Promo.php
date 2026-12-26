@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Casts\MoneyValueObjectCast;
 use App\Casts\PromoTypeLabelCast;
+use App\Casts\RichTextCast;
 use App\ValueObjects\MoneyValueObject;
 use App\ValueObjects\PromoScheduleValueObject;
 use Carbon\CarbonImmutable;
@@ -27,6 +28,8 @@ use Override;
 
 /**
  * @property int $id
+ * @property string $description HTML within the rules of App\Services\Content\RichText
+ * @property string|null $extra_conditions HTML within the same rules
  * @property MoneyValueObject|null $sales_order_from
  * @property MoneyValueObject|null $free_delivery_from
  * @property array<string, string> $smm_links
@@ -478,6 +481,8 @@ class Promo extends Model
             'restart_after_finish_days' => 'integer',
             'crmid' => 'string',
             'type' => PromoTypeLabelCast::class,
+            'description' => RichTextCast::class,
+            'extra_conditions' => RichTextCast::class,
             'discount_amount' => 'decimal:2',
             'discount_currency' => 'string',
         ];

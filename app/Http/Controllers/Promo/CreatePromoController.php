@@ -16,11 +16,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Promo\CreatePromoRequest;
 use App\Settings\GeneralSettings;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
 use InertiaUI\Modal\Modal;
-use Throwable;
 
 class CreatePromoController extends Controller
 {
@@ -54,19 +52,7 @@ class CreatePromoController extends Controller
             'user_id' => $userId,
         ]);
 
-        try {
-            CreatePromoAction::run($dto);
-        } catch (Throwable $e) {
-            Log::error('❌ Ошибка при создании промо/купона', [
-                'user_id' => $userId,
-                'error_message' => $e->getMessage(),
-                'error_code' => $e->getCode(),
-                'error_trace' => $e->getTraceAsString(),
-                'validated_data' => $validated,
-            ]);
-
-            throw $e;
-        }
+        CreatePromoAction::run($dto);
 
         $message = $validated['is_draft'] ?? false
             ? 'Акция сохранена как черновик'

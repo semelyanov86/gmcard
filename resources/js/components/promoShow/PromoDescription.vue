@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PromoSocialLinks from '@/components/promoShow/PromoSocialLinks.vue';
+import RichText from '@/components/RichText.vue';
 import { Fancybox } from '@fancyapps/ui';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 
@@ -97,7 +98,7 @@ onUnmounted(() => {
         </div>
         <div v-show="showGallery" id="border_line" class="h-px w-full bg-black/20"></div>
         <div class="masrginsBlock m-10 flex flex-col gap-4">
-            <p v-if="props.description" v-html="props.description" class="promo-text whitespace-pre-line"></p>
+            <RichText v-if="props.description" :html="props.description" class="promo-text" />
             <p v-else class="promo-text">Описание акции отсутствует</p>
         </div>
         <!--

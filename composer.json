@@ -32,6 +32,7 @@
         "spatie/laravel-settings": "^3.10.6",
         "spiral/roadrunner-cli": "^3.1.1",
         "spiral/roadrunner-http": "^4.2.3",
+        "symfony/html-sanitizer": "^8.1",
         "tightenco/ziggy": "^2.7"
     },
     "require-dev": {

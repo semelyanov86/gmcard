@@ -2,6 +2,7 @@
 import PromoTypeIcon from '@/components/main/PromoTypeIcon.vue';
 import PromoTypeAccentLine from '@/components/promoShow/PromoTypeAccentLine.vue';
 import PromoTypeActionButton from '@/components/promoShow/PromoTypeActionButton.vue';
+import RichText from '@/components/RichText.vue';
 import dayjs from 'dayjs';
 import duration from 'dayjs/plugin/duration';
 import { onMounted, onUnmounted, ref } from 'vue';
@@ -99,7 +100,7 @@ onUnmounted(() => {
                 <div class="relative flex w-full min-w-0 flex-col items-start">
                     <PromoTypeAccentLine :promo-type-code="promoTypeCode" class="absolute left-10 h-full" />
                     <h4 class="ml-14 w-[calc(100%-3.5rem)] text-sm font-bold">Дополнительные условия</h4>
-                    <p v-if="extraConditions" class="ml-14 w-[calc(100%-3.5rem)] text-sm break-all" v-html="extraConditions"></p>
+                    <RichText v-if="extraConditions" :html="extraConditions" class="ml-14 w-[calc(100%-3.5rem)] text-sm" />
                     <p v-else class="ml-14 w-[calc(100%-3.5rem)] text-sm break-all">Не указаны</p>
                     <h4 class="mt-4 ml-14 w-[calc(100%-3.5rem)] text-sm font-bold">Минимальная сумма</h4>
                     <p class="ml-14 w-[calc(100%-3.5rem)] text-sm break-all">

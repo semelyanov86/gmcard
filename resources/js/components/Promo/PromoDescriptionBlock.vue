@@ -32,10 +32,15 @@ const localConditions = computed({
 });
 
 const editor = ClassicEditor;
+/** The server keeps only what this toolbar offers, see App\Services\Content\RichText. */
 const editorConfig = {
     plugins: [Essentials, Bold, Italic, Paragraph, Undo, Link, List, Heading],
     toolbar: {
         items: ['undo', 'redo', '|', 'heading', '|', 'bold', 'italic', '|', 'link', '|', 'bulletedList', 'numberedList'],
+    },
+    link: {
+        defaultProtocol: 'https://',
+        allowedProtocols: ['https?', 'mailto', 'tel'],
     },
     licenseKey: 'GPL',
 };
