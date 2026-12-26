@@ -4,18 +4,19 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
-use App\Actions\BonusBalance\CreditBonusBalanceAction;
+use App\Actions\Auth\RegisterUserAction;
+use App\Data\RegistrationData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegisteredUserRequest;
-use App\Jobs\SendUserToVtigerJob;
 use App\Models\User;
-use Illuminate\Auth\Events\Registered;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 final class RegisteredUserController extends Controller
 {
@@ -29,27 +30,24 @@ final class RegisteredUserController extends Controller
     }
 
     /**
-     * @throws \Illuminate\Validation\ValidationException
+     * @throws ValidationException
+     * @throws Throwable
      */
     public function store(RegisteredUserRequest $request): RedirectResponse
     {
-        $user = new User([
-            'name' => $request->string('name')->toString(),
-            'email' => $request->string('email')->toString(),
-            'code' => $request->string('code')->toString(),
-        ]);
-        $user->forceFill(['password' => Hash::make($request->string('password')->toString())])->save();
+        try {
+            $user = RegisterUserAction::run(new RegistrationData(
+                name: $request->string('name')->toString(),
+                email: $request->string('email')->toString(),
+                password: $request->string('password')->toString(),
+                code: $request->string('code')->toString(),
+            ));
+        } catch (UniqueConstraintViolationException $e) {
+            // A parallel request has taken the email since the validation, so the same rule now refuses it.
+            $request->validate(['email' => ['unique:' . User::class]]);
 
-        $user->assignRole('user');
-
-        $registrationBonus = config('bonus.registration_bonus');
-        if (is_numeric($registrationBonus) && (int) $registrationBonus > 0) {
-            CreditBonusBalanceAction::run($user->id, (int) $registrationBonus);
+            throw $e;
         }
-
-        event(new Registered($user));
-
-        dispatch(new SendUserToVtigerJob($user->id));
 
         Auth::login($user);
 

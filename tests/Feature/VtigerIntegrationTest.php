@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Contracts\VtigerCrmInterface;
 use App\Jobs\SendUserToVtigerJob;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
@@ -32,6 +34,20 @@ class VtigerIntegrationTest extends TestCase
             'email' => 'test@example.com',
             'crmid' => '12x456',
         ]);
+    }
+
+    public function test_repeated_vtiger_job_does_not_create_the_contact_again(): void
+    {
+        $user = User::factory()->createOne();
+        $crm = $this->mock(VtigerCrmInterface::class);
+        $crm->shouldReceive('createContact')->once()->andReturn([]);
+        $crm->shouldReceive('findContactByEmail')->once()->andReturn('12x456');
+        $crm->shouldReceive('createPotential')->once()->andReturn([]);
+
+        dispatch(new SendUserToVtigerJob($user->id));
+        dispatch(new SendUserToVtigerJob($user->id));
+
+        $this->assertDatabaseHas('users', ['id' => $user->id, 'crmid' => '12x456']);
     }
 
     /**

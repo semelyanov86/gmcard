@@ -24,6 +24,11 @@ final readonly class SendUserToVtigerAction
 
     public function handle(User $user): void
     {
+        // The queue may deliver a job again, and a contact that is already known must not be created twice.
+        if ($user->crmid !== null) {
+            return;
+        }
+
         try {
             $nameParts = explode(' ', $user->name, 2);
             $firstname = $nameParts[0];

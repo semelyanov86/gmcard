@@ -4,32 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
-use App\Actions\Auth\ResolveYandexUserAction;
-use App\Http\Controllers\Controller;
-use Illuminate\Support\Facades\Auth;
-use Laravel\Socialite\Facades\Socialite;
-use Symfony\Component\HttpFoundation\RedirectResponse;
+use App\Enums\SocialProvider;
+use Override;
 
-final class YandexAuthController extends Controller
+final class YandexAuthController extends SocialAuthController
 {
-    public function redirect(): RedirectResponse
+    #[Override]
+    protected function provider(): SocialProvider
     {
-        return Socialite::driver('yandex')->redirect();
-    }
-
-    public function callback(): RedirectResponse
-    {
-        $yandexUser = Socialite::driver('yandex')->user();
-        $yandexId = $yandexUser->getId();
-        $email = $yandexUser->getEmail();
-        $name = $yandexUser->getName() ?? 'Yandex User';
-        if ($yandexId === '' || $email === null || $email === '') {
-            return to_route('register');
-        }
-        $user = ResolveYandexUserAction::run($yandexId, $email, $name);
-        Auth::login($user);
-        request()->session()->regenerate();
-
-        return redirect()->intended(route('dashboard', absolute: false));
+        return SocialProvider::YANDEX;
     }
 }

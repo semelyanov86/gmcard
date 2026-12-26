@@ -51,6 +51,7 @@ trait RunsCompetingProcesses
      *
      * @param  Closure(): mixed  $holdLock  Has to lock the row that the processes need
      * @param  Closure(): list<InvokedProcess>  $start
+     * @param  bool  $commit  False rolls back what $holdLock did, so the processes do not find it
      * @return list<int|null> Exit codes in ascending order
      */
     private function compete(Closure $holdLock, Closure $start, bool $commit = true): array
@@ -99,10 +100,12 @@ trait RunsCompetingProcesses
 
     /**
      * For operations that have no command of their own. The exit code does not tell about an exception.
+     *
+     * @param  array<string, string>  $env
      */
-    private function startClosure(Closure $operation): InvokedProcess
+    private function startClosure(Closure $operation, array $env = []): InvokedProcess
     {
-        return $this->startArtisan(['invoke-serialized-closure'], [
+        return $this->startArtisan(['invoke-serialized-closure'], $env + [
             'LARAVEL_INVOKABLE_CLOSURE' => base64_encode(serialize(new SerializableClosure($operation))),
         ]);
     }
