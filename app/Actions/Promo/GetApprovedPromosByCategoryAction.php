@@ -55,7 +55,7 @@ final readonly class GetApprovedPromosByCategoryAction
                 ->where('discount_amount', '>=', (float) $filters['min_discount']);
         }
 
-        $promos = $query->latest()->get();
+        $promos = $query->inCatalogOrder()->get();
 
         return PromoListItemData::fromPromos($promos);
     }

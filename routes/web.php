@@ -13,6 +13,7 @@ use App\Http\Controllers\Popup\FormSubmitController;
 use App\Http\Controllers\Profile\ProfileController;
 use App\Http\Controllers\Promo\CreatePromoController;
 use App\Http\Controllers\Tariff\TariffPlansController;
+use App\Http\Controllers\Tariff\TariffRequestController;
 use App\Http\Controllers\Promo\ModerationController;
 use App\Http\Controllers\Promo\PlacementQuoteController;
 use App\Http\Controllers\Promo\PromoController;
@@ -47,6 +48,16 @@ Route::middleware(['guest'])->group(function (): void {
 Route::get('dashboard', fn () => Inertia::render('Dashboard'))->middleware(['auth'])->name('dashboard');
 
 Route::middleware(['auth'])->group(function (): void {
+    Route::prefix('tariff')->group(function (): void {
+        Route::get('/plans/{tariffPlan:slug}/request', [TariffRequestController::class, 'create'])->name('tariff.requests.create');
+        // Both check promo codes, so they share a limit against guessing.
+        Route::middleware('throttle:30,1,tariff-requests')->group(function (): void {
+            Route::get('/plans/{tariffPlan:slug}/quote', [TariffRequestController::class, 'quote'])->name('tariff.requests.quote');
+            Route::post('/plans/{tariffPlan:slug}/request', [TariffRequestController::class, 'store'])->name('tariff.requests.store');
+        });
+        Route::delete('/requests/{tariffRequest}', [TariffRequestController::class, 'destroy'])->can('cancel', 'tariffRequest')->name('tariff.requests.destroy');
+    });
+
     Route::prefix('promos')->group(function (): void {
         Route::get('/create', [CreatePromoController::class, 'index'])->name('promos.create');
         Route::get('/placement-quote', PlacementQuoteController::class)->name('promos.placement-quote');

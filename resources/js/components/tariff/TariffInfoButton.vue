@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import { ModalLink } from '@inertiaui/modal-vue';
 
-interface Props {
-    href: string;
-}
-
-defineProps<Props>();
+const props = defineProps<{
+    systemName: string;
+    title: string;
+}>();
 </script>
 
 <template>
-    <ModalLink :href="href" class="group absolute top-[47%] left-[100%] inline-flex">
-        <img src="/images/svg/tarif/question.svg" alt="Подробнее" class="tariff-info-image mr-2 ml-2 group-hover:hidden" />
-        <img src="/images/svg/tarif/questionHover.svg" alt="Подробнее" class="tariff-info-image-hover mr-2 ml-2 hidden group-hover:inline-block" />
+    <ModalLink
+        :href="route('tarif.plans.info-modal', { row: props.systemName })"
+        :aria-label="`Подробнее: ${props.title}`"
+        class="group ml-2 inline-flex align-middle"
+    >
+        <img src="/images/svg/tarif/question.svg" alt="" class="group-hover:hidden" />
+        <img src="/images/svg/tarif/questionHover.svg" alt="" class="hidden group-hover:block" />
     </ModalLink>
 </template>

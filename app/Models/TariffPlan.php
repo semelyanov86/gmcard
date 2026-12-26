@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Casts\MoneyValueObjectCast;
+use App\Enums\TariffPeriod;
 use App\ValueObjects\MoneyValueObject;
 use Database\Factories\TariffPlanFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -68,6 +69,14 @@ class TariffPlan extends Model
             ->withTimestamps();
     }
 
+    /**
+     * @return HasMany<TariffRequest, $this>
+     */
+    public function requests(): HasMany
+    {
+        return $this->hasMany(TariffRequest::class);
+    }
+
     public function isFree(): bool
     {
         return $this->slug === self::FREE_SLUG && (int) $this->price->getMoney()->getAmount() === 0;
@@ -82,6 +91,27 @@ class TariffPlan extends Model
     public function yearlyMonthlyPrice(): ?MoneyValueObject
     {
         return isset($this->getAttributes()['yearly_monthly_price']) ? $this->yearly_monthly_price : null;
+    }
+
+    /**
+     * Price of one month in kopecks, null when the plan is free or is not sold for this period.
+     */
+    public function monthlyPriceFor(TariffPeriod $period): ?int
+    {
+        $price = $period === TariffPeriod::YEAR ? $this->yearlyMonthlyPrice() : $this->price;
+
+        return $this->isFree() || $price === null || $price->toCents() <= 0 ? null : $price->toCents();
+    }
+
+    /**
+     * @return list<TariffPeriod>
+     */
+    public function soldPeriods(): array
+    {
+        return array_values(array_filter(
+            TariffPeriod::cases(),
+            fn (TariffPeriod $period): bool => $this->monthlyPriceFor($period) !== null,
+        ));
     }
 
     #[Override]

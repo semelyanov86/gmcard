@@ -35,7 +35,7 @@ class SystemFieldsTest extends TestCase
             'promo' => [Promo::class, [
                 'id', 'user_id', 'img', 'moderation_status', 'moderation_revision', 'approved_at', 'approved_by', 'approving_notes', 'rejected_at',
                 'rejected_by', 'rejection_reason', 'rejection_message', 'placement_id', 'placement_days', 'daily_cost', 'payment_required',
-                'started_at', 'available_till', 'show_on_home', 'raise_on_top_hours', 'restart_after_finish_days', 'crmid', 'adv_campaign_id',
+                'started_at', 'available_till', 'show_on_home', 'raise_on_top_hours', 'raised_at', 'restart_after_finish_days', 'restart_skip_reason', 'crmid', 'adv_campaign_id',
                 'organisation_id', 'created_at', 'updated_at',
             ]],
             'payment' => [Payment::class, ['id', 'created_at', 'updated_at']],

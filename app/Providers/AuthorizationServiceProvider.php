@@ -19,6 +19,7 @@ use App\Models\PromoType;
 use App\Models\PromoUsage;
 use App\Models\Subscription;
 use App\Models\TariffPlan;
+use App\Models\TariffPromoCode;
 use App\Models\User;
 use App\Policies\AccessControlPolicy;
 use App\Policies\AdministrationPolicy;
@@ -30,7 +31,7 @@ use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
 /**
- * Laravel finds the policies of promos, payments and users by their names. The other models share a policy.
+ * Laravel finds the policies of promos, payments, tariff requests and users by their names. The other models share a policy.
  * The admin panel fails for a model without a policy instead of opening it to everybody.
  */
 class AuthorizationServiceProvider extends ServiceProvider
@@ -51,6 +52,7 @@ class AuthorizationServiceProvider extends ServiceProvider
             PromoUsage::class,
             Subscription::class,
             TariffPlan::class,
+            TariffPromoCode::class,
         ],
         DictionaryPolicy::class => [
             Address::class,

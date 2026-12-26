@@ -11,6 +11,7 @@ import type {
 } from '@/types';
 import type { AddressData } from '@/types/address/AddressData';
 import type { MoneyValueInput } from '@/types/MoneyValueObject';
+import type { PremiumOptionsAccessModel, PremiumOptionsModel } from '@/types/promo/PremiumOptions';
 import type { PromoPhoto, StoredPromoPhoto } from '@/types/promo/PromoPhoto';
 
 /** What the owner enters. Whether it is a draft is not a part of it, every submission tells that itself. */
@@ -32,6 +33,8 @@ export interface PromoFormValues {
     duration_days: number;
     show_in_banner: boolean;
     use_bonus_balance: boolean;
+    /** Null when the page does not know them. Then the server keeps the stored ones. */
+    premium_options: PremiumOptionsModel | null;
     addresses: AddressData[];
     schedule: ScheduleModel;
     youtube_url: string;
@@ -43,12 +46,14 @@ export interface PromoFormValues {
 /** A stored promo as the server gives it to the form, see App\Data\PromoFormData. */
 export interface EditedPromo extends Omit<
     PromoFormValues,
-    'discount' | 'cashback' | 'promo_code' | 'youtube_url' | 'social_links' | 'photos' | 'agree_to_terms'
+    'discount' | 'cashback' | 'promo_code' | 'premium_options' | 'youtube_url' | 'social_links' | 'photos' | 'agree_to_terms'
 > {
     id: number;
     discount: MoneyValueInput | null;
     cashback: MoneyValueInput | null;
     promo_code: string | null;
+    /** Absent for the seconds of a deploy when the previous PHP code serves the new assets */
+    premium_options?: PremiumOptionsModel | null;
     youtube_url: string | null;
     social_links: Record<string, string[]> | null;
     gallery: StoredPromoPhoto[];
@@ -66,6 +71,8 @@ export interface PromoFormOptions {
     cities: CityModel[];
     weekdays: WeekdayModel[];
     socialNetworks: SocialNetworkModel[];
+    /** Absent for the seconds of a deploy when the previous PHP code serves the new assets */
+    premiumOptionsAccess?: PremiumOptionsAccessModel;
 }
 
 /** The props that both pages with the form have. */

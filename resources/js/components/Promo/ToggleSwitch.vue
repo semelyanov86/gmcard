@@ -4,6 +4,8 @@ defineProps<{
     disabled?: boolean;
     /** The accessible name, when no text belongs to the switch. */
     label?: string;
+    /** The id of the text that explains the switch */
+    describedBy?: string;
 }>();
 
 defineEmits<{
@@ -18,6 +20,7 @@ defineEmits<{
             :checked="modelValue"
             :disabled="disabled"
             :aria-label="label"
+            :aria-describedby="describedBy"
             @change="$emit('update:modelValue', ($event.target as HTMLInputElement).checked)"
             class="peer sr-only"
         />

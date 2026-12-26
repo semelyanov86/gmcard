@@ -5,14 +5,18 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Enums\Promo\PromoModerationStatus;
-use App\Enums\Weekday;
 use App\Enums\PromoType;
+use App\Enums\Weekday;
 use App\Models\AdvCampaign;
 use App\Models\Organisation;
+use App\Models\Promo;
 use App\Models\PromoType as PromoTypeModel;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
+/**
+ * @extends Factory<Promo>
+ */
 class PromoFactory extends Factory
 {
     public function definition(): array

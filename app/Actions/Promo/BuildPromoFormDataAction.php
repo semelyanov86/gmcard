@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Promo;
 
+use App\Data\PremiumOptionsData;
 use App\Data\PromoAddressData;
 use App\Data\PromoFormData;
 use App\Enums\Promo\PromoModerationStatus;
@@ -51,6 +52,7 @@ final readonly class BuildPromoFormDataAction
             cityIds: $promo->cities->map(static fn (City $city): int => $city->id)->values()->all(),
             addresses: $this->transformAddresses($promo->addresses),
             schedule: $promo->schedule()->toForm(),
+            premiumOptions: PremiumOptionsData::fromPromo($promo),
             socialLinks: $promo->socialLinks(),
             promoCode: $promo->code,
             minimumOrderAmount: $promo->sales_order_from?->toWholeRoubles(),

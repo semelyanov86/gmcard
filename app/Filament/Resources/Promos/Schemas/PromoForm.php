@@ -124,12 +124,20 @@ class PromoForm
                     ->default(false)
                     ->required(),
                 TextInput::make('raise_on_top_hours')
-                    ->label('Поднять в топ (часов)')
-                    ->numeric()
+                    ->label('Поднимать на первое место каждые, часов')
+                    ->helperText('0 — не поднимать. Работает, пока опция есть в тарифе владельца.')
+                    ->integer()
+                    ->minValue(0)
+                    ->maxValue(Promo::MAX_RAISE_HOURS)
+                    ->required()
                     ->default(0),
                 TextInput::make('restart_after_finish_days')
-                    ->label('Перезапуск после окончания (дней)')
-                    ->numeric()
+                    ->label('Автоперезапуск после завершения, на дней')
+                    ->helperText('0 — не перезапускать. Работает, пока опция есть в тарифе владельца и у него есть бесплатное место.')
+                    ->integer()
+                    ->minValue(0)
+                    ->maxValue(Promo::MAX_PLACEMENT_DAYS)
+                    ->required()
                     ->default(0),
                 Money::input('sales_order_from', nullable: true)
                     ->label('Минимальная сумма заказа'),

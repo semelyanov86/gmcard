@@ -71,12 +71,17 @@ function handleImageError(e: Event) {
                 <span class="text-icon text-sm">{{ props.promo.likes_count || 0 }}</span>
             </div> -->
         </div>
+        <p v-if="props.promo.restartNote" class="promo-card-note mt-2 text-sm text-amber-300">{{ props.promo.restartNote }}</p>
     </div>
 </template>
 
 <style scoped>
 .promo-card {
     width: 262px;
+}
+
+.promo-card-note {
+    max-width: 262px;
 }
 
 .promo-card-discount-badge {
@@ -113,6 +118,10 @@ function handleImageError(e: Event) {
 }
 
 @media (min-width: 1024px) {
+    .promo-card-note {
+        max-width: 232px;
+    }
+
     .promo-card {
         width: 232px;
     }

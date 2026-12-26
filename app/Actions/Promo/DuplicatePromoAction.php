@@ -36,7 +36,7 @@ final readonly class DuplicatePromoAction
             $sourcePromo->load(['categories', 'cities', 'addresses', 'photos']);
             LoadPromoTypesAction::run(new Collection([$sourcePromo]));
 
-            $newPromo = $sourcePromo->replicate();
+            $newPromo = $sourcePromo->replicate(['raised_at', 'restart_skip_reason']);
 
             if ($sourcePromo->promoType !== null) {
                 $newPromo->promo_type_id = $sourcePromo->promoType->id;

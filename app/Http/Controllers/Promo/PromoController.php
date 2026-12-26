@@ -14,6 +14,7 @@ use App\Actions\Promo\GetPromoTypesAction;
 use App\Actions\Promo\UpdatePromoAction;
 use App\Actions\PromoButton\GetPromoActionButtonsAction;
 use App\Data\CreatePromoData;
+use App\Data\PremiumOptionsAccessData;
 use App\Data\PromoFormData;
 use App\Enums\MenuType;
 use App\Http\Controllers\Controller;
@@ -28,6 +29,9 @@ class PromoController extends Controller
 {
     public function edit(Promo $promo, GeneralSettings $settings): Response
     {
+        $user = auth()->user();
+        assert($user !== null);
+
         $form = PromoFormData::fromPromo($promo);
 
         return Inertia::render('Promo/EditPromo', [
@@ -44,6 +48,7 @@ class PromoController extends Controller
             'sidebarMenu' => GetMenuItemsAction::run(MenuType::PROMO_SIDEBAR),
             'promo' => $form,
             'simpleActionButtons' => GetPromoActionButtonsAction::run(),
+            'premiumOptionsAccess' => PremiumOptionsAccessData::fromUser($user),
         ]);
     }
 

@@ -30,6 +30,10 @@ final readonly class SavePromoFormAction
     {
         FillPromoFromFormAction::run($promo, $form);
 
+        if ($form->premiumOptions !== null) {
+            $promo->forceFill($form->premiumOptions->toAttributes());
+        }
+
         $order = PlacementOrderData::fromForm($form);
         $form->isDraft ? $this->lifecycle->saveAsDraft($promo, $order) : $this->lifecycle->submit($promo, $order);
 

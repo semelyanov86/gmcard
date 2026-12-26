@@ -39,8 +39,13 @@ final readonly class SavePromoInPanelAction
     public function handle(Promo $promo, array $form): Promo
     {
         $promo->fill(Arr::except($form, self::STAFF_FIELDS))
-            ->forceFill(Arr::only($form, self::STAFF_FIELDS))
-            ->save();
+            ->forceFill(Arr::only($form, self::STAFF_FIELDS));
+
+        if ($promo->exists && $promo->isDirty('available_till')) {
+            $promo->forbidRestartAfterManualEnd();
+        }
+
+        $promo->save();
 
         return $promo;
     }

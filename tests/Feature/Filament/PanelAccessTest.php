@@ -26,6 +26,8 @@ use App\Filament\Resources\PromoUsages\PromoUsageResource;
 use App\Filament\Resources\Roles\RoleResource;
 use App\Filament\Resources\Subscriptions\SubscriptionResource;
 use App\Filament\Resources\TariffPlans\TariffPlanResource;
+use App\Filament\Resources\TariffPromoCodes\TariffPromoCodeResource;
+use App\Filament\Resources\TariffRequests\TariffRequestResource;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Users\UserResource;
@@ -33,6 +35,8 @@ use App\Models\AdvCampaign;
 use App\Models\City;
 use App\Models\Organisation;
 use App\Models\Promo;
+use App\Models\TariffPlan;
+use App\Models\TariffPromoCode;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
@@ -73,6 +77,8 @@ class PanelAccessTest extends PromoDatabaseTestCase
         PromoUsageResource::class => self::ADMINISTRATORS,
         SubscriptionResource::class => self::ADMINISTRATORS,
         TariffPlanResource::class => self::ADMINISTRATORS,
+        TariffPromoCodeResource::class => self::ADMINISTRATORS,
+        TariffRequestResource::class => self::ADMINISTRATORS,
         UserResource::class => self::ADMINISTRATORS,
         PermissionResource::class => self::SUPER_ADMINS,
         RoleResource::class => self::SUPER_ADMINS,
@@ -100,6 +106,7 @@ class PanelAccessTest extends PromoDatabaseTestCase
             'used promos' => [PromoUsageResource::class, 'ip', '203.0.113.7'],
             'subscriptions' => [SubscriptionResource::class, 'periodicity', 'Новое значение'],
             'tariffs' => [TariffPlanResource::class, 'name', 'Новое значение'],
+            'promo codes of tariffs' => [TariffPromoCodeResource::class, 'code', 'NEW-CODE'],
             'users' => [UserResource::class, 'name', 'Новое значение'],
             'permissions' => [PermissionResource::class, 'name', 'new permission'],
             'roles' => [RoleResource::class, 'name', 'new role'],
@@ -131,7 +138,7 @@ class PanelAccessTest extends PromoDatabaseTestCase
                 continue;
             }
 
-            $mayDelete = $isAllowed && $resource !== PaymentResource::class;
+            $mayDelete = $isAllowed && ! in_array($resource, [PaymentResource::class, TariffRequestResource::class], true);
             $this->assertSame($mayDelete, $resource::canDelete($record), "{$resource} delete");
             $this->assertSame($mayDelete, $resource::canDeleteAny(), "{$resource} bulk delete");
         }
@@ -139,7 +146,7 @@ class PanelAccessTest extends PromoDatabaseTestCase
 
     /**
      * A field that a model does not accept is an error, so a form that asks for a system field breaks here. Payments
-     * are only created, see Tests\Feature\Payment\PaymentAdminTest.
+     * are only created, see Tests\Feature\Payment\PaymentAdminTest, and requests for tariffs come from the site.
      *
      * @param  class-string<resource>  $resource
      */
@@ -263,6 +270,7 @@ class PanelAccessTest extends PromoDatabaseTestCase
             // The form shows these JSON columns as a line of text, so it can save them only while they are empty.
             OrganisationResource::class => Organisation::factory()->createOne(['opening_hours' => null]),
             AdvCampaignResource::class => AdvCampaign::factory()->createOne(['action_details' => null]),
+            TariffPromoCodeResource::class => TariffPromoCode::factory()->hasAttached(TariffPlan::factory(), relationship: 'plans')->createOne(),
             default => Factory::factoryForModel($resource::getModel())->createOne(),
         };
     }

@@ -36,6 +36,7 @@ final class PromoFormData extends Data
         public array $cityIds,
         public array $addresses,
         public array $schedule,
+        public PremiumOptionsData $premiumOptions,
         public ?array $socialLinks,
         public ?string $promoCode = null,
         public ?int $minimumOrderAmount = null,

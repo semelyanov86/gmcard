@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Promo;
 
+use App\Data\PremiumOptionsAccessData;
+use App\Data\PremiumOptionsData;
 use App\Enums\PromoTypeField;
 use App\Enums\Weekday;
 use App\Models\Promo;
@@ -110,6 +112,15 @@ class CreatePromoRequest extends FormRequest
             'social_links' => ['nullable', 'array'],
             'social_links.*' => ['nullable', 'array'],
             'social_links.*.*' => ['nullable', 'string', 'url', 'max:2083'],
+            'premium_options' => ['nullable', 'array'],
+            'premium_options.raise_every_hours' => [
+                'nullable', 'integer', 'min:1', 'max:' . Promo::MAX_RAISE_HOURS,
+                $this->isInTariffPlan(static fn (PremiumOptionsAccessData $access): bool => $access->canRaise, $this->storedPremiumOptions()?->raiseEveryHours),
+            ],
+            'premium_options.restart_for_days' => [
+                'nullable', 'integer', 'min:1', 'max:' . Promo::MAX_PLACEMENT_DAYS,
+                $this->isInTariffPlan(static fn (PremiumOptionsAccessData $access): bool => $access->canRestart, $this->storedPremiumOptions()?->restartForDays),
+            ],
             'photos' => ['nullable', 'array', 'max:10'],
             'photos.*' => ['nullable', 'file', 'image', 'max:10240'],
             // A draft is not sent anywhere, so its owner does not have to agree yet.
@@ -152,11 +163,36 @@ class CreatePromoRequest extends FormRequest
     }
 
     /**
+     * Automatic options of the edited promo.
+     */
+    protected function storedPremiumOptions(): ?PremiumOptionsData
+    {
+        return null;
+    }
+
+    /**
      * Whether the hours are still those of the previous release, which lost their start.
      */
     protected function keepsUnknownStart(): bool
     {
         return false;
+    }
+
+    /**
+     * A plan may lose an option that is already set. Such an option does nothing, but it does not stop other changes.
+     *
+     * @param  Closure(PremiumOptionsAccessData): bool  $isAllowed
+     */
+    private function isInTariffPlan(Closure $isAllowed, ?int $stored): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($isAllowed, $stored): void {
+            $user = $this->user();
+            $isKept = $stored !== null && is_numeric($value) && (int) $value === $stored;
+
+            if ($user === null || (! $isKept && ! $isAllowed(PremiumOptionsAccessData::fromUser($user)))) {
+                $fail(__('promo.premium_options.not_in_plan'));
+            }
+        };
     }
 
     private function fitsTextColumn(): Closure
