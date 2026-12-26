@@ -55,8 +55,8 @@ class UpdatePromoActionTest extends PromoDatabaseTestCase
 
         $this->assertEquals($promo->id, $result->id);
         $this->assertEquals('New Title', $result->name);
-        $this->assertEquals('New description', $result->description);
-        $this->assertEquals('New conditions', $result->extra_conditions);
+        $this->assertEquals('<p>New description</p>', $result->description);
+        $this->assertEquals('<p>New conditions</p>', $result->extra_conditions);
     }
 
     public function test_does_not_move_the_dates_of_a_published_promo(): void

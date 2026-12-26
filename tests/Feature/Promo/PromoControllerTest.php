@@ -122,7 +122,7 @@ class PromoControllerTest extends PromoDatabaseTestCase
 
         $promo->refresh();
         $this->assertEquals('New Title', $promo->name);
-        $this->assertEquals('New description', $promo->description);
+        $this->assertEquals('<p>New description</p>', $promo->description);
     }
 
     public function test_destroy_requires_authentication(): void

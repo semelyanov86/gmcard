@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Contracts\VtigerCrmInterface;
 use App\Providers\Configurables\ConfigurableInterface;
+use App\Services\Content\RichText;
 use App\Services\CRM\VtigerCrmAdapter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Vite;
@@ -21,6 +22,7 @@ class AppServiceProvider extends ServiceProvider
         Configurables\AutomaticallyEagerLoadRelationships::class,
         Configurables\FakeSleep::class,
         Configurables\ForceScheme::class,
+        Configurables\HideExceptionArguments::class,
         Configurables\ImmutableDates::class,
         //        Configurables\PreventStrayRequests::class,
         Configurables\ProhibitDestructiveCommands::class,
@@ -35,6 +37,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(VtigerCrmInterface::class, VtigerCrmAdapter::class);
+        $this->app->singleton(RichText::class);
     }
 
     /**

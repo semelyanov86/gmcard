@@ -44,8 +44,8 @@ class BuildPromoFormDataActionTest extends PromoDatabaseTestCase
         $this->assertInstanceOf(PromoFormData::class, $result);
         $this->assertSame($promo->id, $result->id);
         $this->assertSame('Test Promo', $result->title);
-        $this->assertSame('Test description', $result->description);
-        $this->assertSame('Test conditions', $result->conditions);
+        $this->assertSame('<p>Test description</p>', $result->description);
+        $this->assertSame('<p>Test conditions</p>', $result->conditions);
         $this->assertSame('TEST123', $result->promoCode);
         $this->assertSame([['id' => 0, 'path' => 'test.jpg']], $result->gallery);
         $this->assertSame('https://example.com/video', $result->youtubeUrl);

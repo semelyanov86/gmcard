@@ -8,6 +8,7 @@ use App\Enums\PromoTypeField;
 use App\Enums\Weekday;
 use App\Models\Promo;
 use App\Models\PromoType;
+use App\Services\Content\RichText;
 use App\ValueObjects\PhoneNumberValueObject;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
@@ -69,8 +70,8 @@ class CreatePromoRequest extends FormRequest
             'category_ids' => ['required', 'array', 'min:1'],
             'category_ids.*' => ['required', 'string', 'exists:categories,id'],
             'title' => ['required', 'string', 'max:64'],
-            'description' => ['required', 'string'],
-            'conditions' => ['nullable', 'string'],
+            'description' => ['required', 'string', $this->fitsTextColumn()],
+            'conditions' => ['nullable', 'string', $this->fitsTextColumn()],
             'minimum_order_amount' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
             'promo_code' => ['nullable', 'string', 'max:255'],
             'free_delivery' => ['boolean'],
@@ -156,6 +157,15 @@ class CreatePromoRequest extends FormRequest
     protected function keepsUnknownStart(): bool
     {
         return false;
+    }
+
+    private function fitsTextColumn(): Closure
+    {
+        return static function (string $attribute, mixed $value, Closure $fail): void {
+            if (is_string($value) && resolve(RichText::class)->isTooLong($value)) {
+                $fail(__('promo.text_too_long'));
+            }
+        };
     }
 
     /**

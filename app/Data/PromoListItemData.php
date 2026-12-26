@@ -6,12 +6,14 @@ namespace App\Data;
 
 use App\Actions\Promo\LoadPromoTypesAction;
 use App\Models\Promo;
+use App\Services\Content\RichText;
 use Illuminate\Database\Eloquent\Collection;
 use Spatie\LaravelData\Data;
 
 final class PromoListItemData extends Data
 {
     /**
+     * @param  string  $description  Text without formatting
      * @param  string  $status  See App\Enums\Promo\PromoState
      * @param  string|null  $availableTill  End of the placement, null until it has a start
      * @param  int  $revision  Version for the decision of a moderator
@@ -70,7 +72,7 @@ final class PromoListItemData extends Data
         return new self(
             id: $promo->id,
             name: $promo->name,
-            description: $promo->description,
+            description: resolve(RichText::class)->toPlainText($promo->description),
             img: $promo->img,
             status: $promo->state()->value,
             salesOrderFrom: $promo->sales_order_from ? (int) round($promo->sales_order_from->toFloat()) : null,

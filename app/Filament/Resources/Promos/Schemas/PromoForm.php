@@ -15,6 +15,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use App\Filament\Components\DaysAvailabilitySelect;
 use App\Filament\Components\Money;
+use App\Filament\Components\RichTextEditor;
 use App\Enums\Promo\PromoModerationStatus;
 use App\Enums\PromoTypeField;
 use App\Filament\Resources\Promos\Pages\EditPromo;
@@ -60,11 +61,11 @@ class PromoForm
                     ->label('Изображение'),
                 Money::input('amount')
                     ->label('Сумма'),
-                Textarea::make('description')
+                RichTextEditor::make('description')
                     ->label('Описание')
                     ->required()
                     ->columnSpanFull(),
-                Textarea::make('extra_conditions')
+                RichTextEditor::make('extra_conditions')
                     ->label('Дополнительные условия')
                     ->required()
                     ->columnSpanFull(),

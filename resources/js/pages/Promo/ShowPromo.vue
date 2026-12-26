@@ -12,6 +12,7 @@ import PromoDescription from '@/components/promoShow/PromoDescription.vue';
 import PromoImage from '@/components/promoShow/PromoImage.vue';
 import PromoTypeAccentLine from '@/components/promoShow/PromoTypeAccentLine.vue';
 import PromoTypeActionButton from '@/components/promoShow/PromoTypeActionButton.vue';
+import RichText from '@/components/RichText.vue';
 import type { CategoryModel, ContactModel, MenuData } from '@/types';
 import { useClipboard } from '@vueuse/core';
 import { computed, ref } from 'vue';
@@ -106,7 +107,8 @@ function copyPromoCode(): void {
                                 <div class="relative flex flex-col items-start">
                                     <PromoTypeAccentLine :promo-type-code="props.promo.promoTypeCode" class="absolute left-10 h-full" />
                                     <h4 class="ml-14 text-sm font-bold">Дополнительный условия</h4>
-                                    <p class="ml-14 text-sm">{{ props.promo.extraConditions || 'Не указаны' }}</p>
+                                    <RichText v-if="props.promo.extraConditions" :html="props.promo.extraConditions" class="ml-14 text-sm" />
+                                    <p v-else class="ml-14 text-sm">Не указаны</p>
                                     <h4 class="mt-4 ml-14 text-sm font-bold">Минимальная сумма</h4>
                                     <p class="ml-14 text-sm">
                                         {{ props.promo.salesOrderFrom ? `${props.promo.salesOrderFrom} рублей` : 'Не указана' }}
