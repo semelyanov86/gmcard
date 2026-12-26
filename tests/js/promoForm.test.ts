@@ -5,7 +5,7 @@ import type { EditedPromo } from '@/types/promo/PromoForm';
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, mock, test } from 'node:test';
 import { effectScope, type EffectScope } from 'vue';
-import { questions, settle, visits } from './support/server';
+import { previews, questions, settle, visits } from './support/server';
 import { toasts } from './support/toasts';
 
 const SIMPLE = 11;
@@ -29,6 +29,7 @@ afterEach(() => {
     mock.timers.reset();
     visits.length = 0;
     questions.length = 0;
+    previews.length = 0;
     toasts.length = 0;
 });
 
@@ -38,7 +39,12 @@ function openForm(initialValues = newPromoValues(promoTypes, '<p>Описани�
         usePromoForm({
             initialValues,
             promoTypes: () => promoTypes,
-            target: { submitUrl: '/promos', quoteUrl: '/promos/placement-quote', requestFields: (photos) => ({ photos }) },
+            target: {
+                submitUrl: '/promos',
+                quoteUrl: '/promos/placement-quote',
+                previewUrl: () => '/promos/preview',
+                requestFields: (photos) => ({ photos }),
+            },
             launchFailure: () => 'Не удалось запустить акцию',
             onSaved,
         }),
@@ -254,4 +260,69 @@ test('an error of a nested field belongs to its block', () => {
     assert.equal(firstErrorOf(errors, 'photos', 'gallery'), 'Файл слишком большой.');
     assert.equal(firstErrorOf(errors, 'social_links'), undefined);
     assert.equal(firstErrorOf({ photos_hint: 'Другое поле.' }, 'photos'), undefined);
+});
+
+test('a preview shows the current values, submits nothing and keeps the form', async () => {
+    const { form, preview } = openForm();
+    const photo = { file: new File(['photo'], 'photo.jpg', { type: 'image/jpeg' }) };
+    form.title = 'Ещё не сохранено';
+    form.photos = [photo];
+
+    void preview.open();
+    void preview.open();
+    assert.equal(previews.length, 1);
+    assert.equal(previews[0].url, '/promos/preview');
+    assert.equal(previews[0].data.title, 'Ещё не сохранено');
+    assert.deepEqual(previews[0].data.photos, []);
+    assert.equal(preview.isLoading.value, true);
+    await previews[0].show({ name: 'Ещё не сохранено' });
+    assert.equal(preview.promo.value?.name, 'Ещё не сохранено');
+    assert.equal(preview.isLoading.value, false);
+
+    preview.close();
+    assert.equal(preview.promo.value, null);
+    assert.equal(form.title, 'Ещё не сохранено');
+    assert.equal(form.photos.length, 1);
+    assert.equal(visits.length, 0);
+});
+
+test('a refused preview marks the fields and forgets only its own errors', async () => {
+    const { form, preview, launch } = openForm();
+    launch();
+    await visits[0].refuse({ city_ids: 'Выберите город.' });
+
+    void preview.open();
+    await previews[0].fail(422, { errors: { title: ['Слишком длинный заголовок.'] } });
+    assert.equal(preview.promo.value, null);
+    assert.deepEqual(form.errors, { city_ids: 'Выберите город.', title: 'Слишком длинный заголовок.' });
+    assert.equal(toasts.at(-1), 'Не удалось открыть предпросмотр: Слишком длинный заголовок.');
+
+    void preview.open();
+    await previews[1].show({ name: 'Акция' });
+    assert.deepEqual(form.errors, { city_ids: 'Выберите город.' });
+});
+
+test('a preview that fails can be opened again', async () => {
+    const { preview } = openForm();
+
+    void preview.open();
+    await previews[0].fail(419);
+    assert.match(toasts.at(-1) ?? '', /сессия истекла/);
+    void preview.open();
+    await previews[1].fail(500);
+    assert.match(toasts.at(-1) ?? '', /Попробуйте ещё раз/);
+    void preview.open();
+    await previews[2].show({ name: 'Акция' });
+    assert.equal(preview.promo.value?.name, 'Акция');
+});
+
+test('a preview that was not ready before leaving the page says nothing', async () => {
+    const { preview } = openForm();
+
+    void preview.open();
+    scope.stop();
+    await settle();
+
+    assert.equal(preview.promo.value, null);
+    assert.deepEqual(toasts, []);
 });

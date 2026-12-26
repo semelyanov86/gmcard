@@ -79,6 +79,8 @@ export interface PromoFormPageProps extends PromoFormOptions {
 export interface PromoFormTarget {
     submitUrl: string;
     quoteUrl: string;
+    /** Asked for on a click, because the route is absent for the seconds of a deploy when the previous PHP code serves the new assets. */
+    previewUrl: () => string;
     /** Lists the photos and, for an edited promo, names the method. */
     requestFields: (photos: PromoPhoto[]) => object;
 }

@@ -49,4 +49,20 @@ final class PromoAddressData extends Data
             'phone_secondary' => PhoneNumberValueObject::from($this->phone2)?->toE164(),
         ];
     }
+
+    /**
+     * What the owner changed in the opened form. The rest of the address may hold more than the form can show.
+     *
+     * @return array<string, mixed>
+     */
+    public function changesFrom(Address $address): array
+    {
+        $shown = self::fromAddress($address)->toAddressAttributes();
+
+        return array_filter(
+            $this->toAddressAttributes(),
+            static fn (mixed $value, string $attribute): bool => $value !== $shown[$attribute],
+            ARRAY_FILTER_USE_BOTH,
+        );
+    }
 }

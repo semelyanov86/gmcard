@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PromoSocialLinks from '@/components/promoShow/PromoSocialLinks.vue';
 import RichText from '@/components/RichText.vue';
+import { photoPathUrl } from '@/lib/promoGallery';
 import { Fancybox } from '@fancyapps/ui';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 
@@ -12,11 +13,7 @@ const props = defineProps<{
 
 const showGallery = ref(false);
 
-function resolvePhotoUrl(path: string) {
-    return path.startsWith('http') ? path : `/storage/${path}`;
-}
-
-const galleryPhotoUrls = computed(() => (props.photos ?? []).map(resolvePhotoUrl));
+const galleryPhotoUrls = computed(() => (props.photos ?? []).map(photoPathUrl));
 const photosCount = computed(() => (props.photos ?? []).length);
 const remainingPhotosCount = computed(() => photosCount.value);
 
@@ -27,6 +24,8 @@ const toggleGallery = () => {
 onMounted(() => {
     Fancybox.bind("[data-fancybox='gallery']", {
         groupAll: true,
+        // Closing a photo would go back in the history, and Inertia would open the page anew. The form around a preview would be lost.
+        Hash: false,
     });
 });
 

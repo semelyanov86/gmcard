@@ -56,12 +56,7 @@ final readonly class SyncPromoAddressesAction
      */
     private function updateAddress(Promo $promo, Address $address, PromoAddressData $data): Address
     {
-        $shown = PromoAddressData::fromAddress($address)->toAddressAttributes();
-        $changes = array_filter(
-            $data->toAddressAttributes(),
-            static fn (mixed $value, string $attribute): bool => $value !== $shown[$attribute],
-            ARRAY_FILTER_USE_BOTH,
-        );
+        $changes = $data->changesFrom($address);
 
         if ($changes === []) {
             return $address;

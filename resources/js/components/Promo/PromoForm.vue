@@ -9,6 +9,7 @@ import PhotoUploadBlock from '@/components/Promo/PhotoUploadBlock.vue';
 import PremiumOptions from '@/components/Promo/PremiumOptions.vue';
 import PricingSummary from '@/components/Promo/PricingSummary.vue';
 import PromoDescriptionBlock from '@/components/Promo/PromoDescriptionBlock.vue';
+import PromoPreview from '@/components/Promo/PromoPreview.vue';
 import PromoTitleInput from '@/components/Promo/PromoTitleInput.vue';
 import PromoTypeSelector from '@/components/Promo/PromoTypeSelector.vue';
 import ScheduleBlock from '@/components/Promo/ScheduleBlock.vue';
@@ -43,6 +44,7 @@ const {
     form,
     hasField,
     quote: { price, error, refusal, isLoading, canBeOrdered, refresh },
+    preview: { promo: previewedPromo, isLoading: isPreviewLoading, open: openPreview, close: closePreview },
     saveDraft,
     launch,
 } = usePromoForm({
@@ -223,9 +225,9 @@ const conditionsModalOpen = ref(false);
         <p v-if="form.errors.agree_to_terms" class="mt-2 text-sm text-red-300">{{ form.errors.agree_to_terms }}</p>
         <div class="mt-5 flex flex-row justify-between gap-3 max-md:flex-col">
             <div class="flex flex-col gap-3 max-md:w-full">
-                <PrimaryButton full-width>
+                <PrimaryButton @click="openPreview" :aria-busy="isPreviewLoading" full-width>
                     <EyeIcon />
-                    <span class="all_text text-white">Предпросмотр акции</span>
+                    <span class="all_text text-white">{{ isPreviewLoading ? 'Готовим предпросмотр…' : 'Предпросмотр акции' }}</span>
                 </PrimaryButton>
                 <PrimaryButton @click="saveDraft" :disabled="form.processing" full-width>
                     <FileIcon />
@@ -236,5 +238,6 @@ const conditionsModalOpen = ref(false);
         <PrimaryButton @click="launch" :disabled="form.processing || !form.agree_to_terms || !canBeOrdered" large class="mt-5">
             <span class="text-white">{{ texts.launch }}</span>
         </PrimaryButton>
+        <PromoPreview v-if="previewedPromo" :promo="previewedPromo" :photos="form.photos" @close="closePreview" />
     </div>
 </template>

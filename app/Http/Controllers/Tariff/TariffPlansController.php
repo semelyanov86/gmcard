@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Tariff;
 
+use App\Actions\Menu\GetMenuItemsAction;
 use App\Actions\Tariff\GetTariffComparisonRowsAction;
 use App\Actions\Tariff\GetTariffPlansAction;
+use App\Enums\MenuType;
 use App\Http\Controllers\Controller;
 use App\Settings\GeneralSettings;
 use Inertia\Inertia;
@@ -17,6 +19,7 @@ class TariffPlansController extends Controller
     public function index(GeneralSettings $settings): Response
     {
         return Inertia::render('TarifPlans', [
+            'navbarMenu' => GetMenuItemsAction::run(MenuType::NAVBAR),
             'contact' => [
                 'email' => $settings->email,
                 'phone' => $settings->phone,

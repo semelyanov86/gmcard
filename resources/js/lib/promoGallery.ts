@@ -2,6 +2,11 @@ import type { PromoPhoto, StoredPromoPhoto } from '@/types/promo/PromoPhoto';
 
 type GalleryItem = { id: number; remove?: true } | { file: File };
 
+/** The address of a photo by its stored path. Ready addresses stay as they are: the preview gives them to the page of the promo. */
+export function photoPathUrl(path: string): string {
+    return /^(https?:|blob:|\/)/.test(path) ? path : `/storage/${path}`;
+}
+
 /** The files of a new promo. */
 export function photoFiles(photos: PromoPhoto[]): File[] {
     return photos.flatMap((photo) => ('file' in photo ? [photo.file] : []));

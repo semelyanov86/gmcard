@@ -1,6 +1,7 @@
 /// <reference types="node" />
 import type { Flash } from '@/types';
 import type { PlacementPrice } from '@/types/promo/PlacementPrice';
+import type { PromoPage } from '@/types/promo/PromoPage';
 import { http, router } from '@inertiajs/vue3';
 
 interface Visit {
@@ -16,9 +17,20 @@ interface Question {
     answer: (price: Partial<PlacementPrice>) => Promise<void>;
 }
 
-/** The submitted forms and the questions about the price in the order of sending. Nothing is answered by itself. */
+interface Preview {
+    url: string;
+    data: Record<string, unknown>;
+    show: (page: Partial<PromoPage>) => Promise<void>;
+    fail: (status: number, body?: object) => Promise<void>;
+}
+
+/**
+ * The submitted forms, the questions about the price and the asked previews in the order of sending. Nothing is
+ * answered by itself.
+ */
 export const visits: Visit[] = [];
 export const questions: Question[] = [];
+export const previews: Preview[] = [];
 
 const freePrice: PlacementPrice = {
     total: null,
@@ -65,16 +77,28 @@ router.post = (url, data, options = {}) => {
 router.replaceProp = () => {};
 
 http.setClient({
-    request: ({ url, signal }) =>
+    request: ({ method, url, data, signal }) =>
         new Promise((resolve, reject) => {
-            signal?.addEventListener('abort', () => reject(new DOMException('The request is cancelled', 'AbortError')));
-            questions.push({
-                query: new URL(url, 'https://gmcard.test').searchParams,
-                answer: (price) => {
-                    resolve({ status: 200, data: JSON.stringify({ ...freePrice, ...price }), headers: {} });
+            const respond = (status: number, body: object) => {
+                resolve({ status, data: JSON.stringify(body), headers: {} });
 
-                    return settle();
-                },
-            });
+                return settle();
+            };
+
+            signal?.addEventListener('abort', () => reject(new DOMException('The request is cancelled', 'AbortError')));
+
+            if (method === 'post') {
+                previews.push({
+                    url,
+                    data: JSON.parse(data as string),
+                    show: (page) => respond(200, page),
+                    fail: (status, body = {}) => respond(status, body),
+                });
+            } else {
+                questions.push({
+                    query: new URL(url, 'https://gmcard.test').searchParams,
+                    answer: (price) => respond(200, { ...freePrice, ...price }),
+                });
+            }
         }),
 });

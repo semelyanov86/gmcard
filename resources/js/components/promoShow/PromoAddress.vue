@@ -1,23 +1,31 @@
 <script setup lang="ts">
-import { PromoAddressItem } from '@/types/promo/PromoAddressItem';
-import { ref } from 'vue';
+import type { PromoAddressItem } from '@/types/promo/PromoAddressItem';
+import { ref, useTemplateRef } from 'vue';
 
 const props = defineProps<{
     addresses?: PromoAddressItem[];
 }>();
 
-const openedIds = ref<number[]>([]);
+const openedIndexes = ref<number[]>([]);
+const heading = useTemplateRef('heading');
 
-const toggleAddress = (id: number) => {
-    if (openedIds.value.includes(id)) {
-        openedIds.value = openedIds.value.filter((openedId) => openedId !== id);
-        return;
-    }
-
-    openedIds.value = [...openedIds.value, id];
+const toggleAddress = (index: number) => {
+    openedIndexes.value = isOpened(index) ? openedIndexes.value.filter((opened) => opened !== index) : [...openedIndexes.value, index];
 };
 
-const isOpened = (id: number) => openedIds.value.includes(id);
+const isOpened = (index: number) => openedIndexes.value.includes(index);
+
+/** Leads to the contacts from the button of the promo. The first address opens, because the phones are inside. */
+function show(): void {
+    if (openedIndexes.value.length === 0) {
+        toggleAddress(0);
+    }
+
+    heading.value?.focus({ preventScroll: true });
+    heading.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+defineExpose({ show });
 </script>
 
 <template>
@@ -45,12 +53,12 @@ const isOpened = (id: number) => openedIds.value.includes(id);
         </div>
         <div class="h-px w-full bg-black/20"></div>
         <div class="p-4">
-            <h3 class="text-2xl font-bold text-black/90">Контакты</h3>
+            <h3 ref="heading" tabindex="-1" class="scroll-mt-4 text-2xl font-bold text-black/90 outline-none">Контакты</h3>
 
             <template v-if="props.addresses?.length">
-                <div v-for="(address, index) in props.addresses" :key="address.id" class="border-b border-black/20 last:border-b-0">
+                <div v-for="(address, index) in props.addresses" :key="index" class="border-b border-black/20 last:border-b-0">
                     <div
-                        @click="toggleAddress(address.id)"
+                        @click="toggleAddress(index)"
                         class="promo-address-card my-5 flex cursor-pointer items-center justify-between rounded-lg p-4 opacity-90"
                     >
                         <div>
@@ -58,7 +66,7 @@ const isOpened = (id: number) => openedIds.value.includes(id);
                             <p>{{ address.name }}</p>
                         </div>
                         <svg
-                            :class="['icon ml-4 h-6 w-6 stroke-4 transition-transform', isOpened(address.id) ? 'rotate-180' : '']"
+                            :class="['icon ml-4 h-6 w-6 stroke-4 transition-transform', isOpened(index) ? 'rotate-180' : '']"
                             viewBox="0 0 1024 1024"
                             xmlns="http://www.w3.org/2000/svg"
                         >
@@ -66,7 +74,7 @@ const isOpened = (id: number) => openedIds.value.includes(id);
                         </svg>
                     </div>
 
-                    <div v-show="isOpened(address.id)" class="my-5 px-4 opacity-90">
+                    <div v-show="isOpened(index)" class="my-5 px-4 opacity-90">
                         <div v-if="address.openHours && Object.keys(address.openHours).length" class="mb-2 flex gap-2">
                             <img src="/images/png/sale/time-icon.png" class="mt-2 h-5 w-5" alt="time" />
                             <div>

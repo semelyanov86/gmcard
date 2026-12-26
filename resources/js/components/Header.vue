@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MobileMenu from '@/components/MobileMenu.vue';
 import CloseIcon from '@/components/primitives/icons/CloseIcon.vue';
 import FacebookIcon from '@/components/primitives/icons/FacebookIcon.vue';
 import GoogleIcon from '@/components/primitives/icons/GoogleIcon.vue';
@@ -8,10 +9,14 @@ import TriangleUpIcon from '@/components/primitives/icons/TriangleUpIcon.vue';
 import TwitterIcon from '@/components/primitives/icons/TwitterIcon.vue';
 import UserIcon from '@/components/primitives/icons/UserIcon.vue';
 import VkIcon from '@/components/primitives/icons/VkIcon.vue';
-import type { AppPageProps } from '@/types';
+import type { AppPageProps, MenuData } from '@/types';
 import { LoginButtonType } from '@/types/LoginButtonType';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
 import { ref } from 'vue';
+
+defineProps<{ menuItems: MenuData[] }>();
+
+const FUTURE_SERVICES = ['mainface', 'gmcard', 'gmwork'];
 
 const page = usePage<AppPageProps>();
 
@@ -82,37 +87,13 @@ function toggleMobileMenu() {
                         class="absolute top-9 -left-12 z-50 w-64 overflow-hidden rounded-xl border border-black/10 bg-white shadow-xl"
                     >
                         <ul class="p-2 text-sm text-gray-800">
-                            <li>
+                            <li v-for="service in FUTURE_SERVICES" :key="service">
                                 <button
                                     type="button"
                                     class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left font-semibold text-gray-400"
                                     disabled
                                 >
-                                    <span>mainface</span>
-                                    <span class="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-500">
-                                        В процессе разработки
-                                    </span>
-                                </button>
-                            </li>
-                            <li>
-                                <button
-                                    type="button"
-                                    class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left font-semibold text-gray-400"
-                                    disabled
-                                >
-                                    <span>gmcard</span>
-                                    <span class="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-500">
-                                        В процессе разработки
-                                    </span>
-                                </button>
-                            </li>
-                            <li>
-                                <button
-                                    type="button"
-                                    class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left font-semibold text-gray-400"
-                                    disabled
-                                >
-                                    <span>gmwork</span>
+                                    <span>{{ service }}</span>
                                     <span class="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-500">
                                         В процессе разработки
                                     </span>
@@ -138,10 +119,10 @@ function toggleMobileMenu() {
                     @click="toggleMobileMenu"
                     type="button"
                     class="ml-1 inline-flex items-center rounded-lg p-2 text-sm text-gray-500 focus:ring-2 focus:ring-gray-200 focus:outline-none dark:text-gray-400 dark:hover:bg-gray-700 dark:focus:ring-gray-600"
-                    aria-controls="navbar-default"
-                    aria-expanded="false"
+                    aria-controls="mobile-menu"
+                    :aria-expanded="mobileMenuOpen"
                 >
-                    <span class="sr-only">Open main menu</span>
+                    <span class="sr-only">Меню сайта</span>
                     <MenuIcon custom-class="h-6 w-6" />
                 </button>
             </div>
@@ -288,18 +269,7 @@ function toggleMobileMenu() {
             </div>
         </div>
     </header>
-    <div v-show="mobileMenuOpen" class="bg-brand-darker max-w-full overflow-hidden">
-        <div class="animated-block bg-brand-dark-slate w-full rounded-b-md px-12 py-4 font-semibold shadow-lg">
-            <ul class="flex flex-col">
-                <li class="py-3 opacity-85 hover:opacity-100"><a href="#" class="text-base text-white">Главная</a></li>
-                <li class="py-3 opacity-85 hover:opacity-100"><a href="#" class="text-base text-white">Пользователям</a></li>
-                <li class="py-3 opacity-85 hover:opacity-100"><a href="#" class="text-base text-white">Кэшбек</a></li>
-                <li class="py-3 opacity-85 hover:opacity-100"><a href="#" class="text-base text-white">Для бизнеса</a></li>
-                <li class="py-3 opacity-85 hover:opacity-100"><a href="#" class="text-base text-white">Правила</a></li>
-                <li class="py-3 opacity-85 hover:opacity-100"><a href="#" class="text-base text-white">Контакты</a></li>
-            </ul>
-        </div>
-    </div>
+    <MobileMenu v-show="mobileMenuOpen" id="mobile-menu" :menu-items="menuItems" @select="mobileMenuOpen = false" />
 </template>
 
 <style scoped>

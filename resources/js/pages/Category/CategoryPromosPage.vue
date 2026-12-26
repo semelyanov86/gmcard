@@ -2,7 +2,6 @@
 import CategoriesMenu from '@/components/CategoriesMenu.vue';
 import Footer from '@/components/Footer.vue';
 import Header from '@/components/Header.vue';
-import MobileMenu from '@/components/MobileMenu.vue';
 import NavBar from '@/components/NavBar.vue';
 import FilterBlock from '@/components/main/FilterBlock.vue';
 import PopularPromotions from '@/components/main/PopularPromotions.vue';
@@ -30,10 +29,9 @@ const hasPromos = computed(() => (props.promos?.length ?? 0) > 0);
 </script>
 <template>
     <div class="category-promos-page">
-        <Header />
+        <Header :menu-items="navbarMenu" />
         <FlashToaster />
         <section id="section-1" class="body h-full max-w-full overflow-hidden pb-9">
-            <MobileMenu />
             <div class="mx-auto w-[1140px] 2xl:w-full 2xl:px-4">
                 <NavBar :menu-items="props.navbarMenu" :submit-url="route('categories.promos', props.category.id)" :filters="props.filters" />
                 <CategoriesMenu :categories="props.categories" />

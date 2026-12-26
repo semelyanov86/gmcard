@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Tariff;
 
+use App\Enums\MenuType;
+use App\Models\Menu;
 use App\Models\PlanFeature;
 use App\Models\TariffPlan;
 use App\Models\User;
@@ -184,6 +186,21 @@ class TariffPlansPageTest extends TestCase
                 ->component('TarifPlans')
                 ->where('tariffPlans', [])
                 ->where('comparisonRows', [])
+        );
+    }
+
+    /**
+     * The page has no menu of its own, so the header of a phone is the only way to the other sections.
+     */
+    public function test_header_gets_the_menu_of_the_admin_panel(): void
+    {
+        Menu::factory()->createOne(['label' => 'Правила', 'url' => '/help/community-rules', 'type' => MenuType::NAVBAR, 'is_active' => true]);
+
+        $this->get(route('tarif.plans'))->assertOk()->assertInertia(
+            static fn (AssertableInertia $page): AssertableInertia => $page
+                ->has('navbarMenu', 1)
+                ->where('navbarMenu.0.label', 'Правила')
+                ->where('navbarMenu.0.url', '/help/community-rules')
         );
     }
 
