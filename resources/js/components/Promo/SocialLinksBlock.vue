@@ -8,6 +8,7 @@ import ToggleSwitch from './ToggleSwitch.vue';
 const props = defineProps<{
     socialNetworks: SocialNetworkModel[];
     modelValue: Record<string, string[]>;
+    error?: string;
 }>();
 
 const emit = defineEmits<{
@@ -87,12 +88,12 @@ watch(isOpen, (newValue) => {
 </script>
 
 <template>
-    <div class="mt-8 flex flex-col rounded-2xl bg-white p-8 max-md:p-4" id="devyatyi">
+    <div class="mt-8 flex flex-col rounded-2xl bg-white p-8 max-md:p-4">
         <div class="flex flex-row items-center justify-between max-md:flex-col max-md:items-start">
             <h3 class="mr-4 font-bold max-md:mr-0 max-md:mb-4">При наличии, добавьте ссылки на ваш сайт или страницы в соцсетях.</h3>
             <ToggleSwitch v-model="isOpen" />
         </div>
-        <div v-show="isOpen" class="my-4" id="allSocial">
+        <div v-show="isOpen" class="my-4">
             <div class="h-px w-full bg-black/30"></div>
 
             <div class="mt-6 flex flex-wrap gap-3">
@@ -154,6 +155,7 @@ watch(isOpen, (newValue) => {
                     </div>
                 </div>
             </div>
+            <p v-if="error" class="mt-2 text-sm text-red-600">{{ error }}</p>
         </div>
     </div>
 </template>

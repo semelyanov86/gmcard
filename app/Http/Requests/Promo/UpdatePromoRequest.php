@@ -27,7 +27,6 @@ class UpdatePromoRequest extends CreatePromoRequest
     public function rules(): array
     {
         $rules = parent::rules();
-        unset($rules['agree_to_terms']);
 
         // Kept and removed photos are listed together, so the list can be longer than the gallery.
         $rules['gallery'] = ['nullable', 'array', 'max:' . PromoPhoto::MAX_PER_PROMO * 2];

@@ -20,8 +20,15 @@ const emit = defineEmits<{
 const hoveredPath = ref<CategoryModel[]>([]);
 const localSelectedCategories = ref<string[]>([...props.selectedCategories]);
 
-function setHover(category: CategoryModel, level: number) {
+function openSubcategories(category: CategoryModel, level: number) {
     hoveredPath.value = [...hoveredPath.value.slice(0, level), category];
+}
+
+/** A finger opens them with a tap on the row. If touching a checkbox did it too, the columns would move away from the tap. */
+function handlePointerEnter(event: PointerEvent, category: CategoryModel, level: number) {
+    if (event.pointerType !== 'touch') {
+        openSubcategories(category, level);
+    }
 }
 
 function toggleCategory(categoryId: number) {
@@ -69,7 +76,7 @@ const selectedCategoriesNames = computed(() => {
 </script>
 
 <template>
-    <div class="mt-8 flex min-h-screen flex-col rounded-2xl bg-white p-8 max-md:hidden max-md:p-4">
+    <div class="mt-8 flex min-h-screen flex-col rounded-2xl bg-white p-8 max-md:p-4">
         <h3 class="ml-8 font-bold">Выберите категории, к которым будет прикреплена ваша акция</h3>
         <div class="bg-category mt-5 flex max-h-screen w-full" @mouseleave="hoveredPath = []">
             <ul
@@ -81,7 +88,8 @@ const selectedCategoriesNames = computed(() => {
                 <li
                     v-for="category in levelCategories"
                     :key="category.id"
-                    @mouseenter="setHover(category, level)"
+                    @pointerenter="handlePointerEnter($event, category, level)"
+                    @click="openSubcategories(category, level)"
                     class="flex cursor-pointer border-t px-4 py-2 hover:bg-blue-700 hover:text-white"
                     :class="{ 'bg-blue-700 text-white': hoveredPath[level]?.id === category.id }"
                 >

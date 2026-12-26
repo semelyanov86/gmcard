@@ -68,8 +68,6 @@ final readonly class BuildPromoFormDataAction
                 ->all(),
             useBonusBalance: $promo->reservedPlacement()->uses_bonuses ?? false,
             isDraft: $promo->moderation_status === PromoModerationStatus::DRAFT,
-            agreeToTerms: true,
-            filterCity: '',
             simpleActionButtonId: $promo->simple_action_button_id,
         );
     }

@@ -5550,92 +5550,28 @@ a {
         padding-right: 0 !important;
     }
 
-    #pervyi,
-    #pervyi_new,
-    #vtoroi,
-    #tretiy {
+    #promo-code,
+    #minimum-order {
         padding: 1rem !important;
         margin-left: 0 !important;
         margin-right: 0 !important;
         flex-direction: column !important;
     }
 
-    #chetvertyi {
+    #youtube-video {
         padding: 1rem !important;
         margin-left: 0 !important;
         margin-right: 0 !important;
     }
 
-    #chetvertyi > div:first-child {
-        flex-direction: column !important;
-    }
-
-    #chetvertyi .price_block {
-        width: 100% !important;
-    }
-
-    #chetvertyi .max-md\:mt-4 {
-        margin-top: 1rem !important;
-    }
-
-    #sedmoi {
-        padding: 1rem !important;
-        margin-left: 0 !important;
-        margin-right: 0 !important;
-    }
-
-    #sedmoi > div:first-child {
+    #youtube-video > div:first-child {
         align-items: center !important;
     }
 
-    #sedmoi p {
+    #youtube-video p {
         width: auto !important;
         flex: 1 !important;
         margin-right: 1rem !important;
-    }
-
-    #shestnadsat {
-        padding: 1rem !important;
-        margin-left: 0 !important;
-        margin-right: 0 !important;
-    }
-
-    #shestnadsat > div:first-child {
-        flex-direction: column !important;
-        align-items: flex-start !important;
-        padding-left: 0 !important;
-        padding-right: 0 !important;
-    }
-
-    #shestnadsat > div:first-child > h3,
-    #shestnadsat > div:first-child > a {
-        width: 100% !important;
-    }
-
-    #shestnadsat > div:first-child > h3 {
-        margin-bottom: 0.5rem !important;
-    }
-
-    #shestnadsat > div:nth-child(2),
-    #shestnadsat > div:nth-child(4) {
-        margin-top: 1.25rem !important;
-        margin-bottom: 1.25rem !important;
-    }
-
-    #shestnadsat > div:nth-child(3),
-    #shestnadsat > div:nth-child(5) {
-        padding-left: 0 !important;
-        padding-right: 0 !important;
-        flex-direction: row !important;
-        align-items: center !important;
-        justify-content: space-between !important;
-    }
-
-    #shestnadsat > div:nth-child(3) > div:first-child,
-    #shestnadsat > div:nth-child(5) > div:first-child {
-        flex-direction: row !important;
-        align-items: center !important;
-        gap: 0.25rem !important;
     }
 
     .price_text {
@@ -5649,29 +5585,13 @@ a {
         max-width: 100% !important;
     }
 
-    #pervyi > h3 {
+    #promo-code > div:first-child,
+    #minimum-order > div:first-child {
         width: 100% !important;
     }
 
-    #pervyi > div {
-        width: 100% !important;
-        margin-left: 0 !important;
-        margin-top: 1rem !important;
-        gap: 1.25rem !important;
-    }
-
-    #pervyi > div > input {
-        width: 100% !important;
-    }
-
-    #pervyi_new > h3,
-    #vtoroi > div:first-child,
-    #tretiy > div:first-child {
-        width: 100% !important;
-    }
-
-    #vtoroi > div:last-child,
-    #tretiy > div:last-child {
+    #promo-code > div:last-child,
+    #minimum-order > div:last-child {
         width: 100% !important;
         margin-left: 0 !important;
         margin-top: 1rem !important;
@@ -6084,7 +6004,7 @@ a {
     background: #e4ecef !important;
 }
 
-#rules {
+#agree_to_terms {
     background-color: #607990 !important;
 }
 

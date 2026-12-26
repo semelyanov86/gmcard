@@ -12,6 +12,8 @@ const MAIN_PHOTOS = 3;
 /** The photos in the order of display, without gaps. */
 const photos = defineModel<PromoPhoto[]>({ required: true });
 
+defineProps<{ error?: string }>();
+
 const previewUrls = new Map<File, string>();
 const urls = computed(() => photos.value.map(photoUrl));
 
@@ -129,5 +131,6 @@ function handleFileChange(index: number, event: Event) {
         </div>
 
         <PromoAdditionalPhotos :urls="urls" :first-index="MAIN_PHOTOS" @change="handleFileChange" @move="movePhoto" @remove="removePhoto" />
+        <p v-if="error" class="mt-2 text-sm text-red-600">{{ error }}</p>
     </div>
 </template>

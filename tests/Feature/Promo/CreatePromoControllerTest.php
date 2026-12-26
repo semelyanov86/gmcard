@@ -71,7 +71,6 @@ class CreatePromoControllerTest extends PromoDatabaseTestCase
                 ->has('categories')
                 ->has('cities')
                 ->has('promoTypes')
-                ->has('discountFilters')
                 ->has('defaultDescription')
                 ->has('weekdays')
                 ->has('socialNetworks')
