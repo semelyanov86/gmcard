@@ -11,6 +11,7 @@ use App\Filament\Resources\Bonuses\BonusResource;
 use App\Filament\Resources\Categories\CategoryResource;
 use App\Filament\Resources\Cities\CityResource;
 use App\Filament\Resources\Cities\Pages\ListCities;
+use App\Filament\Resources\CrmSyncs\CrmSyncResource;
 use App\Filament\Resources\DiscountFilterOptions\DiscountFilterOptionResource;
 use App\Filament\Resources\HelpPosts\HelpPostResource;
 use App\Filament\Resources\Menus\MenuResource;
@@ -71,6 +72,7 @@ class PanelAccessTest extends PromoDatabaseTestCase
         PromoTypeResource::class => self::PANEL_MODERATORS,
         AdvCampaignResource::class => self::ADMINISTRATORS,
         BonusResource::class => self::ADMINISTRATORS,
+        CrmSyncResource::class => self::ADMINISTRATORS,
         DiscountFilterOptionResource::class => self::ADMINISTRATORS,
         PaymentResource::class => self::ADMINISTRATORS,
         PlanFeatureResource::class => self::ADMINISTRATORS,
@@ -138,7 +140,7 @@ class PanelAccessTest extends PromoDatabaseTestCase
                 continue;
             }
 
-            $mayDelete = $isAllowed && ! in_array($resource, [PaymentResource::class, TariffRequestResource::class], true);
+            $mayDelete = $isAllowed && ! in_array($resource, [CrmSyncResource::class, PaymentResource::class, TariffRequestResource::class], true);
             $this->assertSame($mayDelete, $resource::canDelete($record), "{$resource} delete");
             $this->assertSame($mayDelete, $resource::canDeleteAny(), "{$resource} bulk delete");
         }
