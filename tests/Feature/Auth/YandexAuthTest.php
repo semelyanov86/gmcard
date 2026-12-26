@@ -47,6 +47,13 @@ class YandexAuthTest extends TestCase
         $response->assertRedirect();
     }
 
+    public function test_yandex_redirect_uses_the_driver_of_yandex(): void
+    {
+        config(['services.yandex' => ['client_id' => 'id', 'client_secret' => 'secret', 'redirect' => 'https://example.com/callback']]);
+
+        $this->get(route('auth.yandex.redirect'))->assertRedirectContains('https://oauth.yandex.');
+    }
+
     public function test_yandex_callback_creates_new_user_and_runs_registration_side_effects(): void
     {
         Event::fake([Registered::class]);

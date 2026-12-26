@@ -4,35 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
-use App\Actions\Auth\ResolveGoogleUserAction;
-use App\Http\Controllers\Controller;
-use Illuminate\Support\Facades\Auth;
-use Laravel\Socialite\Facades\Socialite;
-use Symfony\Component\HttpFoundation\RedirectResponse;
+use App\Enums\SocialProvider;
+use Override;
 
-final class GoogleAuthController extends Controller
+final class GoogleAuthController extends SocialAuthController
 {
-    public function redirect(): RedirectResponse
+    #[Override]
+    protected function provider(): SocialProvider
     {
-        return Socialite::driver('google')->redirect();
-    }
-
-    public function callback(): RedirectResponse
-    {
-        $googleUser = Socialite::driver('google')->user();
-        $googleId = $googleUser->getId();
-        $email = $googleUser->getEmail();
-        $name = $googleUser->getName() ?? 'Google User';
-
-        if ($googleId === '' || $email === null || $email === '') {
-            return to_route('register');
-        }
-
-        $user = ResolveGoogleUserAction::run($googleId, $email, $name);
-
-        Auth::login($user);
-        request()->session()->regenerate();
-
-        return redirect()->intended(route('dashboard', absolute: false));
+        return SocialProvider::GOOGLE;
     }
 }
