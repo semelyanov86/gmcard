@@ -1,4 +1,5 @@
 import { usePlacementQuote } from '@/composables/usePlacementQuote';
+import { usePromoPreview } from '@/composables/usePromoPreview';
 import { usePromoTypeFields } from '@/composables/usePromoTypeFields';
 import { useSubmissionKey } from '@/composables/useSubmissionKey';
 import { withoutHiddenMoney } from '@/lib/promoForm';
@@ -24,6 +25,7 @@ export function usePromoForm({ initialValues, promoTypes, target, launchFailure,
         show_in_banner: form.show_in_banner,
         use_bonus_balance: form.use_bonus_balance,
     }));
+    const preview = usePromoPreview(target.previewUrl, form);
     const { keyFor, forgetKey } = useSubmissionKey();
 
     /** Keeps the promo for later. It needs neither the consent nor money. */
@@ -76,5 +78,5 @@ export function usePromoForm({ initialValues, promoTypes, target, launchFailure,
         });
     }
 
-    return { form, hasField, quote, saveDraft, launch };
+    return { form, hasField, quote, preview, saveDraft, launch };
 }

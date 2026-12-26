@@ -2,9 +2,10 @@
 import PhotoControls from '@/components/Promo/PhotoControls.vue';
 import PromoAdditionalPhotos from '@/components/Promo/PromoAdditionalPhotos.vue';
 import PromoCoverUpload from '@/components/Promo/PromoCoverUpload.vue';
+import { usePhotoUrls } from '@/composables/usePhotoUrls';
 import type { PromoPhoto } from '@/types/promo/PromoPhoto';
 import { ModalLink } from '@inertiaui/modal-vue';
-import { computed, onBeforeUnmount, ref, useTemplateRef } from 'vue';
+import { computed, ref, useTemplateRef } from 'vue';
 
 /** The first photo is the cover, the next two have their own places, the rest are additional. */
 const MAIN_PHOTOS = 3;
@@ -14,27 +15,11 @@ const photos = defineModel<PromoPhoto[]>({ required: true });
 
 defineProps<{ error?: string }>();
 
-const previewUrls = new Map<File, string>();
-const urls = computed(() => photos.value.map(photoUrl));
+const urls = usePhotoUrls(() => photos.value);
 
 const coverUpload = useTemplateRef('coverUpload');
 const thirdPlaceOpened = ref(false);
 const optionalPlaces = computed(() => (thirdPlaceOpened.value || photos.value.length >= MAIN_PHOTOS ? [1, 2] : [1]));
-
-onBeforeUnmount(() => {
-    previewUrls.forEach((url) => URL.revokeObjectURL(url));
-});
-
-function photoUrl(photo: PromoPhoto): string {
-    if ('path' in photo) {
-        return photo.path.startsWith('http') ? photo.path : `/storage/${photo.path}`;
-    }
-
-    const url = previewUrls.get(photo.file) ?? URL.createObjectURL(photo.file);
-    previewUrls.set(photo.file, url);
-
-    return url;
-}
 
 /** Replaces the photo at the index. A file for an empty place goes to the end of the gallery. */
 function setPhoto(index: number, file: File) {

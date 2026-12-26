@@ -6105,42 +6105,7 @@ a {
     color: gray;
 }
 
-@media (max-width: 1115px) {
-    .leftBlocsk {
-        left: -50px;
-    }
-}
-
 @media (max-width: 1000px) {
-    .leftBlocsk {
-        position: static !important;
-        width: 100% !important;
-    }
-
-    .leftMainBlocks {
-        width: 100% !important;
-    }
-
-    .rightBlocsks {
-        width: 100%;
-    }
-
-    .saleBlocks {
-        flex-direction: column;
-    }
-
-    .salesLink1 {
-        display: block !important;
-    }
-
-    .salesLinkHidden {
-        display: none !important;
-    }
-
-    .salesLink2 {
-        display: none;
-    }
-
     .moreImgAfterBtn {
         width: 100%;
         margin: 0 10px;

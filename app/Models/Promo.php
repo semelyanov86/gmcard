@@ -18,8 +18,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use App\Actions\Promo\DeleteUnusedPromoPhotosAction;
 use App\Enums\PromoType as PromoTypeEnum;
 use App\Enums\Promo\PromoModerationStatus;
@@ -32,7 +34,7 @@ use Override;
  * @property string|null $extra_conditions HTML within the same rules
  * @property MoneyValueObject|null $sales_order_from
  * @property MoneyValueObject|null $free_delivery_from
- * @property array<string, string> $smm_links
+ * @property array<array-key, mixed>|null $smm_links Read them through socialLinks()
  * @property CarbonImmutable|null $started_at Start of the placement, empty until the first approval
  * @property CarbonImmutable|null $available_till End of the placement, means nothing without a start
  * @property int|null $placement_days Ordered number of days, read it through placementDays()
@@ -356,6 +358,34 @@ class Promo extends Model
     public function maxPlacementDaysForForm(): int
     {
         return max(self::MAX_PLACEMENT_DAYS, $this->placementDaysForForm());
+    }
+
+    /**
+     * Links by the ids of config/promo.php. Old promos keep one link of a network as a text, newer ones keep a list.
+     *
+     * @return array<string, list<string>>
+     */
+    public function socialLinks(): array
+    {
+        $normalized = [];
+
+        foreach (Arr::wrap($this->smm_links) as $network => $links) {
+            if (is_string($network) && (is_string($links) || is_array($links))) {
+                $trimmed = array_map(mb_trim(...), array_filter(Arr::wrap($links), is_string(...)));
+                $normalized[$network] = array_values(array_filter($trimmed, static fn (string $link): bool => $link !== ''));
+            }
+        }
+
+        return $normalized;
+    }
+
+    /**
+     * Where the buttons of the promo page lead. Only the link that the owner entered as the site of the promo counts,
+     * not the social networks and not the sites of the addresses.
+     */
+    public function siteUrl(): ?string
+    {
+        return array_find($this->socialLinks()['web'] ?? [], static fn (string $link): bool => Str::isUrl($link, ['http', 'https']));
     }
 
     public function moderationRevision(): int

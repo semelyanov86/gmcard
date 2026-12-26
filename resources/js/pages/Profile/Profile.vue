@@ -3,7 +3,6 @@ import AdminMessageContent from '@/components/AdminMessageContent.vue';
 import CategoriesMenu from '@/components/CategoriesMenu.vue';
 import Footer from '@/components/Footer.vue';
 import Header from '@/components/Header.vue';
-import MobileMenu from '@/components/MobileMenu.vue';
 import ModalWindow from '@/components/ModalWindow.vue';
 import NavBar from '@/components/NavBar.vue';
 import CameraIcon from '@/components/primitives/icons/CameraIcon.vue';
@@ -70,10 +69,9 @@ const cityLabel = computed(() => {
 </script>
 
 <template>
-    <Header />
+    <Header :menu-items="navbarMenu" />
     <FlashToaster />
     <section id="section-1" class="body h-full max-w-full overflow-visible pb-9">
-        <MobileMenu />
         <div class="mx-auto w-1140 2xl:w-full 2xl:px-4">
             <NavBar :menu-items="navbarMenu" />
             <CategoriesMenu :categories="categories" />

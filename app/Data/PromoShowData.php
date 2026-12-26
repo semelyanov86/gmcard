@@ -5,18 +5,19 @@ declare(strict_types=1);
 namespace App\Data;
 
 use App\Actions\Promo\LoadPromoTypesAction;
-use App\Enums\Promo\PromoState;
 use App\Enums\PromoTypeField;
 use App\Models\Address;
 use App\Models\Promo;
+use App\Models\PromoPhoto;
 use Illuminate\Database\Eloquent\Collection;
 use Spatie\LaravelData\Data;
 
 final class PromoShowData extends Data
 {
     /**
+     * @param  int|null  $id  Null in the preview of a new promo
      * @param array<int, array{
-     *     id: int,
+     *     id: int|null,
      *     name: string,
      *     openHours: ?array<string, string>,
      *     phone: ?string,
@@ -24,14 +25,17 @@ final class PromoShowData extends Data
      *     website: ?string
      * }> $addresses
      * @param  array<int, string>  $photos
-     * @param  array<string, mixed>|null  $socialLinks
+     * @param  array<string, list<string>>  $socialLinks  Links by the ids of config/promo.php
+     * @param  string|null  $siteUrl  Where the buttons lead, null when the owner did not enter a site
+     * @param  int|null  $placementDays  Ordered days while the end is not known, because the promo is not published yet
      * @param  bool  $isCompleted  The page is an archive: it has neither a promo code nor an action button
      */
     public function __construct(
-        public int $id,
+        public ?int $id,
         public string $name,
         public string $description,
         public ?string $availableTill,
+        public ?int $placementDays,
         public ?string $img,
         public array $photos,
         public ?string $promoTypeIcon,
@@ -40,7 +44,8 @@ final class PromoShowData extends Data
         public ?string $extraConditions,
         public ?int $salesOrderFrom,
         public ?bool $hasFreeDeliveryBadge,
-        public ?array $socialLinks,
+        public array $socialLinks,
+        public ?string $siteUrl,
         public array $addresses,
         public ?string $promoCode,
         public ?string $schedule,
@@ -51,17 +56,17 @@ final class PromoShowData extends Data
     {
         $promo->loadMissing(['photos:id,promo_id,path,sort_order', 'simpleActionButton:id,title']);
         LoadPromoTypesAction::run(new Collection([$promo]));
-        $isCompleted = $promo->state() === PromoState::COMPLETED;
+        $isCompleted = $promo->isPlacementOver();
 
         return new self(
             id: $promo->id,
             name: $promo->name,
             description: $promo->description,
-            availableTill: $promo->available_till?->toIso8601String(),
+            // The end means nothing without a start.
+            availableTill: $promo->started_at === null ? null : $promo->available_till?->toIso8601String(),
+            placementDays: $promo->started_at === null ? $promo->placementDays() : null,
             img: $promo->img,
-            photos: $promo->photos()->pluck('path')->map(
-                static fn (mixed $path): string => is_scalar($path) ? (string) $path : '',
-            )->values()->all(),
+            photos: $promo->photos->map(static fn (PromoPhoto $photo): string => $photo->path)->values()->all(),
             promoTypeIcon: $promo->promoType?->icon,
             promoTypeCode: $promo->promoType?->code,
             simpleActionButtonTitle: ! $isCompleted && $promo->systemType()?->hasField(PromoTypeField::ACTION_BUTTON)
@@ -70,7 +75,8 @@ final class PromoShowData extends Data
             extraConditions: $promo->extra_conditions,
             salesOrderFrom: $promo->sales_order_from?->toWholeRoubles(),
             hasFreeDeliveryBadge: (bool) $promo->free_delivery,
-            socialLinks: $promo->smm_links,
+            socialLinks: $promo->socialLinks(),
+            siteUrl: $promo->siteUrl(),
             addresses: $promo->addresses->map(self::mapAddress(...))->values()->all(),
             promoCode: $isCompleted ? null : $promo->code,
             schedule: $promo->schedule()->toDisplayValue(),
@@ -80,7 +86,7 @@ final class PromoShowData extends Data
 
     /**
      * @return array{
-     *     id: int,
+     *     id: int|null,
      *     name: string,
      *     openHours: ?array<string, string>,
      *     phone: ?string,

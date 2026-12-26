@@ -6,11 +6,29 @@ import InstagramIcon from '@/components/primitives/icons/InstagramIcon.vue';
 import TelegramIcon from '@/components/primitives/icons/TelegramIcon.vue';
 import VkFooterIcon from '@/components/primitives/icons/VkFooterIcon.vue';
 import AdaptiveImage from '@/components/ui/AdaptiveImage.vue';
+import { initTooltips } from 'flowbite';
+import { onMounted } from 'vue';
 import '../../css/internal/landingBusiness.css';
 
 const props = defineProps<{
     contact: { email: string };
 }>();
+
+const SECTIONS = ['Все магазины', 'Все промокоды', 'Все скидки', 'Все конкурсы', 'О нас', 'Помощь', 'Контакты'];
+
+const APP_STORES = [
+    { image: 'app-store', label: 'Скачать в App Store' },
+    { image: 'google-play', label: 'Скачать в Google Play' },
+];
+
+const SOCIAL_NETWORKS = [
+    { name: 'Вконтакте', icon: VkFooterIcon, iconClass: 'vk-icon-bright mr-[14px] opacity-50', isNameHidden: false },
+    { name: 'Telegramm', icon: TelegramIcon, iconClass: 'mr-[14px] text-white opacity-50', isNameHidden: false },
+    { name: 'Instagram', icon: InstagramIcon, iconClass: 'text-white opacity-50', isNameHidden: true },
+];
+
+// app.ts prepares Flowbite only once, but every Inertia visit brings another footer.
+onMounted(() => initTooltips());
 </script>
 
 <template>
@@ -19,24 +37,8 @@ const props = defineProps<{
             <div class="relative mx-auto w-full max-w-[1140px] py-9 2xl:w-full 2xl:px-4">
                 <AdaptiveImage image-path="hand-footer" image-class="hand absolute -bottom-2 -left-20 z-10" alt="Телефон" />
                 <ul class="footer_navBlock relative z-20 flex flex-wrap items-center justify-between">
-                    <li>
-                        <a href="#" class="footer_nav text-sm font-bold text-white uppercase hover:border-b-2 hover:border-b-white">Все магазины</a>
-                    </li>
-                    <li>
-                        <a href="#" class="footer_nav text-sm font-bold text-white uppercase hover:border-b-2 hover:border-b-white">Все промокоды</a>
-                    </li>
-                    <li>
-                        <a href="#" class="footer_nav text-sm font-bold text-white uppercase hover:border-b-2 hover:border-b-white">Все скидки</a>
-                    </li>
-                    <li>
-                        <a href="#" class="footer_nav text-sm font-bold text-white uppercase hover:border-b-2 hover:border-b-white">Все конкурсы</a>
-                    </li>
-                    <li><a href="#" class="footer_nav text-sm font-bold text-white uppercase hover:border-b-2 hover:border-b-white">О нас</a></li>
-                    <li>
-                        <a href="#" class="footer_nav text-sm font-bold text-white uppercase hover:border-b-2 hover:border-b-white">Помощь</a>
-                    </li>
-                    <li>
-                        <a href="#" class="footer_nav text-sm font-bold text-white uppercase hover:border-b-2 hover:border-b-white">Контакты</a>
+                    <li v-for="section in SECTIONS" :key="section">
+                        <a href="#" class="footer_nav text-sm font-bold text-white uppercase hover:border-b-2 hover:border-b-white">{{ section }}</a>
                     </li>
                 </ul>
                 <div class="my-10 h-[1px] w-full bg-white opacity-10"></div>
@@ -46,22 +48,12 @@ const props = defineProps<{
                         <li><a href="#" class="text-[15px] text-white">В нашем мобильном приложении</a></li>
                         <li class="upBlock_phones flex flex-col gap-3">
                             <ul class="flex flex-col gap-3">
-                                <li>
-                                    <a href="#" class=""
+                                <li v-for="store in APP_STORES" :key="store.image">
+                                    <a href="#"
                                         ><AdaptiveImage
-                                            image-path="app-store"
+                                            :image-path="store.image"
                                             image-class="h-[54px] w-[143px] hover:opacity-80"
-                                            alt="Скачать на Android"
-                                            data-tooltip-target="tooltip-app"
-                                            type="button"
-                                    /></a>
-                                </li>
-                                <li>
-                                    <a href="#" class=""
-                                        ><AdaptiveImage
-                                            image-path="google-play"
-                                            image-class="h-[54px] w-[143px] hover:opacity-80"
-                                            alt="Скачать на Android"
+                                            :alt="store.label"
                                             data-tooltip-target="tooltip-app"
                                             type="button"
                                     /></a>
@@ -80,36 +72,17 @@ const props = defineProps<{
                         <li class="text-lg font-bold text-white opacity-60">Следите за новостями и акциями</li>
                         <li class="mt-[15px] flex flex-wrap items-center gap-3">
                             <ul class="flex flex-wrap items-center gap-3">
-                                <li>
+                                <li v-for="network in SOCIAL_NETWORKS" :key="network.name">
                                     <a
                                         href=""
-                                        class="flex h-[48px] w-[147px] items-center justify-center rounded-lg text-[16px] text-white ring-[1px] ring-white/50 hover:ring-white"
+                                        class="flex h-[48px] items-center justify-center rounded-lg text-[16px] text-white ring-[1px] ring-white/50 hover:ring-white"
+                                        :class="network.isNameHidden ? 'w-[48px]' : 'w-[147px]'"
+                                        :aria-label="network.name"
                                         data-tooltip-target="tooltip-social"
                                         type="button"
                                     >
-                                        <VkFooterIcon custom-class="vk-icon-bright mr-[14px] opacity-50" />
-                                        Вконтакте
-                                    </a>
-                                </li>
-                                <li>
-                                    <a
-                                        href=""
-                                        class="flex h-[48px] w-[147px] items-center justify-center rounded-lg text-[16px] text-white ring-[1px] ring-white/50 hover:ring-white"
-                                        data-tooltip-target="tooltip-social"
-                                        type="button"
-                                    >
-                                        <TelegramIcon custom-class="mr-[14px] text-white opacity-50" />
-                                        Telegramm
-                                    </a>
-                                </li>
-                                <li>
-                                    <a
-                                        href=""
-                                        class="flex h-[48px] w-[48px] items-center justify-center rounded-lg text-[16px] text-white ring-[1px] ring-white/50 hover:ring-white"
-                                        data-tooltip-target="tooltip-social"
-                                        type="button"
-                                    >
-                                        <InstagramIcon custom-class="text-white opacity-50" />
+                                        <component :is="network.icon" :custom-class="network.iconClass" />
+                                        <template v-if="!network.isNameHidden">{{ network.name }}</template>
                                     </a>
                                 </li>
                             </ul>

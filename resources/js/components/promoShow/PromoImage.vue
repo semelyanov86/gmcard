@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PromoTypeIcon from '@/components/main/PromoTypeIcon.vue';
 import PromoDeliveryBadge from '@/components/promoShow/PromoDeliveryBadge.vue';
+import { photoPathUrl } from '@/lib/promoGallery';
 import { computed } from 'vue';
 
 const props = defineProps<{
@@ -11,11 +12,7 @@ const props = defineProps<{
     hasFreeDeliveryBadge?: boolean | null;
 }>();
 
-function resolvePhotoUrl(path: string) {
-    return path.startsWith('http') ? path : `/storage/${path}`;
-}
-
-const allPhotoUrls = computed(() => (props.photos ?? []).map(resolvePhotoUrl).filter(Boolean));
+const allPhotoUrls = computed(() => (props.photos ?? []).filter(Boolean).map(photoPathUrl));
 
 const imageSrc = computed(() => {
     if (allPhotoUrls.value.length > 0) {
@@ -23,7 +20,7 @@ const imageSrc = computed(() => {
     }
 
     if (props.img && typeof props.img === 'string' && props.img.trim() !== '') {
-        return resolvePhotoUrl(props.img);
+        return photoPathUrl(props.img);
     }
 
     return '/images/png/profile/product6.png';

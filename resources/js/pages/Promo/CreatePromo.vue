@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import Footer from '@/components/Footer.vue';
 import Header from '@/components/Header.vue';
-import MobileMenu from '@/components/MobileMenu.vue';
 import NavBar from '@/components/NavBar.vue';
 import PromoForm from '@/components/Promo/PromoForm.vue';
 import SideNavigation from '@/components/Promo/SideNavigation.vue';
@@ -24,6 +23,7 @@ const formNumber = ref(1);
 const target: PromoFormTarget = {
     submitUrl: route('promos.store'),
     quoteUrl: route('promos.placement-quote'),
+    previewUrl: () => route('promos.preview'),
     requestFields: (photos) => ({ photos: photoFiles(photos) }),
 };
 
@@ -45,10 +45,8 @@ onMounted(() => nextTick(() => showFlashOnce(page.props.flash)));
 </script>
 
 <template>
-    <Header />
+    <Header :menu-items="navbarMenu" />
     <section id="section-1" class="body h-full max-w-full overflow-hidden pb-9">
-        <MobileMenu />
-
         <div class="2xl:cell_padding mx-auto max-w-6xl 2xl:w-full">
             <NavBar :menu-items="navbarMenu" hide-top-bar />
             <div class="h-px w-full bg-white opacity-10"></div>

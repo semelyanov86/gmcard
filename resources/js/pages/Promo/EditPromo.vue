@@ -2,7 +2,6 @@
 import CategoriesMenu from '@/components/CategoriesMenu.vue';
 import Footer from '@/components/Footer.vue';
 import Header from '@/components/Header.vue';
-import MobileMenu from '@/components/MobileMenu.vue';
 import NavBar from '@/components/NavBar.vue';
 import PromoForm from '@/components/Promo/PromoForm.vue';
 import SideNavigation from '@/components/Promo/SideNavigation.vue';
@@ -21,6 +20,7 @@ const openedGallery = props.promo.gallery;
 const target: PromoFormTarget = {
     submitUrl: route('promos.update', props.promo.id),
     quoteUrl: route('promos.edit.placement-quote', props.promo.id),
+    previewUrl: () => route('promos.edit.preview', props.promo.id),
     // Files cannot be sent with a PUT request on every server, so the method is spoofed.
     requestFields: (photos) => ({ gallery: galleryChanges(openedGallery, photos), _method: 'put' }),
 };
@@ -42,10 +42,8 @@ const texts = computed<PromoFormTexts>(() => ({
 </script>
 
 <template>
-    <Header />
+    <Header :menu-items="navbarMenu" />
     <section id="section-1" class="body h-full max-w-full overflow-hidden pb-9">
-        <MobileMenu />
-
         <div class="mx-auto max-w-6xl 2xl:w-full 2xl:px-4">
             <NavBar :menu-items="navbarMenu" />
             <CategoriesMenu :categories="categories" />
