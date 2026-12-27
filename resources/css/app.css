@@ -2258,27 +2258,12 @@
         width: 100% !important;
     }
 
-    .shareBlocks {
-        flex-direction: column;
-        row-gap: 10px;
-    }
-
-    .shareBlockses {
-        width: 100%;
-    }
-
     .btnAndLike {
         width: 100%;
     }
 
     .masrginsBlock {
         margin: 15px;
-    }
-
-    .youtubeBlocks {
-        width: 100% !important;
-        height: 100% !important;
-        padding: 10px !important;
     }
 
     .btnNext {

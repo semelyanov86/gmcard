@@ -46,7 +46,6 @@ final class PromoFormData extends Data
         public bool $placementIsFixed = false,
         public ?string $placementHint = null,
         public bool $showInBanner = false,
-        public ?string $youtubeUrl = null,
         public array $gallery = [],
         public bool $useBonusBalance = false,
         public bool $isDraft = false,

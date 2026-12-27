@@ -1,4 +1,5 @@
 import { useSocialLinks } from '@/composables/useSocialLinks';
+import { socialLinkHref } from '@/lib/socialLinks';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -33,4 +34,11 @@ test('a network without links keeps one empty input that is not sent', () => {
 
     assert.deepEqual(inputs.value, { web: [''], vk: [''] });
     assert.deepEqual(published.at(-1), { web: [], vk: [] });
+});
+
+test('a mailbox opens a letter and every other link opens as it is', () => {
+    assert.equal(socialLinkHref('email', 'shop@example.com'), 'mailto:shop@example.com');
+    assert.equal(socialLinkHref('email', 'mailto:shop@example.com'), 'mailto:shop@example.com');
+    assert.equal(socialLinkHref('email', 'https://example.com/feedback'), 'https://example.com/feedback');
+    assert.equal(socialLinkHref('vk', 'https://vk.com/shop'), 'https://vk.com/shop');
 });

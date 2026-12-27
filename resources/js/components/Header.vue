@@ -72,7 +72,7 @@ function toggleMobileMenu() {
                 <Link href="/">
                     <img src="/images/png/gm-logo-2.png" alt="Логотип" />
                 </Link>
-                <a href="#"><h3 class="ml-3 text-xl font-bold text-white hover:border-b-2 hover:border-white">Скидки</h3></a>
+                <Link :href="route('main')"><h3 class="ml-3 text-xl font-bold text-white hover:border-b-2 hover:border-white">Скидки</h3></Link>
                 <div class="bg-brand-dark-blue height-60 ml-4 w-[1px]"></div>
                 <div class="relative ml-3 flex items-center">
                     <button @click="toggleServicesDropdown" class="block text-base text-white hover:opacity-80" type="button">Все сервисы</button>

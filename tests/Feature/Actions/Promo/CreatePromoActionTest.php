@@ -294,7 +294,6 @@ class CreatePromoActionTest extends PromoDatabaseTestCase
             categoryIds: $this->getCategoryIds($categories),
             cityIds: $this->getCityIds($cities),
             promoCode: 'TEST123',
-            youtubeUrl: 'https://youtube.com/watch?v=test',
             freeDelivery: true,
             showInBanner: true,
             photos: ['photo1.jpg', 'photo2.jpg'],
@@ -306,7 +305,6 @@ class CreatePromoActionTest extends PromoDatabaseTestCase
         $this->assertDatabaseHas('promos', [
             'id' => $promo->id,
             'code' => 'TEST123',
-            'video_link' => 'https://youtube.com/watch?v=test',
             'free_delivery' => true,
             'show_on_home' => true,
             'img' => 'photo1.jpg',

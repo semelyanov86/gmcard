@@ -248,7 +248,6 @@ return [
         'title' => 'Название акции',
         'username' => 'Никнейм',
         'year' => 'Год',
-        'youtube_url' => 'Ссылка на YouTube',
     ],
 
 ];

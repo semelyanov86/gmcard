@@ -244,7 +244,6 @@ test('an edited promo keeps what is stored, but not the consent', () => {
         id: 1,
         discount: null,
         promo_code: null,
-        youtube_url: null,
         social_links: null,
         gallery,
         placement_is_fixed: false,

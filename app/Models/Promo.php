@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use App\Actions\Promo\DeleteUnusedPromoPhotosAction;
 use App\Enums\PromoType as PromoTypeEnum;
+use App\Enums\PromoTypeField;
 use App\Enums\Promo\PromoModerationStatus;
 use App\Enums\Promo\PromoRestartSkipReason;
 use App\Enums\Promo\PromoState;
@@ -484,6 +485,14 @@ class Promo extends Model
     public function systemType(): ?PromoTypeEnum
     {
         return $this->promoType === null ? $this->type : $this->promoType->systemType();
+    }
+
+    /**
+     * Whether the type of the promo has the field. An old promo may store a value that its type does not have.
+     */
+    public function hasField(PromoTypeField $field): bool
+    {
+        return $this->systemType()?->hasField($field) ?? false;
     }
 
     public function typeName(): ?string

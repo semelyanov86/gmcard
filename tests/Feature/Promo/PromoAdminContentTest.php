@@ -46,6 +46,7 @@ class PromoAdminContentTest extends PromoDatabaseTestCase
         return [
             'without conditions' => [['conditions' => null]],
             'several links of one network' => [['social_links' => ['web' => ['https://example.com'], 'vk' => ['https://vk.com/a', 'https://vk.com/b']]]],
+            'a mailbox next to the links' => [['social_links' => ['email' => ['shop@example.com', 'help@example.com'], 'vk' => ['https://vk.com/a']]]],
             'opened networks without links' => [['social_links' => ['web' => [], 'vk' => []]]],
             'roubles, a promo code and a delivery' => [[
                 'discount' => ['amount' => 500, 'currency' => '₽'],
@@ -54,9 +55,8 @@ class PromoAdminContentTest extends PromoDatabaseTestCase
                 'free_delivery' => true,
                 'free_delivery_from' => 1000,
             ]],
-            'days, hours and a video' => [[
+            'days and hours' => [[
                 'schedule' => ['enabled' => true, 'days' => ['md', 'tu'], 'timeRange' => ['enabled' => true, 'start' => '09:30', 'end' => '18:45']],
-                'youtube_url' => 'https://youtube.com/watch?v=1',
             ]],
         ];
     }
@@ -100,6 +100,21 @@ class PromoAdminContentTest extends PromoDatabaseTestCase
             ['web' => ['https://example.com'], 'vk' => ['https://vk.com/a', 'https://vk.com/b']],
             $form->inertiaProps('promo.social_links'),
         );
+    }
+
+    /**
+     * The form on the site has no field for the video, so it must not decide about it.
+     */
+    public function test_video_set_in_the_panel_stays_when_the_owner_saves_the_form(): void
+    {
+        $promo = $this->createOnSite();
+        $this->saveInPanel($promo, ['video_link' => 'https://youtube.com/watch?v=1']);
+
+        $this->actingAs($this->ownerOf($promo))
+            ->put(route('promos.update', $promo), [...$this->validInput(), 'title' => 'Новое название'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('promos', ['id' => $promo->id, 'name' => 'Новое название', 'video_link' => 'https://youtube.com/watch?v=1']);
     }
 
     public function test_list_names_the_network_of_every_link(): void
