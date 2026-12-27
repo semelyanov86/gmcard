@@ -37,7 +37,7 @@ const linkComponent = computed(() => (canRequest && !props.isGuest ? ModalLink :
 
 <template>
     <component :is="linkComponent" :href="href">
-        <slot>Перейти</slot>
-        <span class="sr-only"> на тариф {{ props.tariff.name }}</span>
+        <slot>{{ props.isGuest && props.tariff.subscription.is_free ? 'Начать бесплатно' : 'Оставить заявку' }}</slot>
+        <span class="sr-only">, тариф {{ props.tariff.name }}</span>
     </component>
 </template>

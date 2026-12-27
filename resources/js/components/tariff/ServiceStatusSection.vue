@@ -11,9 +11,9 @@ const props = defineProps<{
         <div class="grid w-full grid-cols-2 gap-x-2 gap-y-6 px-4 sm:grid-cols-3 lg:flex">
             <div v-for="service in props.services" :key="service.key" class="service-status flex min-w-0 flex-col items-center px-2 lg:flex-1">
                 <img :src="service.img" :alt="service.alt" class="mb-1 h-6 w-6" />
-                <h3 class="text-center text-base font-bold" :class="{ 'text-yellow-300': service.highlight }">
+                <p class="text-center text-base font-bold" :class="{ 'text-yellow-300': service.highlight }">
                     {{ service.title }}
-                </h3>
+                </p>
                 <p class="text-center text-sm" :class="{ 'text-yellow-300': service.highlight }">
                     {{ service.status }}
                 </p>

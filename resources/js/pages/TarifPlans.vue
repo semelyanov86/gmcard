@@ -31,6 +31,7 @@ const props = withDefaults(
         <Header :menu-items="navbarMenu" />
         <main class="mainSection py-4 text-white">
             <div class="mx-auto w-full max-w-[1140px]">
+                <h1 class="mt-4 mb-10 text-center text-4xl font-bold max-md:mb-6 max-md:text-3xl">Тарифы</h1>
                 <ServiceStatusSection :services="props.serviceStatusBlocks" />
                 <TariffRequestNotice v-if="props.viewer?.request" :request="props.viewer.request" />
                 <template v-if="props.tariffPlans.length > 0">
