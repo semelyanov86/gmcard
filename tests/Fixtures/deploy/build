@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Writes public/build the way Vite does: the names depend on the content.
+cd "$1" || exit 1
+hash=$(sha1sum resources/js/app.ts | cut -c1-8)
+mkdir -p public/build/assets
+cp resources/js/app.ts "public/build/assets/app-$hash.js"
+echo 'body {}' >public/build/assets/app-styles.css
+cat >public/build/manifest.json <<JSON
+{
+    "resources/js/app.ts": {"file": "assets/app-$hash.js", "css": ["assets/app-styles.css"], "isEntry": true},
+    "resources/css/app.css": {"file": "assets/app-styles.css", "isEntry": true}
+}
+JSON

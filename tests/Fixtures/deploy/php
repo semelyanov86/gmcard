@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+. "${BASH_SOURCE%/*}/common.sh"
+
+revision=$(cat REVISION 2>/dev/null)
+
+case $1 in
+    -r) exec "$DEPLOY_PHP" "$@" ;;
+    */composer)
+        trouble composer "$revision" && exit 1
+        # As "filament:upgrade", which composer.json runs after the installation.
+        rm -f storage/framework/views/*.php
+        mkdir vendor
+        ;;
+    artisan)
+        case $2 in
+            about)
+                trouble configuration "$revision" && { echo '{"environment":{"environment":"local"}}'; exit 0; }
+                echo '{"environment":{"application_name":"GMCard","environment":"production","debug_mode":false}}'
+                ;;
+            migrate)
+                record "migrate $revision while live $(cat "$(process_directory octane)/REVISION")"
+                trouble migration "$revision" && exit 1
+                ;;
+            cache:clear)
+                record "cache:clear $revision"
+                trouble cache-clear "$revision" && exit 1
+                ;;
+            view:clear)
+                record "view:clear $revision"
+                rm -f storage/framework/views/*.php
+                ;;
+            queue:restart)
+                trouble worker-is-busy "$revision" && exit 0
+                stop_process worker
+                trouble worker-does-not-start "$revision" || start_process worker
+                ;;
+        esac
+        ;;
+esac
+exit 0

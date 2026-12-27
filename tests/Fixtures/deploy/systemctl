@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Octane is a process that keeps the directory it was started in.
+. "${BASH_SOURCE%/*}/common.sh"
+
+revision=$(cat "$site/current/REVISION" 2>/dev/null)
+
+case $1 in
+    show) cat "$state/octane.pid" 2>/dev/null || echo 0 ;;
+    is-active) [ -f "$state/octane.pid" ] && echo active || echo inactive ;;
+    stop) stop_process octane || true ;;
+    start) start_process octane ;;
+    restart)
+        record "octane restart $revision"
+        pause_if_asked octane-restart
+        trouble octane-keeps-old-release "$revision" && exit 0
+        stop_process octane
+        start_process octane
+        ;;
+esac

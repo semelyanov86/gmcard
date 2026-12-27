@@ -23,13 +23,30 @@ jobs:
     needs: [lint, tests]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     permissions: {}
 
     steps:
+      # CI does not install the script of the server. The variable says which
+      # protocol the installed copy speaks, it is changed by hand together with
+      # the copy. An older copy cannot be asked: any connection starts its deploy.
+      - name: Check the version of the server script
+        env:
+          SERVER_PROTOCOL: ${{ vars.DEPLOY_PROTOCOL }}
+        run: |
+          if [ "$SERVER_PROTOCOL" != "2" ]; then
+            echo "::error::This workflow needs protocol 2 of deploy-gmcard.sh. Install .github/scripts/deploy-gmcard.sh on the server, then set the repository variable DEPLOY_PROTOCOL to 2."
+            exit 1
+          fi
+
       # The key is bound to /usr/local/bin/deploy-gmcard.sh on the server
       # (source: .github/scripts/deploy-gmcard.sh), so no command is sent here.
-      - name: Run deploy script on the server
+      # The script reads one line with the commit that lint and tests have
+      # checked in this run, wherever main is now.
+      - name: Deploy the tested commit
+        shell: bash
         env:
+          REVISION: ${{ github.sha }}
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
           SSH_HOST: ${{ secrets.DEPLOY_SSH_HOST }}
@@ -38,5 +55,11 @@ jobs:
           install -d -m 700 ~/.ssh
           (umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519)
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          ssh -T -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-            -o ConnectTimeout=20 -o ServerAliveInterval=30 "$SSH_USER@$SSH_HOST"
+          printf 'gmcard-deploy/2 %s\n' "$REVISION" |
+            ssh -T -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+              -o ConnectTimeout=20 -o ServerAliveInterval=30 "$SSH_USER@$SSH_HOST" |
+            tee answer.txt
+          if ! grep -Fxq "gmcard-deploy/2 deployed $REVISION" answer.txt; then
+            echo "::error::The server did not confirm the deploy of $REVISION."
+            exit 1
+          fi
