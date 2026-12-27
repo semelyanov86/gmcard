@@ -132,11 +132,18 @@ on_exit() {
     exit "$status"
 }
 
+# Milliseconds in UTC. Not "date +%3N": the date of Ubuntu 26.04 loses leading
+# zeros, and the names of the releases would not sort by age.
+timestamp() {
+    local now=$EPOCHREALTIME
+    TZ=UTC printf '%(%Y%m%dT%H%M%S)T%sZ' "${now%[.,]*}" "${now: -6:3}"
+}
+
 # Everything that changes the server starts here: one process at a time, a lost
 # connection does not stop it, and INT, TERM or HUP lead to on_exit.
 begin() {
     install -d -m 750 "$LOGS"
-    log=$LOGS/$(date -u +%Y%m%dT%H%M%S%3NZ)-$1.log
+    log=$LOGS/$(timestamp)-$1.log
     exec 3>&1 >"$log" 2>&1 </dev/null
     trap '' PIPE
     trap on_exit EXIT
@@ -166,7 +173,7 @@ octane_directory() {
 }
 
 # Names start with the time, so they sort by age.
-new_release_name() { printf '%s-%s\n' "$(date -u +%Y%m%dT%H%M%S%3NZ)" "${1:0:12}"; }
+new_release_name() { printf '%s-%s\n' "$(timestamp)" "${1:0:12}"; }
 
 previous_verified_release() {
     local active=$1 release previous=

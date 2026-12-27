@@ -111,6 +111,17 @@ final class DeployScriptTest extends TestCase
         return ['Octane' => ['systemctl'], 'the queue worker' => ['supervisorctl']];
     }
 
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function moments(): array
+    {
+        return [
+            'leading zeros' => ['1766827691.005123', '20251227T092811005Z'],
+            'a locale with a comma' => ['1766827691,050123', '20251227T092811050Z'],
+        ];
+    }
+
     public function test_deploys_the_tested_commit_although_main_has_moved_on(): void
     {
         $tested = $this->server->commit('second');
@@ -474,6 +485,16 @@ final class DeployScriptTest extends TestCase
         $this->assertStringContainsString("rolled back to {$this->live}", $process->getOutput());
         $this->assertLive($this->live);
         $this->assertSame([], $this->callsOf('migrate'));
+    }
+
+    #[DataProvider('moments')]
+    public function test_names_of_releases_sort_by_age(string $now, string $expected): void
+    {
+        $command = 'eval "$(sed -n "/^timestamp() {/,/^}/p" "$1")"; unset EPOCHREALTIME; EPOCHREALTIME=$2; timestamp';
+
+        $process = new Process(['bash', '-c', $command, '_', $this->server->script(), $now], null, ['TZ' => 'Asia/Tokyo'])->mustRun();
+
+        $this->assertSame($expected, $process->getOutput());
     }
 
     public function test_a_second_rollback_goes_further_back(): void
