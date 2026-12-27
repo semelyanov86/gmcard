@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
 import PasswordToggleIcon from '@/components/PasswordToggleIcon.vue';
+import SocialSignIn from '@/components/auth/SocialSignIn.vue';
 import PrimaryButton from '@/components/primitives/PrimaryButton.vue';
 import RequiredFieldHint from '@/components/RequiredFieldHint.vue';
 import TextLink from '@/components/TextLink.vue';
@@ -63,5 +64,9 @@ const { form: loginForm, isPasswordShown, submit: submitLogin } = useLoginForm()
 
             <TextLink v-if="canResetPassword" :href="route('password.request')" class="mt-5 text-center">Забыли пароль?</TextLink>
         </form>
+        <div class="mt-8 flex flex-col items-center">
+            <h2 class="text-lg font-bold">Войти через</h2>
+            <SocialSignIn class="mt-4" />
+        </div>
     </div>
 </template>

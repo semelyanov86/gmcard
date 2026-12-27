@@ -68,7 +68,7 @@ class YandexAuthTest extends TestCase
 
         $response = $this->get(route('auth.yandex.callback'));
 
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('profile', absolute: false));
         $this->assertAuthenticated();
 
         $user = User::query()->where('email', 'new-yandex-user@example.com')->first();
@@ -91,7 +91,7 @@ class YandexAuthTest extends TestCase
             name: 'Yandex User',
         ));
 
-        $this->get(route('auth.yandex.callback'))->assertRedirect(route('dashboard', absolute: false));
+        $this->get(route('auth.yandex.callback'))->assertRedirect(route('profile', absolute: false));
 
         $this->assertSame(0, User::query()->where('email', 'no-bonus@example.com')->sole()->bonus_balance);
     }
@@ -113,7 +113,7 @@ class YandexAuthTest extends TestCase
 
         $response = $this->get(route('auth.yandex.callback'));
 
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('profile', absolute: false));
         $this->assertAuthenticatedAs($user);
 
         $user->refresh();
@@ -137,7 +137,7 @@ class YandexAuthTest extends TestCase
 
         $response = $this->get(route('auth.yandex.callback'));
 
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('profile', absolute: false));
         $this->assertAuthenticatedAs($user);
         $this->assertSame(1, User::query()->where('yandex_id', 'yandex-300')->count());
     }

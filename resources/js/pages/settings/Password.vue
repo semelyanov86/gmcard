@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import { useForm } from '@inertiajs/vue3';
+import type { ContactModel, MenuData } from '@/types';
 import { ref } from 'vue';
 
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+
+defineProps<{ contact?: ContactModel; navbarMenu?: MenuData[] }>();
 
 const passwordInput = ref<HTMLInputElement | null>(null);
 const currentPasswordInput = ref<HTMLInputElement | null>(null);
@@ -42,69 +45,65 @@ const updatePassword = () => {
 </script>
 
 <template>
-    <div class="min-h-screen bg-background">
-        <Head title="Пароль" />
+    <SettingsLayout :contact="contact" :navbar-menu="navbarMenu">
+        <div class="space-y-6">
+            <HeadingSmall title="Смена пароля" description="Используйте длинный надёжный пароль, чтобы защитить аккаунт" />
 
-        <SettingsLayout>
-            <div class="space-y-6">
-                <HeadingSmall title="Смена пароля" description="Используйте длинный надёжный пароль, чтобы защитить аккаунт" />
+            <form @submit.prevent="updatePassword" class="space-y-6">
+                <div class="grid gap-2">
+                    <Label for="current_password">Текущий пароль</Label>
+                    <Input
+                        id="current_password"
+                        ref="currentPasswordInput"
+                        v-model="form.current_password"
+                        type="password"
+                        class="mt-1 block w-full"
+                        autocomplete="current-password"
+                        placeholder="Текущий пароль"
+                    />
+                    <InputError :message="form.errors.current_password" />
+                </div>
 
-                <form @submit.prevent="updatePassword" class="space-y-6">
-                    <div class="grid gap-2">
-                        <Label for="current_password">Текущий пароль</Label>
-                        <Input
-                            id="current_password"
-                            ref="currentPasswordInput"
-                            v-model="form.current_password"
-                            type="password"
-                            class="mt-1 block w-full"
-                            autocomplete="current-password"
-                            placeholder="Текущий пароль"
-                        />
-                        <InputError :message="form.errors.current_password" />
-                    </div>
+                <div class="grid gap-2">
+                    <Label for="password">Новый пароль</Label>
+                    <Input
+                        id="password"
+                        ref="passwordInput"
+                        v-model="form.password"
+                        type="password"
+                        class="mt-1 block w-full"
+                        autocomplete="new-password"
+                        placeholder="Новый пароль"
+                    />
+                    <InputError :message="form.errors.password" />
+                </div>
 
-                    <div class="grid gap-2">
-                        <Label for="password">Новый пароль</Label>
-                        <Input
-                            id="password"
-                            ref="passwordInput"
-                            v-model="form.password"
-                            type="password"
-                            class="mt-1 block w-full"
-                            autocomplete="new-password"
-                            placeholder="Новый пароль"
-                        />
-                        <InputError :message="form.errors.password" />
-                    </div>
+                <div class="grid gap-2">
+                    <Label for="password_confirmation">Подтверждение пароля</Label>
+                    <Input
+                        id="password_confirmation"
+                        v-model="form.password_confirmation"
+                        type="password"
+                        class="mt-1 block w-full"
+                        autocomplete="new-password"
+                        placeholder="Повторите пароль"
+                    />
+                    <InputError :message="form.errors.password_confirmation" />
+                </div>
 
-                    <div class="grid gap-2">
-                        <Label for="password_confirmation">Подтверждение пароля</Label>
-                        <Input
-                            id="password_confirmation"
-                            v-model="form.password_confirmation"
-                            type="password"
-                            class="mt-1 block w-full"
-                            autocomplete="new-password"
-                            placeholder="Повторите пароль"
-                        />
-                        <InputError :message="form.errors.password_confirmation" />
-                    </div>
+                <div class="flex items-center gap-4">
+                    <Button :disabled="form.processing">Сохранить пароль</Button>
 
-                    <div class="flex items-center gap-4">
-                        <Button :disabled="form.processing">Сохранить пароль</Button>
-
-                        <Transition
-                            enter-active-class="transition ease-in-out"
-                            enter-from-class="opacity-0"
-                            leave-active-class="transition ease-in-out"
-                            leave-to-class="opacity-0"
-                        >
-                            <p v-show="form.recentlySuccessful" class="text-sm text-neutral-600">Сохранено.</p>
-                        </Transition>
-                    </div>
-                </form>
-            </div>
-        </SettingsLayout>
-    </div>
+                    <Transition
+                        enter-active-class="transition ease-in-out"
+                        enter-from-class="opacity-0"
+                        leave-active-class="transition ease-in-out"
+                        leave-to-class="opacity-0"
+                    >
+                        <p v-show="form.recentlySuccessful" class="text-sm text-neutral-600">Сохранено.</p>
+                    </Transition>
+                </div>
+            </form>
+        </div>
+    </SettingsLayout>
 </template>

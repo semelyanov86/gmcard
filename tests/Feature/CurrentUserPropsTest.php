@@ -119,7 +119,7 @@ class CurrentUserPropsTest extends PromoDatabaseTestCase
         Promo::factory()->createOne(['user_id' => $user->id, 'moderation_status' => PromoModerationStatus::DRAFT]);
         $this->actingAs($user);
 
-        $routes = ['main', 'dashboard', 'profile', 'profile.edit', 'password.edit', 'two-factor.settings', 'tarif.plans', 'promos.create'];
+        $routes = ['main', 'profile', 'profile.edit', 'password.edit', 'two-factor.settings', 'tarif.plans', 'promos.create'];
         $urls = [...array_combine($routes, array_map(route(...), $routes)), 'drafts' => route('profile', ['tab' => 'drafts'])];
 
         foreach ($urls as $route => $url) {

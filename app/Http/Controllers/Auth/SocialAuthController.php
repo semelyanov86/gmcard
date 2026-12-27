@@ -38,7 +38,7 @@ abstract class SocialAuthController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        return redirect()->intended(route('profile', absolute: false));
     }
 
     abstract protected function provider(): SocialProvider;

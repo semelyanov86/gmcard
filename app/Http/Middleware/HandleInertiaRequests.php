@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Data\CurrentUserData;
+use App\Data\PageMetaData;
 use App\Models\HelpPost;
 use Closure;
 use Illuminate\Foundation\Inspiring;
@@ -93,7 +94,7 @@ class HandleInertiaRequests extends Middleware
                 ...(new Ziggy())->toArray(),
                 'location' => $request->url(),
             ],
-            'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'meta' => static fn (): PageMetaData => PageMetaData::forRoute($request->route()?->getName()),
             'flash' => [
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),

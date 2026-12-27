@@ -13,7 +13,6 @@ import { SlideModel } from '@/models/SlideModel';
 import type { MetaData } from '@/types/schema';
 
 import FlashToaster from '@/components/system/FlashToaster.vue';
-import { Head } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
 const props = defineProps<{
@@ -32,12 +31,10 @@ function openPopUp() {
     isPopUpVisible.value = true;
 }
 
-// Inertia owns the <title> element, so the title is rendered through its Head component.
-const { seoTitle } = useSchema(props.meta, 'landing');
+useSchema(props.meta);
 </script>
 
 <template>
-    <Head :title="seoTitle" />
     <FlashToaster />
     <div class="business-landing">
         <section class="section-1">
@@ -48,7 +45,7 @@ const { seoTitle } = useSchema(props.meta, 'landing');
                     <p class="text-1">Создайте всего 1 аккаунт чтобы получить доступ ко всем нашим сервисам. Просто попробуйте</p>
                     <p class="text-2 underline-1">– это бесплатно!</p>
                     <div class="header-flex">
-                        <button class="btn btn-primary" @click="openPopUp">Подключится</button>
+                        <button class="btn btn-primary" @click="openPopUp">Подключиться</button>
                         <div class="button-hint">Увеличьте ваши продажи уже через 2 недели</div>
                     </div>
                     <transition name="fade">
@@ -146,7 +143,7 @@ const { seoTitle } = useSchema(props.meta, 'landing');
                     <li class="list-item">Увеличение количества постоянных клиентов</li>
                     <li class="list-item">Повышение узнаваемости и лояльности к нему</li>
                     <li class="list-item">Стабильный источник чистого и качественного трафика</li>
-                    <li class="list-item">Промокомпании с его участием</li>
+                    <li class="list-item">Промокампании с его участием</li>
                 </ul>
                 <div class="clearfix"></div>
             </div>
@@ -158,7 +155,7 @@ const { seoTitle } = useSchema(props.meta, 'landing');
                     <div class="cost-card">
                         <div class="card-content">
                             <div class="card-title-1">
-                                <div class="title-cost">6.000 ₽ / год</div>
+                                <div class="title-cost">6 000 ₽ / год</div>
                                 <div class="title-red">Время ограничено</div>
                             </div>
                             <div class="card-title-2">600 ₽ / год *</div>
@@ -181,7 +178,7 @@ const { seoTitle } = useSchema(props.meta, 'landing');
                 <div class="landing-block-4">
                     <div class="block-content">
                         <h3>А еще реферальная программа</h3>
-                        <p>Делитесь с другими своей реферальной ссылкой и получайте до 500 руб., за каждого, кто зарегистрировался в GM.</p>
+                        <p>Делитесь с другими своей реферальной ссылкой и получайте до 500 ₽ за каждого, кто зарегистрировался в GM.</p>
                     </div>
                 </div>
                 <hr />

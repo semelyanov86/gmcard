@@ -32,7 +32,7 @@ class AuthenticationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('profile', absolute: false));
     }
 
     public function test_users_can_not_authenticate_with_invalid_password(): void
@@ -108,7 +108,7 @@ class AuthenticationTest extends TestCase
             'remember' => true,
         ]);
 
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('profile', absolute: false));
         $this->assertAuthenticated();
 
         $user->refresh();
@@ -128,7 +128,7 @@ class AuthenticationTest extends TestCase
             'remember' => false,
         ]);
 
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('profile', absolute: false));
         $this->assertAuthenticated();
     }
 
@@ -236,7 +236,7 @@ class AuthenticationTest extends TestCase
             'password' => 'password',
         ]);
 
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('profile', absolute: false));
         $this->assertAuthenticated();
     }
 
@@ -247,7 +247,7 @@ class AuthenticationTest extends TestCase
 
         $response = $this->actingAs($user)->get(route('login'));
 
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('profile', absolute: false));
     }
 
     public function test_authenticated_users_cannot_login_again(): void
@@ -260,7 +260,7 @@ class AuthenticationTest extends TestCase
             'password' => 'password',
         ]);
 
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('profile', absolute: false));
     }
 
     public function test_guests_cannot_logout(): void
@@ -268,6 +268,16 @@ class AuthenticationTest extends TestCase
         $response = $this->post(route('logout'));
 
         $response->assertRedirect(route('login'));
+    }
+
+    public function test_sign_in_returns_to_the_page_the_person_came_for(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create();
+
+        $this->get(route('promos.create'))->assertRedirect(route('login'));
+
+        $this->post(route('login'), ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('promos.create'));
     }
 
     public function test_guests_cannot_access_dashboard(): void
@@ -290,7 +300,7 @@ class AuthenticationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('profile', absolute: false));
     }
 
     public function test_login_fails_with_wrong_case_email(): void
@@ -326,7 +336,7 @@ class AuthenticationTest extends TestCase
         $this->post(route('login'), [
             'email' => 'Mixed.Case@example.com',
             'password' => 'password',
-        ])->assertRedirect(route('dashboard', absolute: false));
+        ])->assertRedirect(route('profile', absolute: false));
         $this->assertAuthenticatedAs($user);
     }
 }

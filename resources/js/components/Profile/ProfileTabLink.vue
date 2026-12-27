@@ -14,7 +14,7 @@ const props = defineProps<{
 
 const href = computed(() => route('profile', props.tab === ProfileTab.Profile ? {} : { tab: props.tab }));
 /** The flash message is asked for too, otherwise the browser would keep the shown one with the new tab */
-const tabProps = [...PROMO_LIST_PROPS, 'tab', 'tabCounts', 'flash'];
+const tabProps = [...PROMO_LIST_PROPS, 'tab', 'tabCounts', 'flash', 'meta'];
 </script>
 
 <template>

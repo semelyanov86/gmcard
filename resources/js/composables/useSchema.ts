@@ -1,24 +1,8 @@
 import type { MetaData } from '@/types/schema';
 import { useHead } from '@unhead/vue';
 
-function createSeoTitle(baseTitle: string, page?: string): string {
-    if (!page) return baseTitle;
-
-    const pageTitles: Record<string, string> = {
-        landing: 'GM CARD для бизнеса: Привлекайте клиентов скидками и бонусами | Партнерская программа',
-        dashboard: 'Панель управления | GM CARD',
-        settings: 'Настройки | GM CARD',
-        profile: 'Профиль | GM CARD',
-        login: 'Вход в систему | GM CARD',
-        register: 'Регистрация | GM CARD',
-    };
-
-    return pageTitles[page] || baseTitle;
-}
-
-export function useSchema(meta: MetaData, page?: string) {
-    const seoTitle = createSeoTitle(meta.title, page);
-
+/** What the landing tells social networks and search engines besides the title and the description, see PageHead.vue. */
+export function useSchema(meta: MetaData): void {
     const createSchemaScripts = () => {
         const scripts = [];
 
@@ -47,7 +31,6 @@ export function useSchema(meta: MetaData, page?: string) {
 
     useHead({
         meta: [
-            { name: 'description', content: meta.description },
             ...(meta.keywords ? [{ name: 'keywords', content: meta.keywords }] : []),
             { property: 'og:title', content: meta.og.title },
             { property: 'og:description', content: meta.og.description },
@@ -66,6 +49,4 @@ export function useSchema(meta: MetaData, page?: string) {
         ],
         script: createSchemaScripts(),
     });
-
-    return { seoTitle };
 }

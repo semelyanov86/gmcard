@@ -10,6 +10,7 @@ use App\Actions\Menu\GetMenuItemsAction;
 use App\Actions\Percent\GetDiscountFilterOptionsAction;
 use App\Actions\Promo\GetApprovedPromosByCategoryAction;
 use App\Actions\Promo\GetPromoTypesAction;
+use App\Data\PageMetaData;
 use App\Enums\MenuType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Promo\PromoFilterRequest;
@@ -37,6 +38,7 @@ class CategoryPromosController extends Controller
                 'id' => $category->id,
                 'name' => $category->name,
             ],
+            'meta' => PageMetaData::forCategory($category),
             ...GetApprovedPromosByCategoryAction::run($category, $filters, $request->cursor())->toProps(),
             'filters' => $filters,
             'cities' => GetCitiesAction::run(...),

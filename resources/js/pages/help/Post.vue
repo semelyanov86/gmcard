@@ -1,32 +1,25 @@
 <script setup lang="ts">
-import Footer from '@/components/Footer.vue';
-import HelpHeader from '@/components/help/HelpHeader.vue';
 import HelpPostLink from '@/components/help/HelpPostLink.vue';
 import RichText from '@/components/RichText.vue';
-import type { ContactModel } from '@/types';
+import SiteLayout from '@/layouts/SiteLayout.vue';
+import type { ContactModel, MenuData } from '@/types';
+import { Link } from '@inertiajs/vue3';
 
-const { contact, post, posts } = defineProps<{
+defineProps<{
     contact: ContactModel;
-    post: {
-        id: number;
-        title: string;
-        content: string;
-        slug: string;
-    };
-    posts: Array<{
-        id: number;
-        title: string;
-        slug: string;
-    }>;
+    /** Absent for the seconds of a deploy when the new assets are served by the previous PHP code */
+    navbarMenu?: MenuData[];
+    post: { id: number; title: string; content: string; slug: string };
+    posts: Array<{ id: number; title: string; slug: string }>;
 }>();
 </script>
 
 <template>
-    <section class="flex w-full flex-col items-center px-4 py-10">
-        <HelpHeader />
-        <div class="mt-10 flex w-full max-w-6xl items-start gap-8 max-lg:flex-col">
+    <SiteLayout :contact="contact" :navbar-menu="navbarMenu">
+        <div class="mt-8 flex items-start gap-8 rounded-2xl bg-white p-8 max-lg:flex-col max-md:mt-4 max-md:p-4">
             <article class="min-w-0 flex-1 max-lg:w-full">
-                <h1 class="text-center text-4xl wrap-anywhere text-[#093a9c] max-md:text-3xl">{{ post.title }}</h1>
+                <Link :href="route('help')" class="text-primary hover:underline">← GM справка</Link>
+                <h1 class="mt-3 text-4xl font-bold wrap-anywhere max-md:text-3xl">{{ post.title }}</h1>
                 <RichText class="mt-6" :html="post.content" />
             </article>
             <nav class="w-72 shrink-0 max-lg:w-full" aria-label="Разделы справки">
@@ -37,6 +30,5 @@ const { contact, post, posts } = defineProps<{
                 </ul>
             </nav>
         </div>
-    </section>
-    <Footer :contact="contact" />
+    </SiteLayout>
 </template>

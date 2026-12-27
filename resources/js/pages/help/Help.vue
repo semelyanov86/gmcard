@@ -1,27 +1,26 @@
 <script setup lang="ts">
-import Footer from '@/components/Footer.vue';
-import HelpHeader from '@/components/help/HelpHeader.vue';
 import HelpPostLink from '@/components/help/HelpPostLink.vue';
-import type { ContactModel } from '@/types';
+import SiteLayout from '@/layouts/SiteLayout.vue';
+import type { ContactModel, MenuData } from '@/types';
 
-const { contact, posts } = defineProps<{
+defineProps<{
     contact: ContactModel;
-    posts: Array<{
-        id: number;
-        title: string;
-        slug: string;
-    }>;
+    /** Absent for the seconds of a deploy when the new assets are served by the previous PHP code */
+    navbarMenu?: MenuData[];
+    posts: Array<{ id: number; title: string; slug: string }>;
 }>();
 </script>
 
 <template>
-    <section class="flex min-h-screen w-full flex-col items-center px-4 py-10">
-        <HelpHeader />
-        <ul class="mt-10 grid w-full max-w-[1100px] grid-cols-4 gap-4 max-lg:grid-cols-3 max-md:grid-cols-1">
-            <li v-for="post in posts" :key="post.id">
-                <HelpPostLink :post="post" />
-            </li>
-        </ul>
-    </section>
-    <Footer :contact="contact"></Footer>
+    <SiteLayout :contact="contact" :navbar-menu="navbarMenu">
+        <section class="mt-8 rounded-2xl bg-white p-8 max-md:mt-4 max-md:p-4">
+            <h1 class="text-4xl font-bold max-md:text-3xl">GM справка</h1>
+            <p class="mt-2 text-lg">Один аккаунт для всех сервисов GM</p>
+            <ul class="mt-8 grid grid-cols-4 gap-4 max-lg:grid-cols-3 max-md:grid-cols-1 max-md:gap-2">
+                <li v-for="post in posts" :key="post.id">
+                    <HelpPostLink :post="post" />
+                </li>
+            </ul>
+        </section>
+    </SiteLayout>
 </template>

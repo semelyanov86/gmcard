@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
+import SocialSignIn from '@/components/auth/SocialSignIn.vue';
 import LogoutLink from '@/components/LogoutLink.vue';
 import MobileMenu from '@/components/MobileMenu.vue';
 import CloseIcon from '@/components/primitives/icons/CloseIcon.vue';
@@ -62,7 +63,7 @@ function toggleMobileMenu() {
                 <Link href="/">
                     <img src="/images/png/gm-logo-2.png" alt="Логотип" />
                 </Link>
-                <Link :href="route('main')"><h3 class="ml-3 text-xl font-bold text-white hover:border-b-2 hover:border-white">Скидки</h3></Link>
+                <Link :href="route('main')"><span class="ml-3 text-xl font-bold text-white hover:border-b-2 hover:border-white">Скидки</span></Link>
                 <div class="height-60 ml-4 w-[1px] bg-brand-dark-blue"></div>
                 <div class="relative ml-3 flex items-center">
                     <button
@@ -239,14 +240,7 @@ function toggleMobileMenu() {
                             <span class="w-full text-base text-brand-gray">Войти через</span>
                             <div class="height-1 width-200 bg-brand-gray-medium opacity-50"></div>
                         </div>
-                        <div class="mt-2 flex items-center gap-4">
-                            <a :href="route('auth.google.redirect')">
-                                <img src="/images/svg/social/google_c.svg" alt="Войти через Google" class="h-8 w-8" />
-                            </a>
-                            <a :href="route('auth.yandex.redirect')">
-                                <img src="/images/svg/social/logo_yandex.png" alt="Войти через Яндекс" class="h-9 w-9 object-contain" />
-                            </a>
-                        </div>
+                        <SocialSignIn class="mt-2" />
                     </div>
                 </div>
                 <div class="flex w-full items-center justify-between bg-brand-light-bg px-4 py-4">

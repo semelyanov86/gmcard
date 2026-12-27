@@ -6,11 +6,14 @@ use App\Enums\FailureCategory;
 use App\Http\Middleware\AssignOperationId;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Services\Http\ErrorPage;
 use App\Services\Logging\FailureReport;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -21,7 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(AssignOperationId::class);
 
-        $middleware->encryptCookies(except: ['sidebar_state']);
+        $middleware->redirectUsersTo(static fn (): string => route('profile', absolute: false));
 
         $middleware->web(append: [
             HandleAppearance::class,
@@ -33,4 +36,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->context(static fn (Throwable $e): array => ['failure' => FailureCategory::fromException($e)->value]);
 
         $exceptions->report(static fn (Throwable $e): bool => ! resolve(FailureReport::class)->log($e, $exceptions->handler->contextForException($e)));
+
+        $exceptions->respond(static fn (Response $response, Throwable $e, Request $request): Response => resolve(ErrorPage::class)->replace($response, $request));
     })->create();

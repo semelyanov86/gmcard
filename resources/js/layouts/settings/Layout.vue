@@ -1,69 +1,41 @@
 <script setup lang="ts">
-import Heading from '@/components/Heading.vue';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
-import { type NavItem } from '@/types';
-import { Link, usePage } from '@inertiajs/vue3';
+import SiteLayout from '@/layouts/SiteLayout.vue';
+import type { ContactModel, MenuData } from '@/types';
+import { Link } from '@inertiajs/vue3';
 
-const sidebarNavItems: NavItem[] = [
-    {
-        title: 'Главная',
-        href: '/dashboard',
-    },
-    {
-        title: 'Профиль',
-        href: '/settings/profile',
-    },
-    {
-        title: 'Пароль',
-        href: '/settings/password',
-    },
-    {
-        title: 'Двухфакторная аутентификация',
-        href: '/settings/two-factor',
-    },
-    {
-        title: 'Оформление',
-        href: '/settings/appearance',
-    },
+defineProps<{ contact?: ContactModel; navbarMenu?: MenuData[] }>();
+
+const SECTIONS = [
+    { title: 'Профиль', routeName: 'profile.edit' },
+    { title: 'Пароль', routeName: 'password.edit' },
+    { title: 'Двухфакторная аутентификация', routeName: 'two-factor.settings' },
 ];
-
-const page = usePage();
-
-const currentPath = page.props.ziggy?.location ? new URL(page.props.ziggy.location).pathname : '';
 </script>
 
 <template>
-    <div class="px-4 py-6">
-        <Heading title="Настройки" description="Профиль и параметры аккаунта" />
-
-        <div class="flex flex-col space-y-8 md:space-y-0 lg:flex-row lg:space-y-0 lg:space-x-12">
-            <aside class="w-full max-w-xl shrink-0 lg:w-72">
-                <nav class="flex flex-col space-y-1 space-x-0">
-                    <Button
-                        v-for="item in sidebarNavItems"
-                        :key="item.href"
-                        variant="ghost"
-                        :class="[
-                            'h-auto min-h-9 w-full items-start justify-start py-2 text-left leading-snug whitespace-normal',
-                            { 'bg-muted': currentPath === item.href },
-                        ]"
-                        as-child
-                    >
-                        <Link :href="item.href">
-                            {{ item.title }}
-                        </Link>
-                    </Button>
+    <SiteLayout :contact="contact" :navbar-menu="navbarMenu">
+        <div class="mt-8 rounded-2xl bg-white p-8 max-md:mt-4 max-md:p-4">
+            <Link :href="route('profile')" class="text-primary hover:underline">← Личный кабинет</Link>
+            <h1 class="mt-3 text-4xl font-bold max-md:text-3xl">Настройки</h1>
+            <div class="mt-8 flex gap-12 max-lg:flex-col max-lg:gap-6">
+                <nav class="w-64 shrink-0 max-lg:w-full" aria-label="Разделы настроек">
+                    <ul class="flex flex-col gap-1">
+                        <li v-for="section in SECTIONS" :key="section.routeName">
+                            <Link
+                                :href="route(section.routeName)"
+                                class="block rounded-lg px-4 py-2"
+                                :class="route().current(section.routeName) ? 'bg-secondary text-white' : 'text-primary hover:bg-slate-100'"
+                                :aria-current="route().current(section.routeName) ? 'page' : undefined"
+                            >
+                                {{ section.title }}
+                            </Link>
+                        </li>
+                    </ul>
                 </nav>
-            </aside>
-
-            <Separator class="my-6 md:hidden" />
-
-            <div class="flex-1 md:max-w-2xl">
-                <section class="max-w-xl space-y-12">
+                <div class="max-w-xl min-w-0 flex-1 space-y-12">
                     <slot />
-                </section>
+                </div>
             </div>
         </div>
-    </div>
+    </SiteLayout>
 </template>

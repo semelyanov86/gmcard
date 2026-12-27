@@ -2,6 +2,7 @@
 import InputError from '@/components/InputError.vue';
 import PasswordToggleIcon from '@/components/PasswordToggleIcon.vue';
 import RequiredFieldHint from '@/components/RequiredFieldHint.vue';
+import SocialSignIn from '@/components/auth/SocialSignIn.vue';
 import PrimaryButton from '@/components/primitives/PrimaryButton.vue';
 import type { AppPageProps } from '@/types';
 import { useForm, usePage } from '@inertiajs/vue3';
@@ -37,41 +38,8 @@ const submitRegister = () => {
             {{ status }}
         </div>
         <div class="mt-5 flex flex-col items-center">
-            <h4 class="text-lg font-bold">Зарегистрироваться через</h4>
-            <ul class="mt-5 flex items-center gap-8">
-                <li>
-                    <a :href="route('auth.google.redirect')" class="group"
-                        ><img
-                            src="/images/svg/social/google_c.svg"
-                            alt="Через google"
-                            class="h-10 w-10 opacity-60 grayscale transition-all duration-300 group-hover:opacity-100 group-hover:grayscale-0"
-                    /></a>
-                </li>
-                <li>
-                    <a href="" class="group"
-                        ><img
-                            src="/images/svg/social/tg_c.svg"
-                            alt="Через telegram"
-                            class="h-10 w-10 opacity-60 grayscale transition-all duration-300 group-hover:opacity-100 group-hover:grayscale-0"
-                    /></a>
-                </li>
-                <li>
-                    <a href="" class="group"
-                        ><img
-                            src="/images/svg/social/vk_c.svg"
-                            alt="Через vk"
-                            class="h-10 w-10 opacity-60 grayscale transition-all duration-300 group-hover:opacity-100 group-hover:grayscale-0"
-                    /></a>
-                </li>
-                <li>
-                    <a :href="route('auth.yandex.redirect')" class="group"
-                        ><img
-                            src="/images/svg/social/logo_yandex.png"
-                            alt="Через Яндекс"
-                            class="h-12 w-12 object-contain opacity-60 grayscale transition-all duration-300 group-hover:opacity-100 group-hover:grayscale-0"
-                    /></a>
-                </li>
-            </ul>
+            <h2 class="text-lg font-bold">Зарегистрироваться через</h2>
+            <SocialSignIn class="mt-5" />
         </div>
         <div class="my-6 flex items-center justify-center">
             <div class="h-[1px] w-[100px] bg-black/40 opacity-80"></div>
@@ -118,7 +86,7 @@ const submitRegister = () => {
                     id="register-password"
                     :type="showPassword ? 'text' : 'password'"
                     minlength="8"
-                    placeholder="Придумай пароль"
+                    placeholder="Придумайте пароль"
                     required
                     autocomplete="new-password"
                     v-model="registerForm.password"

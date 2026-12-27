@@ -51,6 +51,6 @@ final class RegisteredUserController extends Controller
 
         Auth::login($user);
 
-        return to_route('register')->with('status', __('auth.verification_email_sent'));
+        return to_route('profile')->with('success', __('auth.verification_email_sent'));
     }
 }

@@ -20,15 +20,11 @@ class SeoServiceProvider extends ServiceProvider
     {
         $routeName = $request->route()?->getName() ?? '';
 
-        $appUrlValue = config('app.url');
-        $appUrl = is_string($appUrlValue) ? $appUrlValue : '';
-
         $homeCanonicalValue = config('meta.business.canonical', '');
         $homeCanonical = is_string($homeCanonicalValue) ? $homeCanonicalValue : '';
 
         $canonicalUrls = [
             'home' => $homeCanonical,
-            'dashboard' => $appUrl . '/dashboard',
         ];
 
         $candidate = $canonicalUrls[$routeName] ?? $request->url();

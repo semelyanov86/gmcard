@@ -19,8 +19,9 @@ use App\Http\Controllers\Promo\PlacementQuoteController;
 use App\Http\Controllers\Promo\PromoController;
 use App\Http\Controllers\Promo\PromoPreviewController;
 use App\Http\Controllers\Promo\ShowPromoController;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
 Route::get('/', [MainController::class, 'index'])->name('main');
 Route::get('/user-landing', [UserLandingController::class, 'index'])->name('user.landing');
@@ -45,7 +46,12 @@ Route::middleware(['guest'])->group(function (): void {
     Route::get('auth/yandex/callback', [YandexAuthController::class, 'callback'])->name('auth.yandex.callback');
 });
 
-Route::get('dashboard', fn () => Inertia::render('Dashboard'))->middleware(['auth'])->name('dashboard');
+// The old address of the personal account, a message for the next page has to survive one more redirect.
+Route::get('dashboard', function (Request $request): RedirectResponse {
+    $request->session()->reflash();
+
+    return to_route('profile');
+})->middleware(['auth'])->name('dashboard');
 
 Route::middleware(['auth'])->group(function (): void {
     Route::prefix('tariff')->group(function (): void {

@@ -33,7 +33,7 @@ const submit = () => {
 
 <template>
     <AuthCustomLayout>
-        <h2 class="mt-10 text-2xl font-bold">Создание нового пароля</h2>
+        <h1 class="mt-10 text-2xl font-bold">Создание нового пароля</h1>
         <p class="mt-2 text-gray-600">Введите новый пароль для вашей учетной записи</p>
 
         <form @submit.prevent="submit" class="mt-6 flex w-full flex-col">

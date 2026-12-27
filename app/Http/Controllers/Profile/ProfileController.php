@@ -9,6 +9,7 @@ use App\Actions\Menu\GetMenuItemsAction;
 use App\Actions\Promo\CountProfilePromosAction;
 use App\Actions\Promo\GetPendingPromosAction;
 use App\Actions\Promo\GetUserPromosAction;
+use App\Data\PageMetaData;
 use App\Data\ProfileData;
 use App\Data\PromoPageData;
 use App\Enums\MenuType;
@@ -45,6 +46,7 @@ class ProfileController extends Controller
             'profile' => static fn (): ProfileData => ProfileData::fromModel($user),
             'cityName' => static fn (): ?string => City::query()->find($user->city, ['name'])?->name,
             'tab' => $tab,
+            'meta' => PageMetaData::forProfile($tab),
             'tabCounts' => static fn (): array => CountProfilePromosAction::run($user),
             ...$page->toProps(),
         ]);

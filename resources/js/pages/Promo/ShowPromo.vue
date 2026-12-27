@@ -2,7 +2,6 @@
 import CategoriesMenu from '@/components/CategoriesMenu.vue';
 import Footer from '@/components/Footer.vue';
 import Header from '@/components/Header.vue';
-import DiscountCoupons from '@/components/main/DiscountCoupons.vue';
 import NavBar from '@/components/NavBar.vue';
 import PromoView from '@/components/promoShow/PromoView.vue';
 import type { CategoryModel, ContactModel, MenuData } from '@/types';
@@ -39,8 +38,6 @@ defineProps<{
                 </div>
 
                 <PromoView :promo="promo" class="mt-12" />
-
-                <DiscountCoupons />
             </div>
         </section>
 

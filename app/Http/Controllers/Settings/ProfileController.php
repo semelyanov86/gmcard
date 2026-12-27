@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Settings;
 
 use App\Actions\City\GetCitiesAction;
+use App\Actions\Menu\GetSiteLayoutPropsAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use Illuminate\Http\RedirectResponse;
@@ -24,6 +25,7 @@ class ProfileController extends Controller
         assert($user !== null);
 
         return Inertia::render('settings/Profile', [
+            ...GetSiteLayoutPropsAction::run(),
             'mustVerifyEmail' => ! $user->hasVerifiedEmail(),
             'status' => $request->session()->get('status'),
             'profile' => [

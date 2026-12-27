@@ -19,7 +19,7 @@ const allPromos = computed(() => props.promos ?? []);
 const shownPromos = computed(() => allPromos.value.slice(0, shown.count));
 const hasMore = computed(() => allPromos.value.length > shownPromos.value.length || hasNext.value);
 
-/** The home page gets its whole selection at once, a category asks the server for the next portion */
+/** The selection of the home page comes as a whole, a category and a search ask the server for the next portion */
 function showMore(): void {
     shown.count += PORTION;
 
@@ -30,9 +30,7 @@ function showMore(): void {
 </script>
 
 <template>
-    <div class="h-px w-full bg-white opacity-10"></div>
-    <div class="mt-6 mb-12 flex w-full flex-col">
-        <h2 class="text-[34px] font-bold text-white">Популярные акции</h2>
+    <div class="mb-12 flex w-full flex-col">
         <ul class="mt-11 promo-grid">
             <li v-for="promo in shownPromos" :key="promo.id" class="flex">
                 <PromoTile :promo="promo" :href="route('promo.show', promo.id)" />
@@ -41,6 +39,5 @@ function showMore(): void {
         <div v-if="hasMore" class="mt-16 flex items-center justify-center">
             <ShowMoreButton :is-loading="isLoading" @click="showMore" />
         </div>
-        <div class="mt-12 h-px w-full bg-white opacity-10"></div>
     </div>
 </template>

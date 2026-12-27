@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
 import axios from 'axios';
 import { ref } from 'vue';
 
@@ -7,23 +6,17 @@ import HeadingSmall from '@/components/HeadingSmall.vue';
 import ConfirmTwoFactorSection from '@/components/two-factor/ConfirmTwoFactorSection.vue';
 import EnableTwoFactorSection from '@/components/two-factor/EnableTwoFactorSection.vue';
 import TwoFactorEnabledSection from '@/components/two-factor/TwoFactorEnabledSection.vue';
-import AppLayout from '@/layouts/AppLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
-import { type BreadcrumbItem } from '@/types';
+import type { ContactModel, MenuData } from '@/types';
 
 interface Props {
+    contact?: ContactModel;
+    navbarMenu?: MenuData[];
     twoFactorEnabled: boolean;
     twoFactorConfirmed: boolean;
 }
 
 const props = defineProps<Props>();
-
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'Двухфакторная аутентификация',
-        href: '/settings/two-factor',
-    },
-];
 
 const enabling = ref(false);
 const confirming = ref(false);
@@ -127,41 +120,37 @@ const updateTwoFactorStatus = (enabled: boolean) => {
 </script>
 
 <template>
-    <AppLayout :breadcrumbs="breadcrumbs">
-        <Head title="Двухфакторная аутентификация" />
+    <SettingsLayout :contact="contact" :navbar-menu="navbarMenu">
+        <div class="space-y-6">
+            <HeadingSmall
+                title="Двухфакторная аутентификация"
+                description="Добавьте дополнительную защиту вашему аккаунту с помощью двухфакторной аутентификации"
+            />
 
-        <SettingsLayout>
-            <div class="space-y-6">
-                <HeadingSmall
-                    title="Двухфакторная аутентификация"
-                    description="Добавьте дополнительную защиту вашему аккаунту с помощью двухфакторной аутентификации"
-                />
+            <EnableTwoFactorSection v-if="!twoFactorEnabled && !confirming" :enabling="enabling" @enable="enableTwoFactorAuthentication" />
 
-                <EnableTwoFactorSection v-if="!twoFactorEnabled && !confirming" :enabling="enabling" @enable="enableTwoFactorAuthentication" />
+            <ConfirmTwoFactorSection
+                v-if="confirming"
+                :qr-code="qrCode"
+                :setup-key="setupKey"
+                v-model:confirmation-code="confirmationCode"
+                :confirmation-error="confirmationError"
+                @confirm="confirmTwoFactorAuthentication"
+                @cancel="
+                    confirming = false;
+                    qrCode = '';
+                "
+            />
 
-                <ConfirmTwoFactorSection
-                    v-if="confirming"
-                    :qr-code="qrCode"
-                    :setup-key="setupKey"
-                    v-model:confirmation-code="confirmationCode"
-                    :confirmation-error="confirmationError"
-                    @confirm="confirmTwoFactorAuthentication"
-                    @cancel="
-                        confirming = false;
-                        qrCode = '';
-                    "
-                />
-
-                <TwoFactorEnabledSection
-                    v-if="twoFactorEnabled && !confirming"
-                    :recovery-codes="recoveryCodes"
-                    :show-recovery-codes="showRecoveryCodes"
-                    :disabling="disabling"
-                    @show-recovery-codes="showRecoveryCodesFunc"
-                    @regenerate-recovery-codes="regenerateRecoveryCodes"
-                    @disable="disableTwoFactorAuthentication"
-                />
-            </div>
-        </SettingsLayout>
-    </AppLayout>
+            <TwoFactorEnabledSection
+                v-if="twoFactorEnabled && !confirming"
+                :recovery-codes="recoveryCodes"
+                :show-recovery-codes="showRecoveryCodes"
+                :disabling="disabling"
+                @show-recovery-codes="showRecoveryCodesFunc"
+                @regenerate-recovery-codes="regenerateRecoveryCodes"
+                @disable="disableTwoFactorAuthentication"
+            />
+        </div>
+    </SettingsLayout>
 </template>

@@ -19,7 +19,11 @@
     <link rel="preload" href="/fonts/pt-sans-latin-400.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/fonts/pt-sans-latin-700.woff2" as="font" type="font/woff2" crossorigin>
 
-    <title>{{ config('app.name') }}</title>
+    {{-- The page itself takes over the marked tags, see resources/js/components/system/PageHead.vue --}}
+    <title data-inertia="">{{ $page['props']['meta']['title'] ?? config('app.name') }}</title>
+    @if($page['props']['meta']['description'] ?? null)
+        <meta name="description" content="{{ $page['props']['meta']['description'] }}" data-inertia="description">
+    @endif
 
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
 

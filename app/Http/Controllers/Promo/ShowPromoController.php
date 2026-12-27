@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Promo;
 
 use App\Actions\Category\GetCategoriesAction;
 use App\Actions\Menu\GetMenuItemsAction;
+use App\Data\PageMetaData;
 use App\Data\PromoShowData;
 use App\Enums\MenuType;
 use App\Enums\Promo\PromoState;
@@ -54,6 +55,7 @@ class ShowPromoController extends Controller
             'categories' => GetCategoriesAction::run(),
             'promo' => PromoShowData::fromPromo($promo),
             'isModeration' => $isModeration,
+            'meta' => PageMetaData::forPromo($promo),
         ]);
     }
 }
