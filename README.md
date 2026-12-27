@@ -121,10 +121,12 @@ Generate sitemap.xml file for search engines:
 php artisan sitemap:generate
 ```
 
-This command automatically:
-- Finds all GET routes in your application
-- Sets appropriate priorities and update frequencies
-- Creates `public/sitemap.xml` file
+The command writes `public/sitemap.xml` with the static public pages, the help articles, the active promos and the
+categories that have them. The list of the static pages is in `app/Actions/Sitemap/GenerateSitemapAction.php`, a new
+public page has to be added there.
+
+The scheduler runs it every hour and also as soon as the file is missing. The file is not stored in Git. The domain of
+the addresses is taken from `APP_URL`.
 
 # License
 
