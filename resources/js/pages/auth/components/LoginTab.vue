@@ -9,6 +9,7 @@ import { ref } from 'vue';
 
 defineProps<{
     status?: string;
+    error?: string | null;
     canResetPassword?: boolean;
 }>();
 
@@ -30,6 +31,9 @@ const submitLogin = () => {
     <div class="w-full">
         <div v-if="status" class="mt-6 mb-4 text-center text-sm font-medium text-green-600">
             {{ status }}
+        </div>
+        <div v-if="error" role="alert" class="mt-6 mb-4 rounded-md bg-red-50 p-3 text-sm font-medium text-red-700">
+            {{ error }}
         </div>
 
         <p class="mt-5 w-full text-lg">Введите email и пароль для входа</p>

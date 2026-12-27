@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -143,6 +144,41 @@ class AccountRegistrationTest extends TestCase
         $this->assertAuthenticatedAs($emailOwner);
         $this->assertDatabaseHas('users', ['id' => $emailOwner->getKey(), "{$provider}_id" => 'another-id']);
         $this->assertDatabaseCount('users', 1);
+    }
+
+    #[DataProvider('socialProviders')]
+    public function test_account_with_an_unconfirmed_email_is_not_linked_and_the_person_is_told_why(string $provider): void
+    {
+        $emailOwner = User::factory()->unverified()->create(['email' => self::EMAIL]);
+
+        $this->registerBy($provider)->assertRedirectToRoute('login');
+
+        $this->assertGuest();
+        $this->assertDatabaseHas('users', ['id' => $emailOwner->getKey(), "{$provider}_id" => null, 'email_verified_at' => null]);
+        $this->assertDatabaseCount('users', 1);
+        $this->get(route('login'))->assertInertia(static fn (AssertableInertia $page): AssertableInertia => $page
+            ->where('error', static fn (string $message): bool => str_contains($message, 'почта в нём не подтверждена') && str_contains($message, 'Забыли пароль?')));
+    }
+
+    #[DataProvider('socialProviders')]
+    public function test_account_with_an_unconfirmed_email_keeps_its_own_provider_id(string $provider): void
+    {
+        User::factory()->unverified()->create(['email' => self::EMAIL, "{$provider}_id" => 'another-id']);
+
+        $this->registerBy($provider)->assertRedirectToRoute('login');
+
+        $this->assertGuest();
+        $this->assertDatabaseHas('users', ['email' => self::EMAIL, "{$provider}_id" => 'another-id']);
+    }
+
+    #[DataProvider('socialProviders')]
+    public function test_linked_account_opens_without_a_confirmed_email(string $provider): void
+    {
+        $linked = User::factory()->unverified()->create(['email' => self::EMAIL, "{$provider}_id" => "{$provider}-1"]);
+
+        $this->registerBy($provider)->assertRedirect(route('dashboard', absolute: false));
+
+        $this->assertAuthenticatedAs($linked);
     }
 
     #[DataProvider('socialProviders')]

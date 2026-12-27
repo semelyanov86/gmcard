@@ -6,25 +6,25 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use Illuminate\Http\RedirectResponse;
+use App\Services\Auth\TwoFactorChallenge;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
-use Inertia\Response;
+use Inertia\Response as InertiaResponse;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use Laravel\Fortify\Events\RecoveryCodeReplaced;
+use Symfony\Component\HttpFoundation\Response;
 
 class TwoFactorAuthenticationController extends Controller
 {
-    public function create(Request $request): Response
+    public function create(): InertiaResponse
     {
         return Inertia::render('auth/TwoFactorLogin');
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, TwoFactorChallenge $challenge): Response
     {
-        $user = $this->challengedUser($request);
+        $user = $challenge->user();
 
         if (is_null($user)) {
             throw ValidationException::withMessages([
@@ -82,24 +82,10 @@ class TwoFactorAuthenticationController extends Controller
             ]);
         }
 
-        Auth::login($user, (bool) $request->session()->pull('login.remember', false));
+        $challenge->complete($user);
 
-        $request->session()->regenerate();
-
-        return redirect()->intended(route('dashboard', absolute: false));
-    }
-
-    protected function challengedUser(Request $request): ?User
-    {
-        $userId = $request->session()->get('login.id');
-
-        if ($userId) {
-            $user = User::find($userId);
-
-            return $user instanceof User ? $user : null;
-        }
-
-        return null;
+        // The page the person came for may belong to the admin panel, which Inertia cannot open.
+        return Inertia::location(redirect()->intended(route('dashboard', absolute: false)));
     }
 
     protected function validRecoveryCode(User $user, string $code): bool

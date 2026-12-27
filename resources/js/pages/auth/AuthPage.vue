@@ -9,6 +9,7 @@ import ResetTab from './components/ResetTab.vue';
 
 const props = defineProps<{
     status?: string;
+    error?: string | null;
     canResetPassword?: boolean;
     initialTab?: 'register' | 'login' | 'reset';
 }>();
@@ -29,7 +30,7 @@ const tabs = [
         </div>
 
         <RegisterTab v-if="activeTab === AuthTab.Register" :status="status" />
-        <LoginTab v-if="activeTab === AuthTab.Login" :status="status" :can-reset-password="canResetPassword" />
+        <LoginTab v-if="activeTab === AuthTab.Login" :status="status" :error="error" :can-reset-password="canResetPassword" />
         <ResetTab v-if="activeTab === AuthTab.Reset" :status="status" />
     </AuthCustomLayout>
 </template>
