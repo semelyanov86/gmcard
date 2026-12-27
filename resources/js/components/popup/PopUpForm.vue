@@ -55,6 +55,8 @@
                 </div>
                 <p v-if="form.errors.agree" class="mt-1 text-sm text-red-600">{{ form.errors.agree }}</p>
 
+                <p v-if="crmError" role="alert" class="rounded bg-red-50 p-3 text-sm text-red-700">{{ crmError }}</p>
+
                 <div class="flex items-center justify-between gap-4 pt-2">
                     <button
                         type="button"
@@ -78,6 +80,7 @@
 
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
+import { computed } from 'vue';
 
 const emit = defineEmits<{
     (event: 'close'): void;
@@ -90,6 +93,8 @@ const form = useForm({
     region: '',
     agree: false,
 });
+/** Belongs to no field of the form. */
+const crmError = computed(() => (form.errors as Partial<Record<'crm', string>>).crm);
 
 function submitForm() {
     form.post('/submit-form', {

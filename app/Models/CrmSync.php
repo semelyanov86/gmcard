@@ -19,7 +19,7 @@ use Override;
  * @property int $id
  * @property int $user_id
  * @property CrmSyncStatus $status
- * @property string $operation_key Marks the deal in the CRM
+ * @property string $operation_key Marks the contact and the deal in the CRM
  * @property string|null $contact_id Confirmed by the CRM, the same as users.crmid
  * @property CarbonImmutable|null $contact_requested_at When the CRM was last asked to create the contact
  * @property string|null $deal_id Confirmed by the CRM

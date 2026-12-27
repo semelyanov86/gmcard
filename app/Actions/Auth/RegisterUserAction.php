@@ -52,12 +52,14 @@ final readonly class RegisterUserAction
             }
 
             DB::afterCommit(static function () use ($user): void {
-                // The job goes first, so a mail server that does not answer cannot lose it. Without the queue the
-                // account still works, and the sync gets another job later.
+                // The account is already saved and works without both. The sync gets another job later, and the person
+                // can ask for another email.
                 rescue(static function () use ($user): void {
                     dispatch(new SendUserToVtigerJob($user->id));
                 });
-                event(new Registered($user));
+                rescue(static function () use ($user): void {
+                    event(new Registered($user));
+                });
             });
 
             return $user;

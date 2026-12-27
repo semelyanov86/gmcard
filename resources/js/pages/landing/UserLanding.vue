@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PopUpForm from '@/components/popup/PopUpForm.vue';
+import FlashToaster from '@/components/system/FlashToaster.vue';
 import AdaptiveImage from '@/components/ui/AdaptiveImage.vue';
 import { ref } from 'vue';
 import '../../../css/internal/discount.css';
@@ -13,6 +14,7 @@ function openPopUp() {
 
 <template>
     <body class="flex flex-col items-center justify-center py-10">
+        <FlashToaster />
         <div class="header flex items-center justify-center gap-2">
             <AdaptiveImage image-path="discount_images/logo" alt="Логотип" image-class="h-14 w-14" :critical="true" />
             <span class="text-lg font-bold tracking-[4px] text-white">CARD</span>

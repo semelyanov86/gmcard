@@ -12,7 +12,8 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
@@ -23,6 +24,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Spatie\Permission\Models\Role;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Tests\Mocks\FailingMailTransport;
 use Tests\TestCase;
 
 /**
@@ -211,16 +214,40 @@ class AccountRegistrationTest extends TestCase
         Queue::assertNothingPushed();
     }
 
-    public function test_failed_email_does_not_lose_the_crm_job(): void
+    #[DataProvider('everyWay')]
+    public function test_failed_email_is_reported_and_can_be_sent_again(string $way): void
     {
         Queue::fake([SendUserToVtigerJob::class]);
-        Event::listen(Registered::class, static fn () => throw new RuntimeException('The mail server does not answer.'));
+        Exceptions::fake();
+        Mail::extend('unavailable', static fn (): FailingMailTransport => new FailingMailTransport());
+        config(['mail.default' => 'unavailable', 'mail.mailers.unavailable' => ['transport' => 'unavailable']]);
 
-        $this->registerBy('form')->assertInternalServerError();
+        $this->registerBy($way)->assertRedirect();
 
         $user = User::query()->sole();
+        $this->assertAuthenticatedAs($user);
         $this->assertTrue($user->hasRole('user'));
         Queue::assertPushedTimes(SendUserToVtigerJob::class, 1);
+        Exceptions::assertReportedCount(1);
+        Exceptions::assertReported(TransportException::class);
+
+        Notification::fake();
+        $this->post(route('verification.send'))->assertSessionHas('status', 'verification-link-sent');
+        Notification::assertSentToTimes($user, VerifyEmailNotification::class, 1);
+    }
+
+    /**
+     * SQLite stores a longer name too, the other databases refuse it.
+     */
+    #[DataProvider('socialProviders')]
+    public function test_long_name_of_the_provider_is_cut_to_the_length_of_the_column(string $provider): void
+    {
+        Notification::fake();
+        Queue::fake([SendUserToVtigerJob::class]);
+
+        $this->registerBy($provider, name: str_repeat('Я', 256))->assertRedirect(route('dashboard', absolute: false));
+
+        $this->assertSame(str_repeat('Я', 255), User::query()->sole()->name);
     }
 
     public function test_repeated_event_does_not_register_the_account_again(): void
@@ -241,11 +268,11 @@ class AccountRegistrationTest extends TestCase
     /**
      * @return TestResponse<Response>
      */
-    private function registerBy(string $way): TestResponse
+    private function registerBy(string $way, string $name = 'Новый пользователь'): TestResponse
     {
         if ($way === 'form') {
             return $this->post(route('register'), [
-                'name' => 'Новый пользователь',
+                'name' => $name,
                 'email' => self::EMAIL,
                 'password' => 'password',
                 'password_confirmation' => 'password',
@@ -255,7 +282,7 @@ class AccountRegistrationTest extends TestCase
         Socialite::fake($way, (new SocialiteUser())->map([
             'id' => "{$way}-1",
             'email' => self::EMAIL,
-            'name' => 'Новый пользователь',
+            'name' => $name,
         ]));
 
         return $this->get(route("auth.{$way}.callback"));

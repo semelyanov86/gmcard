@@ -236,6 +236,7 @@ return [
         'photos' => 'Фотографии',
         'promo_code' => 'Промокод',
         'promo_type_id' => 'Тип акции',
+        'region' => 'Город или регион',
         'remember_me' => 'Запомнить меня',
         'schedule' => 'Расписание',
         'second' => 'Секунда',

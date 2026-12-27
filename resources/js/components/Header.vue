@@ -1,17 +1,14 @@
 <script setup lang="ts">
+import InputError from '@/components/InputError.vue';
 import MobileMenu from '@/components/MobileMenu.vue';
 import CloseIcon from '@/components/primitives/icons/CloseIcon.vue';
-import FacebookIcon from '@/components/primitives/icons/FacebookIcon.vue';
-import GoogleIcon from '@/components/primitives/icons/GoogleIcon.vue';
 import MenuIcon from '@/components/primitives/icons/MenuIcon.vue';
-import OkIcon from '@/components/primitives/icons/OkIcon.vue';
 import TriangleUpIcon from '@/components/primitives/icons/TriangleUpIcon.vue';
-import TwitterIcon from '@/components/primitives/icons/TwitterIcon.vue';
 import UserIcon from '@/components/primitives/icons/UserIcon.vue';
-import VkIcon from '@/components/primitives/icons/VkIcon.vue';
+import { useLoginForm } from '@/composables/useLoginForm';
 import type { AppPageProps, MenuData } from '@/types';
 import { LoginButtonType } from '@/types/LoginButtonType';
-import { Link, useForm, usePage } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
 defineProps<{ menuItems: MenuData[] }>();
@@ -32,19 +29,7 @@ function openLoginModal(buttonType: LoginButtonType) {
     mobileMenuOpen.value = false;
 }
 
-const loginForm = useForm({
-    email: '',
-    password: '',
-});
-
-const submitLogin = () => {
-    loginForm.post(route('login'), {
-        onSuccess: () => {
-            closeLoginModal();
-            loginForm.reset('password');
-        },
-    });
-};
+const { form: loginForm, isPasswordShown, submit: submitLogin } = useLoginForm();
 
 function closeLoginModal() {
     loginModalOpen.value = false;
@@ -210,36 +195,50 @@ function toggleMobileMenu() {
                         <h2 class="text-3xl font-bold text-black">Войти в GM</h2>
                         <p class="text-base font-medium">Выполните вход для доступа ко всей системе сайтов GM</p>
                     </div>
-                    <form @submit.prevent="submitLogin" action="" class="mt-3 w-full">
+                    <form @submit.prevent="submitLogin" class="mt-3 w-full">
                         <div class="flex flex-col">
-                            <label for="email" class="mb-1 text-sm text-gray-900">Email</label>
+                            <label for="header-login-email" class="mb-1 text-sm text-gray-900">Email</label>
                             <input
+                                id="header-login-email"
                                 name="email"
                                 v-model="loginForm.email"
                                 class="focus:ring-brand-blue rounded-sm border-gray-300 outline-none focus:ring-1"
                                 type="email"
-                                placeholder="Адрес эл. почты или телефон"
+                                required
+                                autocomplete="username"
+                                placeholder="Адрес эл. почты"
                             />
+                            <InputError :message="loginForm.errors.email" />
                         </div>
-                        <div class="relative mt-2 flex flex-col">
-                            <label for="password" class="mb-1 text-sm text-gray-900">Пароль</label>
-                            <input
-                                name="password"
-                                v-model="loginForm.password"
-                                maxlength="16"
-                                minlength="8"
-                                class="focus:ring-brand-blue padding-right-200 rounded-sm border-gray-300 outline-none focus:ring-1"
-                                type="password"
-                                placeholder="Пароль"
-                            />
-                            <span class="absolute right-3 bottom-2 cursor-pointer font-medium text-black hover:border-b-2 hover:border-black"
-                                >Показать</span
-                            >
+                        <div class="mt-2 flex flex-col">
+                            <label for="header-login-password" class="mb-1 text-sm text-gray-900">Пароль</label>
+                            <div class="relative">
+                                <input
+                                    id="header-login-password"
+                                    name="password"
+                                    v-model="loginForm.password"
+                                    minlength="8"
+                                    class="focus:ring-brand-blue w-full rounded-sm border-gray-300 pr-24 outline-none focus:ring-1"
+                                    :type="isPasswordShown ? 'text' : 'password'"
+                                    required
+                                    autocomplete="current-password"
+                                    placeholder="Пароль"
+                                />
+                                <button
+                                    type="button"
+                                    class="absolute right-3 bottom-2 cursor-pointer font-medium text-black hover:border-b-2 hover:border-black"
+                                    @click="isPasswordShown = !isPasswordShown"
+                                >
+                                    {{ isPasswordShown ? 'Скрыть' : 'Показать' }}
+                                </button>
+                            </div>
+                            <InputError :message="loginForm.errors.password" />
                         </div>
                         <div class="mt-3 flex items-center justify-between">
                             <button
                                 type="submit"
-                                class="bg-brand-blue-darker focus:bg-brand-gray focus:ring-brand-gray rounded-md px-16 py-3 text-base font-bold text-white focus:ring-2"
+                                :disabled="loginForm.processing"
+                                class="bg-brand-blue-darker focus:bg-brand-gray focus:ring-brand-gray rounded-md px-16 py-3 text-base font-bold text-white focus:ring-2 disabled:opacity-50"
                             >
                                 Войти
                             </button>
@@ -248,15 +247,16 @@ function toggleMobileMenu() {
                     </form>
                     <div class="my-3">
                         <div class="ml-3 flex items-center">
-                            <span class="text-brand-gray w-full text-base">Войти через соц. сети</span>
+                            <span class="text-brand-gray w-full text-base">Войти через</span>
                             <div class="bg-brand-gray height-1 width-200 opacity-50"></div>
                         </div>
-                        <div class="mt-2 flex items-center gap-2">
-                            <a href="#"><TwitterIcon /></a>
-                            <a href="#"><FacebookIcon /></a>
-                            <a href="#"><VkIcon /></a>
-                            <a href="#"><OkIcon /></a>
-                            <a href="#"><GoogleIcon /></a>
+                        <div class="mt-2 flex items-center gap-4">
+                            <a :href="route('auth.google.redirect')">
+                                <img src="/images/svg/social/google_c.svg" alt="Войти через Google" class="h-8 w-8" />
+                            </a>
+                            <a :href="route('auth.yandex.redirect')">
+                                <img src="/images/svg/social/logo_yandex.png" alt="Войти через Яндекс" class="h-9 w-9 object-contain" />
+                            </a>
                         </div>
                     </div>
                 </div>

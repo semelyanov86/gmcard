@@ -4,8 +4,7 @@ import PasswordToggleIcon from '@/components/PasswordToggleIcon.vue';
 import PrimaryButton from '@/components/primitives/PrimaryButton.vue';
 import RequiredFieldHint from '@/components/RequiredFieldHint.vue';
 import TextLink from '@/components/TextLink.vue';
-import { useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { useLoginForm } from '@/composables/useLoginForm';
 
 defineProps<{
     status?: string;
@@ -13,18 +12,7 @@ defineProps<{
     canResetPassword?: boolean;
 }>();
 
-const loginForm = useForm({
-    email: '',
-    password: '',
-});
-
-const showLoginPassword = ref(false);
-
-const submitLogin = () => {
-    loginForm.post(route('login'), {
-        onFinish: () => loginForm.reset('password'),
-    });
-};
+const { form: loginForm, isPasswordShown, submit: submitLogin } = useLoginForm();
 </script>
 
 <template>
@@ -58,7 +46,7 @@ const submitLogin = () => {
                 <label for="login-password" class="mb-2 text-sm font-semibold">Ваш пароль</label>
                 <input
                     id="login-password"
-                    :type="showLoginPassword ? 'text' : 'password'"
+                    :type="isPasswordShown ? 'text' : 'password'"
                     minlength="8"
                     placeholder="Введите пароль"
                     required
@@ -66,7 +54,7 @@ const submitLogin = () => {
                     v-model="loginForm.password"
                     class="w-full rounded-md border border-black/40 p-3 pr-10"
                 />
-                <PasswordToggleIcon :show="showLoginPassword" @toggle="showLoginPassword = !showLoginPassword" />
+                <PasswordToggleIcon :show="isPasswordShown" @toggle="isPasswordShown = !isPasswordShown" />
                 <RequiredFieldHint />
                 <InputError :message="loginForm.errors.password" />
             </div>
