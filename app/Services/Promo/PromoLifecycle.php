@@ -75,6 +75,19 @@ final readonly class PromoLifecycle
     }
 
     /**
+     * The content is changed in the admin panel. A moderator who opened the promo before that has to look at it again.
+     */
+    public function requireNewDecision(Promo $promo): void
+    {
+        // The page was opened before the lock, so its copy of the promo may be older than the stored one.
+        $current = Promo::query()->lockForUpdate()->findOrFail($promo->id);
+
+        if ($current->moderation_status === PromoModerationStatus::PENDING) {
+            $promo->moderation_revision = $current->moderationRevision() + 1;
+        }
+    }
+
+    /**
      * The first approval charges the reserved price and starts the whole ordered term. Later ones neither
      * charge anything nor move the dates.
      *

@@ -29,30 +29,26 @@ final readonly class FillPromoFromFormAction
     public function handle(Promo $promo, CreatePromoData $form): void
     {
         $promo->fill([
-            ...$this->getTypeAttributes($form),
+            ...$this->getTypeAttributes($promo, $form),
             'name' => $form->title,
             'description' => $form->description,
             'extra_conditions' => $form->conditions,
-            'free_delivery' => $form->freeDelivery ?? false,
-            'free_delivery_from' => $form->freeDeliveryFrom ?? MoneyValueObject::fromCents(0),
-            'sales_order_from' => $form->minimumOrderAmount,
-            'code' => $form->promoCode,
+            'sales_order_from' => $this->keepKopecks($promo->sales_order_from, $form->minimumOrderAmount),
             'video_link' => $form->youtubeUrl,
             'smm_links' => $form->socialLinks,
-            'simple_action_button_id' => $form->simpleActionButtonId,
             ...$this->getScheduleAttributes($promo, $form),
         ]);
     }
 
     /**
-     * The type with everything that depends on it. The form also sends the values of hidden
-     * fields, so the discount or the cashback is taken only when the type has it.
+     * The type with everything that depends on it. The form can also send the values of hidden fields, so a value
+     * is taken only when the type has it.
      *
      * @return array<string, mixed>
      *
      * @throws ValidationException
      */
-    private function getTypeAttributes(CreatePromoData $form): array
+    private function getTypeAttributes(Promo $promo, CreatePromoData $form): array
     {
         $type = PromoType::query()->find($form->promoTypeId)
             ?? throw ValidationException::withMessages(['promo_type_id' => __('promo.unknown_type')]);
@@ -63,12 +59,28 @@ final readonly class FillPromoFromFormAction
             default => null,
         });
 
+        $hasDelivery = $type->hasField(PromoTypeField::FREE_DELIVERY);
+
         return [
             'promo_type_id' => $type->id,
             'type' => $type->systemType(),
+            'code' => $type->hasField(PromoTypeField::PROMO_CODE) ? $form->promoCode : null,
+            'simple_action_button_id' => $type->hasField(PromoTypeField::ACTION_BUTTON) ? $form->simpleActionButtonId : null,
+            'free_delivery' => $hasDelivery && $form->freeDelivery,
+            'free_delivery_from' => ($hasDelivery ? $this->keepKopecks($promo->free_delivery_from, $form->freeDeliveryFrom) : null)
+                ?? MoneyValueObject::fromCents(0),
             ...($discount?->toAttributes()
                 ?? ['discount' => null, 'amount' => null, 'discount_amount' => null, 'discount_currency' => null]),
         ];
+    }
+
+    /**
+     * The form shows whole roubles, so an amount with kopecks from the admin panel comes back rounded. It stays as
+     * it is while the owner does not change it.
+     */
+    private function keepKopecks(?MoneyValueObject $stored, ?MoneyValueObject $entered): ?MoneyValueObject
+    {
+        return $stored !== null && $entered !== null && $stored->toWholeRoubles() === $entered->toWholeRoubles() ? $stored : $entered;
     }
 
     /**

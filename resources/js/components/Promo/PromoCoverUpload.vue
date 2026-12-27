@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { COVER_HEIGHT, COVER_WIDTH, hasEnoughPixels, MIN_CROP_HEIGHT, MIN_CROP_WIDTH } from '@/lib/coverCrop';
+import { useResizeObserver } from '@vueuse/core';
 import Cropper from 'cropperjs';
-import { nextTick, onBeforeUnmount, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
 
 defineProps<{ photoUrl: string | null }>();
 
@@ -15,14 +17,27 @@ const validationModalOpen = ref(false);
 const validationModalMessage = ref('');
 
 const cropperImageRef = ref<HTMLImageElement | null>(null);
+const cropperBox = ref<HTMLElement | null>(null);
+const photoSize = ref<{ width: number; height: number } | null>(null);
 let cropper: any = null;
 
-const OUTPUT_WIDTH = 1200;
-const OUTPUT_HEIGHT = 585;
-const COVER_ASPECT_RATIO = OUTPUT_WIDTH / OUTPUT_HEIGHT;
+const MAX_BOX_HEIGHT = 560;
 
-const MIN_SAVE_CROP_HEIGHT_PX = 260;
-const MIN_SAVE_CROP_WIDTH_PX = MIN_SAVE_CROP_HEIGHT_PX * COVER_ASPECT_RATIO;
+/** The box has the shape of the photo, so the frame that stays inside of the box also stays inside of the photo. */
+const boxStyle = computed(() => {
+    if (!photoSize.value) {
+        return { width: '100%', height: `${MAX_BOX_HEIGHT}px` };
+    }
+
+    const { width, height } = photoSize.value;
+
+    return { width: `min(100%, ${(MAX_BOX_HEIGHT * width) / height}px)`, aspectRatio: `${width} / ${height}` };
+});
+
+/** A turned phone changes the box together with the photo in it. */
+useResizeObserver(cropperBox, () => {
+    if (cropper) void initCropper();
+});
 
 onBeforeUnmount(() => {
     if (selectedObjectUrl.value) URL.revokeObjectURL(selectedObjectUrl.value);
@@ -43,11 +58,11 @@ async function initCropper() {
 
     cropper = new Cropper(cropperImageRef.value, {
         template: `
-            <cropper-canvas background style="width:100%;height:100%;display:block;">
-                <cropper-image rotatable scalable skewable translatable initial-center-size="contain"></cropper-image>
+            <cropper-canvas background style="width:100%;height:100%;min-height:0;display:block;">
+                <cropper-image scalable translatable initial-center-size="contain" max-inset="1px"></cropper-image>
                 <cropper-shade hidden></cropper-shade>
                 <cropper-handle action="select" plain></cropper-handle>
-                <cropper-selection initial-coverage="0.5" movable resizable aspect-ratio="${COVER_ASPECT_RATIO}">
+                <cropper-selection initial-coverage="0.9" min-inset="0" precise movable resizable aspect-ratio="${COVER_WIDTH / COVER_HEIGHT}">
                     <cropper-grid role="grid" bordered covered></cropper-grid>
                     <cropper-crosshair centered></cropper-crosshair>
                     <cropper-handle action="move" theme-color="rgba(255, 255, 255, 0.35)"></cropper-handle>
@@ -69,6 +84,7 @@ function cleanupPending() {
     if (selectedObjectUrl.value) URL.revokeObjectURL(selectedObjectUrl.value);
     selectedObjectUrl.value = null;
     selectedFile.value = null;
+    photoSize.value = null;
     isPendingCrop.value = false;
     destroyCropper();
 }
@@ -102,8 +118,12 @@ function crop(file: File) {
     isPendingCrop.value = true;
 }
 
-function handleCropperImageLoad() {
-    if (isPendingCrop.value) void initCropper();
+function handleCropperImageLoad(event: Event) {
+    if (!isPendingCrop.value) return;
+
+    const { naturalWidth: width, naturalHeight: height } = event.target as HTMLImageElement;
+    photoSize.value = { width, height };
+    void initCropper();
 }
 
 async function handleSave() {
@@ -112,16 +132,18 @@ async function handleSave() {
     const selection = (cropper as any).getCropperSelection?.();
     if (!selection) return;
 
-    if (selection.width < MIN_SAVE_CROP_WIDTH_PX || selection.height < MIN_SAVE_CROP_HEIGHT_PX) {
+    const [scale] = (cropper as any).getCropperImage().$getTransform();
+
+    if (!hasEnoughPixels(selection.height, scale)) {
         openValidationModal(
-            `Минимальный размер области обрезки — примерно ${Math.round(MIN_SAVE_CROP_WIDTH_PX)}×${MIN_SAVE_CROP_HEIGHT_PX} пикселей (соотношение ${OUTPUT_WIDTH}:${OUTPUT_HEIGHT}).`,
+            `В выбранном участке фотографии меньше ${MIN_CROP_WIDTH}×${MIN_CROP_HEIGHT} пикселей. Выделите участок побольше или возьмите фотографию крупнее.`,
         );
         return;
     }
 
     const croppedCanvas = (await (selection as any).$toCanvas({
-        width: OUTPUT_WIDTH,
-        height: OUTPUT_HEIGHT,
+        width: COVER_WIDTH,
+        height: COVER_HEIGHT,
     })) as HTMLCanvasElement | null;
     if (!croppedCanvas) return;
 
@@ -189,15 +211,7 @@ async function handleSave() {
                     }"
                 >
                     <h2 class="mb-4 text-xl">Фотография на вашей странице</h2>
-                    <div
-                        class="crop-container promo-cover-cropper"
-                        :style="{
-                            position: 'relative',
-                            overflow: 'hidden',
-                            width: '100%',
-                            height: '560px',
-                        }"
-                    >
+                    <div ref="cropperBox" class="crop-container promo-cover-cropper relative mx-auto overflow-hidden" :style="boxStyle">
                         <img
                             ref="cropperImageRef"
                             :src="selectedObjectUrl ?? undefined"
@@ -210,7 +224,7 @@ async function handleSave() {
                         <div class="text-center sm:text-left">
                             <span class="block text-base">Выберите длинное изображение</span>
                             <span class="text-sm text-red-600">
-                                Область обрезки должна быть не меньше {{ Math.round(MIN_SAVE_CROP_WIDTH_PX) }}x{{ MIN_SAVE_CROP_HEIGHT_PX }} px
+                                Участок фотографии должен быть не меньше {{ MIN_CROP_WIDTH }}x{{ MIN_CROP_HEIGHT }} px
                             </span>
                         </div>
                         <div class="flex gap-4">

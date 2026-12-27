@@ -11,6 +11,9 @@ namespace App\ValueObjects;
  */
 final readonly class PromoDiscountValueObject
 {
+    /** The largest whole number that fits promos.discount_amount. */
+    public const int MAX_AMOUNT = 99_999_999;
+
     private const string PERCENT = '%';
 
     private const string ROUBLE = '₽';
@@ -30,11 +33,32 @@ final readonly class PromoDiscountValueObject
      */
     public static function fromStored(?string $value): ?self
     {
-        if ($value === null || preg_match('/([\d.,]+)\s*(%|₽)?/u', $value, $matches) !== 1) {
+        // The spaces belong to the number only between groups of three digits, like in "1 000₽".
+        if ($value === null || preg_match('/(\d{1,3}(?:\h\d{3})+(?!\d)|\d+)([.,]\d+)?\s*(%|₽)?/u', $value, $matches) !== 1) {
             return null;
         }
 
-        return new self((float) str_replace(',', '.', $matches[1]), ($matches[2] ?? self::PERCENT) === self::ROUBLE);
+        $amount = preg_replace('/\h/u', '', $matches[1]) . str_replace(',', '.', $matches[2] ?? '');
+
+        return new self((float) $amount, ($matches[3] ?? self::PERCENT) === self::ROUBLE);
+    }
+
+    public function fitsColumns(): bool
+    {
+        return $this->amount <= self::MAX_AMOUNT;
+    }
+
+    /**
+     * What the filters of the lists compare.
+     *
+     * @return array{discount_amount: float, discount_currency: string}
+     */
+    public function filterAttributes(): array
+    {
+        return [
+            'discount_amount' => $this->amount,
+            'discount_currency' => $this->isInRubles ? 'RUB' : 'PCT',
+        ];
     }
 
     /**
@@ -53,8 +77,7 @@ final readonly class PromoDiscountValueObject
         return [
             'discount' => $this->amount . $this->unit(),
             'amount' => $this->isInRubles ? MoneyValueObject::fromCents((int) round($this->amount * 100)) : null,
-            'discount_amount' => $this->amount,
-            'discount_currency' => $this->isInRubles ? 'RUB' : 'PCT',
+            ...$this->filterAttributes(),
         ];
     }
 

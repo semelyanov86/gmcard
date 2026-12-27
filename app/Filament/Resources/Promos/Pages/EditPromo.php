@@ -9,10 +9,12 @@ use App\Actions\Promo\LoadPromoTypesAction;
 use App\Actions\Promo\SavePromoInPanelAction;
 use App\Enums\PromoTypeField;
 use App\Filament\Resources\Promos\PromoResource;
+use App\Filament\Resources\Promos\Schemas\PromoForm;
 use App\Models\Promo;
 use App\Models\PromoPlacement;
 use App\Models\PromoType;
 use App\Models\User;
+use App\ValueObjects\MoneyValueObject;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Collection;
@@ -58,7 +60,7 @@ class EditPromo extends EditRecord
     }
 
     /**
-     * @param  array{promo_type_id: int|string, daily_start_time: string|null, daily_end_time: string|null, ...}  $data
+     * @param  array{promo_type_id: int|string, discount?: string|null, daily_start_time: string|null, daily_end_time: string|null, ...}  $data
      * @return array<string, mixed>
      */
     #[Override]
@@ -69,7 +71,8 @@ class EditPromo extends EditRecord
         return [
             ...Arr::except($data, ['daily_start_time', 'daily_end_time']),
             'type' => $type->systemType(),
-            ...$this->getDiscountChanges($type),
+            ...PromoForm::getDiscountColumns($data),
+            ...$this->getHiddenFieldChanges($type),
             ...$this->getPromo()->schedule()->hourChanges($data['daily_start_time'], $data['daily_end_time']),
         ];
     }
@@ -122,17 +125,26 @@ class EditPromo extends EditRecord
     }
 
     /**
-     * The form hides the discount of a type that has none, so a change to such a type clears it.
+     * The form hides the fields that a type does not have, so a change to such a type clears them.
      *
-     * @return array<string, null>
+     * @return array<string, mixed>
      */
-    private function getDiscountChanges(PromoType $type): array
+    private function getHiddenFieldChanges(PromoType $type): array
     {
+        if ($type->id === $this->getStoredTypeId()) {
+            return [];
+        }
+
         $hasDiscount = $type->hasField(PromoTypeField::DISCOUNT) || $type->hasField(PromoTypeField::CASHBACK);
 
-        return $hasDiscount || $type->id === $this->getStoredTypeId()
-            ? []
-            : ['discount' => null, 'discount_amount' => null, 'discount_currency' => null];
+        return [
+            ...($hasDiscount ? [] : ['discount' => null, 'discount_amount' => null, 'discount_currency' => null]),
+            ...($type->hasField(PromoTypeField::PROMO_CODE) ? [] : ['code' => null]),
+            ...($type->hasField(PromoTypeField::ACTION_BUTTON) ? [] : ['simple_action_button_id' => null]),
+            ...($type->hasField(PromoTypeField::FREE_DELIVERY)
+                ? []
+                : ['free_delivery' => false, 'free_delivery_from' => MoneyValueObject::fromCents(0)]),
+        ];
     }
 
     /**

@@ -6,6 +6,7 @@ namespace App\Filament\Resources\Promos\Pages;
 
 use App\Actions\Promo\SavePromoInPanelAction;
 use App\Filament\Resources\Promos\PromoResource;
+use App\Filament\Resources\Promos\Schemas\PromoForm;
 use App\Models\Promo;
 use App\Models\PromoType;
 use Filament\Resources\Pages\CreateRecord;
@@ -17,7 +18,7 @@ class CreatePromo extends CreateRecord
     protected static string $resource = PromoResource::class;
 
     /**
-     * @param  array{promo_type_id: int|string, daily_start_time: string|null, daily_end_time: string|null, placement_days: int|null, ...}  $data
+     * @param  array{promo_type_id: int|string, discount?: string|null, daily_start_time: string|null, daily_end_time: string|null, placement_days: int|null, ...}  $data
      * @return array<string, mixed>
      */
     #[Override]
@@ -30,6 +31,7 @@ class CreatePromo extends CreateRecord
 
         return [
             ...Arr::except($data, ['daily_start_time', 'daily_end_time']),
+            ...PromoForm::getDiscountColumns($data),
             'type' => PromoType::query()->findOrFail($data['promo_type_id'])->systemType(),
             ...(new Promo())->schedule()->hourChanges($data['daily_start_time'], $data['daily_end_time']),
         ];

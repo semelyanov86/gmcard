@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import Input from '@/components/primitives/Input.vue';
 import TrashIcon from '@/components/primitives/icons/TrashIcon.vue';
+import { useSocialLinks } from '@/composables/useSocialLinks';
 import type { SocialNetworkModel } from '@/types';
 import { computed, ref, watch } from 'vue';
 import ToggleSwitch from './ToggleSwitch.vue';
@@ -24,22 +25,21 @@ const visibleNetworksState = ref<Record<string, boolean>>(
     ),
 );
 
-const links = computed<Record<string, string[]>>(() =>
-    Object.fromEntries(
-        props.socialNetworks.map((network) => [network.id, props.modelValue[network.id]?.length ? [...props.modelValue[network.id]] : ['']]),
-    ),
+const {
+    inputs: links,
+    updateLink,
+    addLink,
+    removeLink: removeInput,
+    clearLinks,
+} = useSocialLinks(
+    props.socialNetworks.map((network) => network.id),
+    props.modelValue,
+    (value) => emit('update:modelValue', value),
 );
 
 const visibleNetworks = computed<Record<string, boolean>>(() => visibleNetworksState.value);
 
 const showInstagramWarning = computed<boolean>(() => visibleNetworks.value.ins && links.value.ins?.some((v) => v.trim()));
-
-function updateLink(networkId: string, index: number, value: string) {
-    const updated = { ...links.value };
-    updated[networkId] = [...updated[networkId]];
-    updated[networkId][index] = value;
-    emit('update:modelValue', Object.fromEntries(Object.entries(updated).map(([id, vals]) => [id, vals.filter(Boolean)])));
-}
 
 function toggleVisibility(networkId: string) {
     if (!isOpen.value) {
@@ -49,38 +49,22 @@ function toggleVisibility(networkId: string) {
     visibleNetworksState.value[networkId] = !visibleNetworksState.value[networkId];
 
     if (!visibleNetworksState.value[networkId]) {
-        const updated = { ...links.value };
-        updated[networkId] = [];
-        emit('update:modelValue', Object.fromEntries(Object.entries(updated).map(([id, vals]) => [id, vals.filter(Boolean)])));
+        clearLinks(networkId);
     }
-}
-
-function addLink(networkId: string) {
-    const updated = { ...links.value };
-    updated[networkId] = [...updated[networkId], ''];
-    emit('update:modelValue', Object.fromEntries(Object.entries(updated).map(([id, vals]) => [id, vals.filter(Boolean)])));
 }
 
 function removeLink(networkId: string, index: number) {
-    const updated = { ...links.value };
-    if (updated[networkId].length > 1) {
-        updated[networkId] = updated[networkId].filter((_, i) => i !== index);
-    } else {
-        updated[networkId] = [];
+    if (links.value[networkId].length === 1) {
         visibleNetworksState.value[networkId] = false;
     }
-    emit('update:modelValue', Object.fromEntries(Object.entries(updated).map(([id, vals]) => [id, vals.filter(Boolean)])));
+
+    removeInput(networkId, index);
 }
 
 watch(isOpen, (newValue) => {
     if (!newValue) {
-        const emptyLinks: Record<string, string[]> = {};
         props.socialNetworks.forEach((network) => {
-            emptyLinks[network.id] = [];
-        });
-        emit('update:modelValue', emptyLinks);
-
-        props.socialNetworks.forEach((network) => {
+            clearLinks(network.id);
             visibleNetworksState.value[network.id] = false;
         });
     }

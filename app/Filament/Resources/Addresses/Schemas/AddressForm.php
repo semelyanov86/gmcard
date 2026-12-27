@@ -6,6 +6,7 @@ namespace App\Filament\Resources\Addresses\Schemas;
 
 use Filament\Forms\Components\TextInput;
 use App\Filament\Components\Phone;
+use App\Models\Address;
 use Filament\Forms\Components\Textarea;
 use Filament\Schemas\Schema;
 
@@ -20,6 +21,9 @@ class AddressForm
                     ->required(),
                 Textarea::make('open_hours')
                     ->label('Часы работы')
+                    ->formatStateUsing(static fn (?Address $record): ?string => $record?->openHoursList() === null
+                        ? null
+                        : implode("\n", $record->openHoursList()))
                     ->maxLength(255)
                     ->columnSpanFull(),
                 Phone::input('phone')

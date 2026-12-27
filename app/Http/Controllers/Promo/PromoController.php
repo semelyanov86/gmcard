@@ -48,7 +48,7 @@ class PromoController extends Controller
             'navbarMenu' => GetMenuItemsAction::run(MenuType::NAVBAR),
             'sidebarMenu' => GetMenuItemsAction::run(MenuType::PROMO_SIDEBAR),
             'promo' => $form,
-            'simpleActionButtons' => GetPromoActionButtonsAction::run(),
+            'simpleActionButtons' => GetPromoActionButtonsAction::run($form->simpleActionButtonId),
             'premiumOptionsAccess' => PremiumOptionsAccessData::fromUser($user),
         ]);
     }

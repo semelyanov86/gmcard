@@ -16,13 +16,15 @@ use Filament\Schemas\Schema;
 use App\Filament\Components\DaysAvailabilitySelect;
 use App\Filament\Components\Money;
 use App\Filament\Components\RichTextEditor;
+use App\Filament\Components\SmmLinksInput;
 use App\Enums\Promo\PromoModerationStatus;
 use App\Enums\PromoTypeField;
 use App\Filament\Resources\Promos\Pages\EditPromo;
 use App\Models\Promo;
 use App\Models\PromoType;
+use App\Services\Content\RichText;
+use App\ValueObjects\PromoDiscountValueObject;
 use Closure;
-use Filament\Forms\Components\KeyValue;
 use Illuminate\Database\Eloquent\Builder;
 
 class PromoForm
@@ -33,6 +35,7 @@ class PromoForm
             ->components([
                 TextInput::make('name')
                     ->label('Название')
+                    ->maxLength(64)
                     ->required(),
                 Select::make('user_id')
                     ->label('Пользователь')
@@ -45,6 +48,13 @@ class PromoForm
                     ->required(),
                 TextInput::make('discount')
                     ->label(static fn (Get $get): string => self::typeHas($get, PromoTypeField::CASHBACK) ? 'Кэшбэк' : 'Скидка')
+                    ->maxLength(255)
+                    ->rule(static fn (): Closure => static function (string $attribute, mixed $value, Closure $fail): void {
+                        if (is_string($value) && PromoDiscountValueObject::fromStored($value)?->fitsColumns() === false) {
+                            $fail('Слишком большое число.');
+                        }
+                    })
+                    ->helperText('Например, 10% или 500₽. Число без знака считается процентами. По нему акцию находит фильтр скидок.')
                     ->visible(self::visibleWith(PromoTypeField::DISCOUNT, PromoTypeField::CASHBACK)),
                 Select::make('simple_action_button_id')
                     ->label('Текст кнопки')
@@ -56,10 +66,12 @@ class PromoForm
                     ->visible(self::visibleWith(PromoTypeField::ACTION_BUTTON)),
                 TextInput::make('code')
                     ->label('Код')
+                    ->maxLength(255)
                     ->visible(self::visibleWith(PromoTypeField::PROMO_CODE)),
                 TextInput::make('img')
-                    ->label('Изображение'),
-                Money::input('amount')
+                    ->label('Изображение')
+                    ->maxLength(255),
+                Money::input('amount', nullable: true)
                     ->label('Сумма'),
                 RichTextEditor::make('description')
                     ->label('Описание')
@@ -67,14 +79,16 @@ class PromoForm
                     ->columnSpanFull(),
                 RichTextEditor::make('extra_conditions')
                     ->label('Дополнительные условия')
-                    ->required()
+                    // An empty editor gives an empty paragraph, which the page of the promo would show as conditions.
+                    ->mutateDehydratedStateUsing(static fn (?string $state): ?string => $state === null || resolve(RichText::class)->toPlainText($state) === ''
+                        ? null
+                        : $state)
                     ->columnSpanFull(),
                 TextInput::make('video_link')
-                    ->label('Ссылка на видео'),
-                KeyValue::make('smm_links')
+                    ->label('Ссылка на видео')
+                    ->maxLength(2083),
+                SmmLinksInput::make('smm_links')
                     ->label('Ссылки на соцсети')
-                    ->keyLabel('Соцсеть')
-                    ->valueLabel('Ссылка')
                     ->columnSpanFull(),
                 DaysAvailabilitySelect::make()
                     ->label('Дни доступности'),
@@ -110,7 +124,8 @@ class PromoForm
                     ->label('Начато')
                     ->helperText('Если указать начало до одобрения, акция будет действовать по датам «Начато» и «Доступно до».')
                     // A form opened before the approval has no start yet, and it does not change the stored one.
-                    ->required(static fn (?Promo $record, mixed $livewire): bool => $record?->moderation_status === PromoModerationStatus::APPROVED
+                    // Without the start, a placement that is already paid would be charged once more.
+                    ->required(static fn (?Promo $record, mixed $livewire): bool => ($record?->moderation_status === PromoModerationStatus::APPROVED || $record?->placement_id !== null)
                         && $livewire instanceof EditPromo
                         && $livewire->shownTerm['started_at'] !== null),
                 DateTimePicker::make('available_till')
@@ -157,7 +172,8 @@ class PromoForm
                     ->disabled()
                     ->columnSpanFull(),
                 TextInput::make('crmid')
-                    ->label('CRM ID'),
+                    ->label('CRM ID')
+                    ->maxLength(255),
                 Select::make('adv_campaign_id')
                     ->label('Рекламная кампания')
                     ->relationship('advCampaign', 'name'),
@@ -165,6 +181,22 @@ class PromoForm
                     ->label('Организация')
                     ->relationship('organisation', 'name'),
             ]);
+    }
+
+    /**
+     * The text of the discount is for reading, the filters of the lists compare the columns.
+     *
+     * @param  array{discount?: string|null, ...}  $data
+     * @return array{discount_amount?: float|null, discount_currency?: string|null}
+     */
+    public static function getDiscountColumns(array $data): array
+    {
+        if (! array_key_exists('discount', $data)) {
+            return [];
+        }
+
+        return PromoDiscountValueObject::fromStored($data['discount'])?->filterAttributes()
+            ?? ['discount_amount' => null, 'discount_currency' => null];
     }
 
     /**
