@@ -35,6 +35,7 @@ class AdminPanelProvider extends PanelProvider
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->navigationGroups(PanelNavigationGroup::class)
             ->sidebarCollapsibleOnDesktop()
+            ->sidebarWidth('17rem')
             ->colors([
                 'primary' => Color::Amber,
             ])

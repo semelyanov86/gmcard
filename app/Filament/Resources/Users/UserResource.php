@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Users;
 
+use App\Filament\Resources\Users\RelationManagers\OrganisationsRelationManager;
+use App\Filament\Resources\Users\RelationManagers\PaymentsRelationManager;
+use App\Filament\Resources\Users\RelationManagers\PromosRelationManager;
+use App\Filament\Resources\Users\RelationManagers\TariffRequestsRelationManager;
 use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 use App\Enums\PanelNavigationGroup;
@@ -79,7 +83,10 @@ class UserResource extends PanelResource
     public static function getRelations(): array
     {
         return [
-            //
+            PromosRelationManager::class,
+            PaymentsRelationManager::class,
+            OrganisationsRelationManager::class,
+            TariffRequestsRelationManager::class,
         ];
     }
 

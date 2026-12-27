@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * @property int $id
@@ -27,6 +28,14 @@ class PromoPhoto extends Model
         'path',
         'sort_order',
     ];
+
+    /**
+     * A cover from an import may be an address on another site.
+     */
+    public static function url(string $path): string
+    {
+        return preg_match('#^(https?:|/)#', $path) === 1 ? $path : Storage::disk('public')->url($path);
+    }
 
     /**
      * @return BelongsTo<Promo, $this>

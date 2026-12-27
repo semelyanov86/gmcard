@@ -8,6 +8,10 @@ use App\Actions\Promo\DeletePromoAction;
 use App\Actions\Promo\LoadPromoTypesAction;
 use App\Actions\Promo\SavePromoInPanelAction;
 use App\Enums\PromoTypeField;
+use App\Filament\Components\Actions\PromoApproveAction;
+use App\Filament\Components\Actions\PromoRejectAction;
+use App\Filament\Resources\Promos\Concerns\RemembersShownPromo;
+use App\Filament\Resources\Promos\Concerns\SavesPromoAttachments;
 use App\Filament\Resources\Promos\PromoResource;
 use App\Filament\Resources\Promos\Schemas\PromoForm;
 use App\Models\Promo;
@@ -17,6 +21,7 @@ use App\Models\User;
 use App\ValueObjects\MoneyValueObject;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Support\Components\Attributes\Exposed;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
@@ -26,6 +31,9 @@ use Override;
 
 class EditPromo extends EditRecord
 {
+    use RemembersShownPromo;
+    use SavesPromoAttachments;
+
     protected static string $resource = PromoResource::class;
 
     /**
@@ -39,6 +47,26 @@ class EditPromo extends EditRecord
 
     /** The lock of the promo has to last until the form is saved. */
     protected ?bool $hasDatabaseTransactions = true;
+
+    #[Exposed]
+    #[Override]
+    public function save(bool $shouldRedirect = true, bool $shouldSendSavedNotification = true): void
+    {
+        $this->authorizeAccess();
+        $this->storePhotosDuring(fn () => parent::save($shouldRedirect, $shouldSendSavedNotification));
+    }
+
+    /**
+     * The same order of the locks as in App\Services\Promo\PromoTransaction. They are taken before anything is read,
+     * so the changes are compared with what the owner has saved last.
+     */
+    #[Override]
+    protected function beginDatabaseTransaction(): void
+    {
+        parent::beginDatabaseTransaction();
+        User::query()->lockForUpdate()->findOrFail($this->getPromo()->user_id);
+        Promo::query()->lockForUpdate()->findOrFail($this->getPromo()->id);
+    }
 
     /**
      * @param  array<string, mixed>  $data
@@ -56,6 +84,7 @@ class EditPromo extends EditRecord
             'daily_start_time' => $schedule->start,
             'daily_end_time' => $schedule->end,
             ...$this->shownTerm,
+            ...$this->showAttachments($this->getPromo()),
         ];
     }
 
@@ -86,6 +115,8 @@ class EditPromo extends EditRecord
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
         assert($record instanceof Promo);
+        $attachments = $this->getAttachments($data);
+        $data = Arr::except($data, self::ATTACHMENT_FIELDS);
         $term = array_intersect_key($data, $this->shownTerm);
         $changes = array_filter(
             $term,
@@ -104,21 +135,25 @@ class EditPromo extends EditRecord
             $changes += ['placement_days' => $this->shownTerm['placement_days']];
         }
 
-        return SavePromoInPanelAction::run($record, [...array_diff_key($data, $term), ...$changes]);
+        return SavePromoInPanelAction::run($record, [...array_diff_key($data, $term), ...$changes], $attachments);
     }
 
     /**
-     * The next save is compared with the term that is stored now.
+     * The next save is compared with the term, the addresses and the photos that are stored now.
      */
     protected function afterSave(): void
     {
         $this->showTerm($this->getPromo());
+        $attachments = $this->showAttachments($this->getPromo());
+        $this->form->fillPartially($attachments, array_keys($attachments));
     }
 
     #[Override]
     protected function getHeaderActions(): array
     {
         return [
+            PromoApproveAction::make(),
+            PromoRejectAction::make(),
             DeleteAction::make()
                 ->using(static fn (Promo $record): bool => DeletePromoAction::run($record)),
         ];

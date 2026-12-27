@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Subscriptions\Schemas;
 
+use App\Filament\Components\UserSelect;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
@@ -16,9 +17,7 @@ class SubscriptionForm
     {
         return $schema
             ->components([
-                Select::make('user_id')
-                    ->label('Пользователь')
-                    ->relationship('user', 'name')
+                UserSelect::make()
                     ->required(),
                 Select::make('type')
                     ->label('Тип')

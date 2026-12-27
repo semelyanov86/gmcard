@@ -11,6 +11,7 @@ use App\Enums\PanelNavigationGroup;
 use App\Filament\Resources\Promos\Pages\CreatePromo;
 use App\Filament\Resources\Promos\Pages\EditPromo;
 use App\Filament\Resources\Promos\Pages\ListPromos;
+use App\Filament\Resources\Promos\RelationManagers\DecisionsRelationManager;
 use App\Filament\Resources\Promos\Schemas\PromoForm;
 use App\Filament\Resources\Promos\Tables\PromosTable;
 use App\Models\Promo;
@@ -99,7 +100,7 @@ class PromoResource extends PanelResource
     public static function getRelations(): array
     {
         return [
-            //
+            DecisionsRelationManager::class,
         ];
     }
 

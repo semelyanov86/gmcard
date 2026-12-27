@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\Promo\PromoModerationStatus;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Override;
 
 /**
@@ -29,6 +30,16 @@ class PromoModerationDecision extends Model
         'reason',
         'message',
     ];
+
+    /**
+     * Empty when the account of the moderator is deleted.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function moderator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'moderator_id');
+    }
 
     #[Override]
     protected function casts(): array

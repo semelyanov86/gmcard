@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Promos\Pages;
 
 use App\Enums\Promo\PromoState;
+use App\Filament\Resources\Promos\Concerns\RemembersShownPromo;
 use App\Filament\Resources\Promos\PromoResource;
 use App\Models\Promo;
 use Filament\Actions\CreateAction;
@@ -15,6 +16,8 @@ use Override;
 
 class ListPromos extends ListRecords
 {
+    use RemembersShownPromo;
+
     protected static string $resource = PromoResource::class;
 
     /**
@@ -37,12 +40,13 @@ class ListPromos extends ListRecords
             PromoState::REJECTED,
             PromoState::DRAFT,
         ];
-        $tabs = ['all' => Tab::make('Все')->badge(static fn (): int => Promo::query()->count())];
+        $tabs = ['all' => Tab::make('Все')->badge(Promo::query()->count())->badgeColor('gray')];
 
         foreach ($states as $state) {
+            $count = Promo::query()->inState($state)->count();
             $tabs[$state->value] = Tab::make($state->pluralLabel())
-                ->badge(static fn (): int => Promo::query()->inState($state)->count())
-                ->badgeColor($state->color())
+                ->badge($count)
+                ->badgeColor($count === 0 ? 'gray' : $state->color())
                 ->modifyQueryUsing(static fn (Builder $query): Builder => self::keepState($query, $state));
         }
 

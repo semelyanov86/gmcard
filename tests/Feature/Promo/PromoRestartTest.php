@@ -203,11 +203,12 @@ class PromoRestartTest extends PromoDatabaseTestCase
             ->call('save')
             ->assertHasNoFormErrors();
 
-        $setEnd('2027-01-03 11:00:00');
+        // The panel works in the time of Moscow, three hours ahead of the database.
+        $setEnd('2027-01-03 14:00:00');
         $this->assertRunRestarts(0);
         $this->assertSkipped($promo, PromoRestartSkipReason::COMPLETED_BY_HAND);
 
-        $setEnd('2027-01-03 13:00:00');
+        $setEnd('2027-01-03 16:00:00');
         $this->travelTo('2027-01-03 13:00:00');
         $this->assertRunRestarts(1);
     }

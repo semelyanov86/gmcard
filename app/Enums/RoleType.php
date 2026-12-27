@@ -20,6 +20,14 @@ enum RoleType: string
     }
 
     /**
+     * Administrators may create other roles, those are shown by their names.
+     */
+    public static function labelOf(string $name): string
+    {
+        return self::tryFrom($name)?->label() ?? $name;
+    }
+
+    /**
      * Get roles that admin can assign
      *
      * @return array<int,string>
@@ -38,5 +46,15 @@ enum RoleType: string
     public static function superAdminAssignable(): array
     {
         return self::values();
+    }
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::SUPER_ADMIN => 'Суперадминистратор',
+            self::ADMIN => 'Администратор',
+            self::MODERATOR => 'Модератор',
+            self::USER => 'Пользователь',
+        };
     }
 }

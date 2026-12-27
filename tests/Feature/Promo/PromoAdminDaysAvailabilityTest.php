@@ -86,6 +86,7 @@ class PromoAdminDaysAvailabilityTest extends PromoDatabaseTestCase
         $this->createPromo(['md', 'sn']);
 
         Livewire::test(ListPromos::class)
+            ->toggleAllTableColumns()
             ->assertSeeText('пн, вс');
     }
 

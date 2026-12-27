@@ -10,6 +10,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
 use App\Enums\PaymentType;
 use App\Filament\Components\Money;
+use App\Filament\Components\UserSelect;
 
 class PaymentForm
 {
@@ -35,9 +36,7 @@ class PaymentForm
                 TextInput::make('transaction_id')
                     ->label('ID транзакции')
                     ->integer(),
-                Select::make('user_id')
-                    ->label('Пользователь')
-                    ->relationship('user', 'name')
+                UserSelect::make()
                     ->required(),
             ]);
     }

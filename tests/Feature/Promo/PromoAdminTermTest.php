@@ -77,7 +77,7 @@ class PromoAdminTermTest extends PromoDatabaseTestCase
     {
         $promo = $this->createPromo('active', ['started_at' => null]);
 
-        Livewire::test(ListPromos::class)->assertTableColumnStateSet('moderation_status', 'Ждёт начала', $promo);
+        Livewire::test(ListPromos::class)->assertTableColumnStateSet('state', 'Ждёт начала', $promo);
         $this->get(route('promo.show', $promo))->assertNotFound();
         $this->assertSame([0, 0, 0], [Promo::query()->active()->count(), Promo::query()->placed()->count(), Promo::query()->completed()->count()]);
     }
@@ -185,7 +185,7 @@ class PromoAdminTermTest extends PromoDatabaseTestCase
         $list = Livewire::test(ListPromos::class);
 
         foreach (['На модерации', 'Ждёт начала', 'Действует', 'Завершена'] as $index => $label) {
-            $list->assertTableColumnStateSet('moderation_status', $label, $promos[$index]);
+            $list->assertTableColumnStateSet('state', $label, $promos[$index]);
         }
     }
 

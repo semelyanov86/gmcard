@@ -22,9 +22,10 @@ class ListTariffRequests extends ListRecords
         $tabs = [];
 
         foreach (TariffRequestStatus::cases() as $status) {
+            $count = TariffRequest::query()->where('status', $status)->count();
             $tabs[$status->value] = Tab::make($status->pluralLabel())
-                ->badge(static fn (): int => TariffRequest::query()->where('status', $status)->count())
-                ->badgeColor($status->color())
+                ->badge($count)
+                ->badgeColor($count === 0 ? 'gray' : $status->color())
                 ->modifyQueryUsing(static fn (Builder $query): Builder => $query->where('status', $status));
         }
 
