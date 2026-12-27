@@ -22,6 +22,14 @@ class HelpPost extends Model
         'content',
     ];
 
+    /** Whether there is a post with a text under the address. An empty one has nothing to link to. */
+    public static function hasText(string $slug): bool
+    {
+        $content = self::query()->where('slug', $slug)->first(['content'])?->content;
+
+        return mb_trim(strip_tags((string) $content)) !== '';
+    }
+
     #[Override]
     protected function casts(): array
     {

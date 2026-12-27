@@ -16,7 +16,7 @@ const { contact, posts } = defineProps<{
 
 <template>
     <section class="flex min-h-screen w-full items-center justify-center px-4 py-10 md:px-0 md:text-center">
-        <div class="flex flex-col items-center justify-center md:w-full">
+        <div class="flex w-full flex-col items-center justify-center">
             <HelpHeader />
             <div class="help_content 4xl:w-full mt-8 flex flex-col items-center justify-center">
                 <ul class="help_list mt-10 grid grid-cols-4 gap-4">

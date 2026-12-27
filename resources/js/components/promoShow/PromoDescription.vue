@@ -49,10 +49,10 @@ onUnmounted(() => viewer?.closePhotos());
 </script>
 
 <template>
-    <div class="rounded-b-3xl bg-white px-0 py-1 2xl:px-4">
+    <div class="rounded-b-3xl bg-white px-0 py-1 max-[1201px]:px-4">
         <div class="masrginsBlock m-10 mt-4 mb-5 flex items-center justify-end">
             <div class="btnAndLike flex items-center gap-2">
-                <div @click="toggleGallery" class="promo-gallery-toggle hover:bg-opacity-50 flex cursor-pointer items-center rounded-md px-2 py-2">
+                <div @click="toggleGallery" class="promo-gallery-toggle flex cursor-pointer items-center rounded-md px-2 py-2">
                     <img src="/images/png/constructor/picture-sale.png" alt="More Photo" class="w-10" />
                     <span class="ml-2 text-xs">
                         Показать

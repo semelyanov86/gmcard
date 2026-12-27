@@ -11,7 +11,6 @@ import type { AppPageProps } from '@/types';
 import type { PromoFormPageProps, PromoFormTarget, PromoFormTexts } from '@/types/promo/PromoForm';
 import { usePage } from '@inertiajs/vue3';
 import { nextTick, onMounted, ref } from 'vue';
-import '../../../css/internal/output.css';
 
 const props = defineProps<PromoFormPageProps & { defaultDescription: string }>();
 
@@ -47,11 +46,10 @@ onMounted(() => nextTick(() => showFlashOnce(page.props.flash)));
 <template>
     <Header :menu-items="navbarMenu" />
     <section id="section-1" class="body h-full max-w-full overflow-hidden pb-9">
-        <div class="2xl:cell_padding mx-auto max-w-6xl 2xl:w-full">
+        <div class="mx-auto max-w-6xl max-[1201px]:w-full max-[1201px]:px-[10px]">
             <NavBar :menu-items="navbarMenu" hide-top-bar />
             <div class="h-px w-full bg-white opacity-10"></div>
-            <div class="myBlocks mt-12 flex h-full w-full gap-10">
-                <SideNavigation mode="mobile" :menu-items="sidebarMenu" />
+            <div class="mt-12 flex h-full w-full gap-10 max-lg:flex-col max-lg:gap-5">
                 <PromoForm
                     :key="formNumber"
                     :initial-values="newPromoValues(promoTypes, defaultDescription)"
@@ -60,7 +58,7 @@ onMounted(() => nextTick(() => showFlashOnce(page.props.flash)));
                     :texts="texts"
                     @saved="formNumber++"
                 />
-                <SideNavigation mode="desktop" :menu-items="sidebarMenu" />
+                <SideNavigation :menu-items="sidebarMenu" />
             </div>
         </div>
     </section>

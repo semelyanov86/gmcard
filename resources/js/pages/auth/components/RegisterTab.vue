@@ -3,12 +3,15 @@ import InputError from '@/components/InputError.vue';
 import PasswordToggleIcon from '@/components/PasswordToggleIcon.vue';
 import RequiredFieldHint from '@/components/RequiredFieldHint.vue';
 import PrimaryButton from '@/components/primitives/PrimaryButton.vue';
-import { useForm } from '@inertiajs/vue3';
+import type { AppPageProps } from '@/types';
+import { useForm, usePage } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
 defineProps<{
     status?: string;
 }>();
+
+const page = usePage<AppPageProps>();
 
 const registerForm = useForm({
     name: '',
@@ -159,9 +162,20 @@ const submitRegister = () => {
                 Зарегистрироваться
             </PrimaryButton>
         </form>
-        <p class="mt-2 text-center text-[14px]">
-            Нажимая "Зарегистрироваться", вы соглашаетесь с <a href="" class="text_dec">Пользовательским соглашением</a>,
-            <a href="" class="text_dec">Политикой конфеденциальности</a> и <a href="" class="text_dec">Правилами сообщества GM1LP</a>.
+        <p class="mt-2 px-4 text-center text-[14px]">
+            Нажимая «Зарегистрироваться», вы соглашаетесь с
+            <a :href="route('help.post', { slug: 'user-agreement' })" class="text_dec" target="_blank" rel="noopener noreferrer"
+                >Пользовательским соглашением</a
+            ><template v-if="page.props.hasPrivacyPolicy"
+                >,
+                <a :href="route('help.post', { slug: 'privacy-policy' })" class="text_dec" target="_blank" rel="noopener noreferrer"
+                    >Политикой конфиденциальности</a
+                ></template
+            >
+            и
+            <a :href="route('help.post', { slug: 'community-rules' })" class="text_dec" target="_blank" rel="noopener noreferrer"
+                >Правилами сообщества GM1LP</a
+            >.
         </p>
     </div>
 </template>

@@ -58,7 +58,7 @@ watch(
 </script>
 
 <template>
-    <div class="filter_block z-31 mb-6 flex h-12 items-center justify-between lg:h-full">
+    <div class="filter_block z-31 mb-6 flex h-12 items-center justify-between max-lg:h-full">
         <h3 class="text_filter text-2xl font-bold text-white">Фильтровать</h3>
         <FilterCitySelect v-model="city" :cities="props.cities" />
         <FilterDiscountSelect v-model="minDiscount" :discount-filter-options="props.discountFilterOptions" />

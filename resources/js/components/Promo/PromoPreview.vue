@@ -40,7 +40,7 @@ onMounted(() => dialog.value?.showModal());
 
 <template>
     <dialog ref="dialog" class="promo-preview" aria-labelledby="promo-preview-title" @close="emit('close')">
-        <div class="bg-brand-dark sticky top-0 z-50 flex items-center justify-between gap-4 px-4 py-3 text-white">
+        <div class="sticky top-0 z-50 flex items-center justify-between gap-4 bg-brand-dark px-4 py-3 text-white">
             <div>
                 <h2 id="promo-preview-title" class="text-lg font-bold">Предпросмотр акции</h2>
                 <p class="text-sm opacity-70">Так акцию увидят посетители. Изменения ещё не сохранены.</p>

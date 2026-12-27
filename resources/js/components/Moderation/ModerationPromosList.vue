@@ -21,7 +21,7 @@ function handleApprove(promo: ProfilePromo): void {
 </script>
 
 <template>
-    <div class="bg-promo-container w-3/4 rounded-2xl p-10" :id="props.containerId">
+    <div class="bg-promo-container min-w-0 flex-1 rounded-2xl p-10 max-md:p-4" :id="props.containerId">
         <h2 class="mb-5 text-4xl text-white">{{ props.title }}</h2>
 
         <div v-if="!props.promos || props.promos.length === 0" class="py-10 text-center text-white">

@@ -4,7 +4,6 @@ import HelpHeader from '@/components/help/HelpHeader.vue';
 import RichText from '@/components/RichText.vue';
 import type { ContactModel } from '@/types';
 import { Link } from '@inertiajs/vue3';
-import '../../../css/internal/output.css';
 
 const { contact, post, posts } = defineProps<{
     contact: ContactModel;
@@ -24,10 +23,10 @@ const { contact, post, posts } = defineProps<{
 
 <template>
     <section class="flex h-full w-full items-center justify-center px-4 py-10 md:px-0 md:text-center">
-        <div class="flex flex-col items-center justify-center md:w-full">
+        <div class="flex w-full flex-col items-center justify-center">
             <HelpHeader />
-            <div class="mt-8 flex max-w-6xl flex-col items-center justify-center 2xl:w-full">
-                <div class="help_post_container mt-10 flex w-full gap-8 md:items-center">
+            <div class="mt-8 flex w-full max-w-6xl flex-col items-center justify-center">
+                <div class="help_post_container mt-10 flex w-full gap-8 max-md:items-center">
                     <div class="help_post_content min-w-0 flex-1">
                         <h2 class="help_post_text_primary text-center text-4xl">{{ post.title }}</h2>
                         <RichText class="mt-6 text-start" :html="post.content" />
@@ -36,7 +35,7 @@ const { contact, post, posts } = defineProps<{
                         <li
                             v-for="postItem in posts"
                             :key="postItem.id"
-                            class="help_post_text_primary help_post_card mt-2 flex items-center justify-center px-6 text-center text-xl font-bold hover:cursor-pointer hover:border-[6px] hover:bg-white hover:px-4 md:w-full"
+                            class="help_post_text_primary help_post_card mt-2 flex items-center justify-center px-6 text-center text-xl font-bold hover:cursor-pointer hover:border-[6px] hover:bg-white hover:px-4 max-md:w-full"
                         >
                             <Link :href="route('help.post', { slug: postItem.slug })" class="flex h-full w-full items-center justify-center">
                                 {{ postItem.title }}

@@ -12,7 +12,6 @@ import FlashToaster from '@/components/system/FlashToaster.vue';
 import type { CategoryModel, CityModel, ContactModel, DiscountFilterOptionModel, MenuData, PromoTypeModel } from '@/types';
 import type { PromoFiltersModel } from '@/types/filter/PromoFiltersModel';
 import type { PromoCardModel } from '@/types/promo/PromoCardModel';
-import '../../css/internal/output.css';
 
 const props = defineProps<{
     categories: CategoryModel[];
@@ -32,7 +31,7 @@ const props = defineProps<{
         <FlashToaster />
 
         <section id="section-1" class="body h-full max-w-full overflow-hidden pb-9">
-            <div class="mx-auto w-[1140px] 2xl:w-full 2xl:px-4">
+            <div class="mx-auto w-[1140px] max-[1201px]:w-full max-[1201px]:px-4">
                 <NavBar :menu-items="props.navbarMenu" :submit-url="route('main')" :filters="props.filters" />
 
                 <CategoriesMenu :categories="props.categories" />

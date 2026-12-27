@@ -57,7 +57,7 @@ function handleFileChange(index: number, event: Event) {
 </script>
 
 <template>
-    <div class="mt-8 flex w-full flex-col rounded-2xl bg-white p-8 md:p-4">
+    <div class="mt-8 flex w-full flex-col rounded-2xl bg-white p-8 max-md:p-4">
         <div class="mb-8 flex w-full flex-row justify-between max-md:flex-col">
             <div>
                 <h3 class="text-base font-bold">Загрузите привлекательное изображение для вашей акции</h3>

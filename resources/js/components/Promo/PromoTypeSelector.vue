@@ -73,7 +73,7 @@ function hideTooltip() {
 </script>
 
 <template>
-    <div class="mt-4 flex flex-wrap justify-between gap-4 rounded-2xl bg-white p-8 md:mt-8 md:gap-2 md:p-4">
+    <div class="mt-4 flex flex-wrap justify-between gap-4 rounded-2xl bg-white p-8 max-md:gap-2 max-md:p-4">
         <div
             v-for="promo in promoTypes"
             :key="promo.id"

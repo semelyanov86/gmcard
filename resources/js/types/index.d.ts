@@ -31,6 +31,8 @@ export type AppPageProps<T extends Record<string, unknown> = Record<string, unkn
     ziggy: Config & { location: string };
     sidebarOpen: boolean;
     flash: Flash;
+    /** Absent for the seconds of a deploy when the new assets are served by the previous PHP code */
+    hasPrivacyPolicy?: boolean;
 };
 
 export type BreadcrumbItemType = BreadcrumbItem;

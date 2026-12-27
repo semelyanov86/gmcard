@@ -10,7 +10,6 @@ import type { ServiceStatusBlock } from '@/types/tariff/ServiceStatusBlock';
 import type { TariffComparisonRowModel } from '@/types/tariff/TariffComparisonRowModel';
 import type { TariffPlanModel } from '@/types/tariff/TariffPlanModel';
 import type { TariffViewerModel } from '@/types/tariff/TariffViewerModel';
-import '../../css/internal/output.css';
 
 const props = withDefaults(
     defineProps<{

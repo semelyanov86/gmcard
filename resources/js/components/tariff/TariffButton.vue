@@ -35,7 +35,7 @@ const status = computed(() => {
         v-if="status"
         class="inline-block text-center text-sm font-bold"
         :class="
-            props.isCompact ? 'compact rounded-xl bg-[#1d3154] text-[#8a9cae]' : 'bg-tariff-muted mt-4 w-full rounded-lg px-4 py-4 text-slate-500'
+            props.isCompact ? 'compact rounded-xl bg-[#1d3154] text-[#8a9cae]' : 'mt-4 w-full rounded-lg bg-tariff-muted px-4 py-4 text-slate-500'
         "
     >
         {{ status }}

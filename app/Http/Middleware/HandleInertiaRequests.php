@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Data\CurrentUserData;
+use App\Models\HelpPost;
 use Closure;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
@@ -97,6 +98,7 @@ class HandleInertiaRequests extends Middleware
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),
             ],
+            'hasPrivacyPolicy' => static fn (): bool => HelpPost::hasText('privacy-policy'),
         ];
     }
 }

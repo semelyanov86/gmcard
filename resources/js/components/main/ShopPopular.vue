@@ -4,7 +4,7 @@
     <div id="popular" class="mt-6 mb-12 flex w-full flex-col">
         <h3 class="text-[34px] font-bold text-white">Популярные акции</h3>
         <div class="flex flex-wrap justify-between">
-            <div class="main_card mx-1 mt-11 h-[327px] w-[263px] overflow-hidden rounded-3xl bg-white shadow-md lg:w-[232px]">
+            <div class="main_card mx-1 mt-11 h-[327px] w-[263px] overflow-hidden rounded-3xl bg-white shadow-md max-lg:w-[232px]">
                 <div class="relative flex h-[153px] items-center justify-center">
                     <img src="/images/png/images/ali.png" alt="Название магазина" />
                     <img src="/images/png/images/shape.png" class="absolute top-4 right-4 h-5 w-5 cursor-pointer hover:opacity-70" alt="Лайк" />
@@ -33,7 +33,7 @@
                     </li>
                 </ul>
             </div>
-            <div class="main_card mt-11 h-[327px] w-[263px] overflow-hidden rounded-3xl bg-white shadow-md lg:w-[232px]">
+            <div class="main_card mt-11 h-[327px] w-[263px] overflow-hidden rounded-3xl bg-white shadow-md max-lg:w-[232px]">
                 <div class="relative flex h-[153px] items-center justify-center">
                     <img src="/images/png/images/lamoda.png" alt="Название магазина" />
                     <img src="/images/png/images/shape_1.png" class="absolute top-4 right-4 h-5 w-5 cursor-pointer hover:opacity-70" alt="Лайк" />
@@ -62,7 +62,7 @@
                     </li>
                 </ul>
             </div>
-            <div class="main_card mt-11 h-[327px] w-[263px] overflow-hidden rounded-3xl bg-white shadow-md lg:w-[232px]">
+            <div class="main_card mt-11 h-[327px] w-[263px] overflow-hidden rounded-3xl bg-white shadow-md max-lg:w-[232px]">
                 <div class="relative flex h-[153px] items-center justify-center">
                     <img src="/images/png/images/ebay.png" alt="Название магазина" />
                     <img src="/images/png/images/shape.png" class="absolute top-4 right-4 h-5 w-5 cursor-pointer hover:opacity-70" alt="Лайк" />
@@ -91,7 +91,7 @@
                     </li>
                 </ul>
             </div>
-            <div class="main_card mt-11 h-[327px] w-[263px] overflow-hidden rounded-3xl bg-white shadow-md lg:w-[232px]">
+            <div class="main_card mt-11 h-[327px] w-[263px] overflow-hidden rounded-3xl bg-white shadow-md max-lg:w-[232px]">
                 <div class="relative flex h-[153px] items-center justify-center">
                     <img src="/images/png/images/ulmart.png" alt="Название магазина" />
                     <img src="/images/png/images/shape.png" class="absolute top-4 right-4 h-5 w-5 cursor-pointer hover:opacity-70" alt="Лайк" />
@@ -120,7 +120,7 @@
                     </li>
                 </ul>
             </div>
-            <div class="main_card mt-11 h-[327px] w-[263px] overflow-hidden rounded-3xl bg-white shadow-md lg:w-[232px]">
+            <div class="main_card mt-11 h-[327px] w-[263px] overflow-hidden rounded-3xl bg-white shadow-md max-lg:w-[232px]">
                 <div class="relative flex h-[153px] items-center justify-center">
                     <img src="/images/png/images/tvoe.png" alt="Название магазина" />
                     <img src="/images/png/images/shape_1.png" class="absolute top-4 right-4 h-5 w-5 cursor-pointer hover:opacity-70" alt="Лайк" />
@@ -149,7 +149,7 @@
                     </li>
                 </ul>
             </div>
-            <div class="main_card mt-11 h-[327px] w-[263px] overflow-hidden rounded-3xl bg-white shadow-md lg:w-[232px]">
+            <div class="main_card mt-11 h-[327px] w-[263px] overflow-hidden rounded-3xl bg-white shadow-md max-lg:w-[232px]">
                 <div class="relative flex h-[153px] items-center justify-center">
                     <img src="/images/png/images/ozon.png" alt="Название магазина" />
                     <img src="/images/png/images/shape.png" class="absolute top-4 right-4 h-5 w-5 cursor-pointer hover:opacity-70" alt="Лайк" />
@@ -178,7 +178,7 @@
                     </li>
                 </ul>
             </div>
-            <div class="main_card mt-11 h-[327px] w-[263px] overflow-hidden rounded-3xl bg-white shadow-md lg:w-[232px]">
+            <div class="main_card mt-11 h-[327px] w-[263px] overflow-hidden rounded-3xl bg-white shadow-md max-lg:w-[232px]">
                 <div class="relative flex h-[153px] items-center justify-center">
                     <img src="/images/png/images/booking.png" alt="Название магазина" />
                     <img src="/images/png/images/shape.png" class="absolute top-4 right-4 h-5 w-5 cursor-pointer hover:opacity-70" alt="Лайк" />
@@ -207,7 +207,7 @@
                     </li>
                 </ul>
             </div>
-            <div class="main_card mt-11 h-[327px] w-[263px] overflow-hidden rounded-3xl bg-white shadow-md lg:w-[232px]">
+            <div class="main_card mt-11 h-[327px] w-[263px] overflow-hidden rounded-3xl bg-white shadow-md max-lg:w-[232px]">
                 <div class="relative flex h-[153px] items-center justify-center">
                     <img src="/images/png/images/video.png" alt="Название магазина" />
                     <img src="/images/png/images/shape.png" class="absolute top-4 right-4 h-5 w-5 cursor-pointer hover:opacity-70" alt="Лайк" />

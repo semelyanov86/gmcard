@@ -15,7 +15,7 @@ defineEmits<{
         @click="$emit('click')"
         :disabled="disabled"
         :class="[
-            'bg-brand-blue flex cursor-pointer items-center justify-center gap-3 rounded-md shadow-lg hover:opacity-90',
+            'flex cursor-pointer items-center justify-center gap-3 rounded-md bg-brand-blue shadow-lg hover:opacity-90',
             large ? 'w-full py-8 text-3xl font-bold' : 'h-14 w-60',
             disabled ? 'opacity-50' : '',
             fullWidth ? 'max-md:w-full' : '',

@@ -82,8 +82,8 @@ const conditionsModalOpen = ref(false);
 </script>
 
 <template>
-    <div class="main_block w-3/4 rounded-2xl bg-blue-950 p-8 md:w-full md:p-4">
-        <h2 class="text-4xl font-bold text-white md:text-3xl">{{ texts.title }}</h2>
+    <div class="main_block min-w-0 flex-1 rounded-2xl bg-blue-950 p-8 max-md:p-4">
+        <h2 class="text-4xl font-bold text-white max-md:text-3xl">{{ texts.title }}</h2>
         <PromoTypeSelector :selectedPromo="form.promo_type_id" :promoTypes="options.promoTypes" @update:selectedPromo="form.promo_type_id = $event" />
         <p v-if="form.errors.promo_type_id" class="mt-2 text-sm text-red-300">{{ form.errors.promo_type_id }}</p>
         <DiscountInputBlock

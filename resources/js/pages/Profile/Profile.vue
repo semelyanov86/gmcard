@@ -19,7 +19,6 @@ import { ProfileTab } from '@/types/enums/profile';
 import type { ProfilePromo } from '@/types/promo/ProfilePromo';
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
-import '../../../css/internal/output.css';
 
 const page = usePage<AppPageProps>();
 
@@ -62,13 +61,13 @@ const selectedRejectionMessage = computed(() => selectedRejectedPromo.value?.rej
     <Header :menu-items="navbarMenu" />
     <FlashToaster />
     <section id="section-1" class="body h-full max-w-full overflow-visible pb-9">
-        <div class="mx-auto w-1140 2xl:w-full 2xl:px-4">
+        <div class="mx-auto w-[1140px] max-[1201px]:w-full max-[1201px]:px-4">
             <NavBar :menu-items="navbarMenu" />
             <CategoriesMenu :categories="categories" />
             <div class="h-line w-full bg-white opacity-10"></div>
-            <div class="my-12 flex justify-between">
-                <div v-show="activeTab === ProfileTab.Profile" class="w-3/4" id="block1DATA">
-                    <div class="flex min-h-500 flex-col gap-5 rounded-2xl bg-white p-8 md:p-2">
+            <div class="my-12 flex gap-6 max-lg:flex-col max-md:my-6">
+                <div v-show="activeTab === ProfileTab.Profile" class="min-w-0 flex-1">
+                    <div class="flex min-h-500 flex-col gap-5 rounded-2xl bg-white p-8 max-md:p-2">
                         <h2 class="text-start text-5xl font-medium">Личный кабинет</h2>
                         <div class="flex items-start justify-between border-2 p-8">
                             <div class="profMenu flex gap-10">

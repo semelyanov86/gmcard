@@ -7,7 +7,6 @@ import NavBar from '@/components/NavBar.vue';
 import PromoView from '@/components/promoShow/PromoView.vue';
 import type { CategoryModel, ContactModel, MenuData } from '@/types';
 import type { PromoPage } from '@/types/promo/PromoPage';
-import '../../../css/internal/output.css';
 
 defineProps<{
     contact: ContactModel;
@@ -22,7 +21,7 @@ defineProps<{
         <Header :menu-items="navbarMenu" />
 
         <section class="body h-full max-w-full pb-9">
-            <div class="mx-auto w-[1140px] 2xl:w-full 2xl:px-4">
+            <div class="mx-auto w-[1140px] max-[1201px]:w-full max-[1201px]:px-4">
                 <NavBar :menu-items="navbarMenu" />
 
                 <CategoriesMenu :categories="categories" />

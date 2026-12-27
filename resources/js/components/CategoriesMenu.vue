@@ -97,8 +97,8 @@ function subcategoryIconSrc(category: CategoryModel): string | null {
 </script>
 
 <template>
-    <div class="relative w-full py-4 md:py-0" @mouseleave="handleContainerLeave">
-        <div class="mobile_desctop -mx-2 flex items-end justify-between px-4 lg:px-0">
+    <div class="relative w-full py-4 max-md:py-0" @mouseleave="handleContainerLeave">
+        <div class="-mx-2 flex items-end justify-between px-4 max-[1201px]:px-0 max-lg:hidden">
             <Link
                 v-for="(category, index) in props.categories"
                 :key="category.id"
@@ -113,7 +113,7 @@ function subcategoryIconSrc(category: CategoryModel): string | null {
                 <div class="relative flex w-full flex-col items-center justify-center">
                     <div :class="`image-${mainCategoryVisualIndex(category, index + 1)}`" class="h-13 w-13 rounded-lg px-4 py-3" />
                     <p
-                        class="mt-2 line-clamp-3 w-full px-1 text-center font-bold break-words text-white lg:text-sm"
+                        class="mt-2 line-clamp-3 w-full px-1 text-center text-sm font-bold break-words text-white max-[1201px]:text-xs"
                         style="
                             min-height: 5em;
                             max-height: 5em;
@@ -180,12 +180,12 @@ function subcategoryIconSrc(category: CategoryModel): string | null {
                                     v-model="searchQuery"
                                     type="text"
                                     placeholder="Найти категорию..."
-                                    class="inputMenu border-brand-blue-alpha bg-brand-blue-alpha w-full rounded-[10px] border py-2 pr-4 pl-10 focus:border-blue-500 focus:outline-none"
+                                    class="inputMenu w-full rounded-[10px] border border-brand-blue-alpha bg-brand-blue-alpha py-2 pr-4 pl-10 focus:border-blue-500 focus:outline-none"
                                 />
                             </div>
                             <Link
                                 :href="route('help')"
-                                class="text-brand-blue mt-2 block w-full px-4 py-2 text-center text-sm font-semibold hover:underline"
+                                class="mt-2 block w-full px-4 py-2 text-center text-sm font-semibold text-brand-blue hover:underline"
                             >
                                 Нет нужной категории?
                             </Link>
@@ -202,7 +202,7 @@ function subcategoryIconSrc(category: CategoryModel): string | null {
                                 <li v-for="child in category.children" :key="child.id" class="text-sm">
                                     <Link
                                         :href="route('categories.promos', child.id)"
-                                        class="text-brand-text cursor-pointer hover:text-blue-600 hover:underline"
+                                        class="cursor-pointer text-brand-text hover:text-blue-600 hover:underline"
                                     >
                                         {{ child.name }}
                                     </Link>
@@ -245,9 +245,8 @@ function subcategoryIconSrc(category: CategoryModel): string | null {
 .categories-menu-main-link {
     position: relative;
     display: flex;
-    width: 95px;
+    flex: 0 1 95px;
     min-width: 0;
-    flex-shrink: 0;
     cursor: pointer;
     flex-direction: column;
     align-items: center;

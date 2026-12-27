@@ -1,5 +1,4 @@
 export const LoginButtonType = {
-    Start: 'start',
     Login: 'login',
     Mobile: 'mobile',
 } as const;

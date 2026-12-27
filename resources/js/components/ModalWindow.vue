@@ -16,7 +16,7 @@ const closeModal = () => {
 </script>
 
 <template>
-    <div v-if="props.isOpen" class="bg-opacity-30 fixed top-0 left-0 z-50 h-full w-full overflow-auto bg-black" @click.self="closeModal">
+    <div v-if="props.isOpen" class="fixed top-0 left-0 z-50 h-full w-full overflow-auto bg-black/30" @click.self="closeModal">
         <div class="flex w-full justify-center px-4 py-10">
             <div class="relative z-50 max-h-full w-full max-w-2xl">
                 <div
