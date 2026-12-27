@@ -2,8 +2,7 @@
 import PromoSocialLinks from '@/components/promoShow/PromoSocialLinks.vue';
 import RichText from '@/components/RichText.vue';
 import { photoPathUrl } from '@/lib/promoGallery';
-import { Fancybox } from '@fancyapps/ui';
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onUnmounted, ref, useTemplateRef } from 'vue';
 
 const props = defineProps<{
     description?: string | null;
@@ -17,21 +16,36 @@ const galleryPhotoUrls = computed(() => (props.photos ?? []).map(photoPathUrl));
 const photosCount = computed(() => (props.photos ?? []).length);
 const remainingPhotosCount = computed(() => photosCount.value);
 
+const gallery = useTemplateRef<HTMLElement>('gallery');
+let viewer: typeof import('@/lib/photoViewer') | null = null;
+
+async function loadViewer() {
+    return (viewer ??= await import('@/lib/photoViewer'));
+}
+
 const toggleGallery = () => {
     showGallery.value = !showGallery.value;
+
+    if (showGallery.value) {
+        // Only a head start: a failure matters when a photo is opened, and then it is handled.
+        loadViewer().catch(() => {});
+    }
 };
 
-onMounted(() => {
-    Fancybox.bind("[data-fancybox='gallery']", {
-        groupAll: true,
-        // Closing a photo would go back in the history, and Inertia would open the page anew. The form around a preview would be lost.
-        Hash: false,
-    });
-});
+async function showPhoto(index: number): Promise<void> {
+    try {
+        const { showPhotos } = await loadViewer();
 
-onUnmounted(() => {
-    Fancybox.destroy();
-});
+        // The visitor may have left the page in the meantime.
+        if (gallery.value) {
+            showPhotos([...gallery.value.querySelectorAll('a')], index);
+        }
+    } catch {
+        window.open(galleryPhotoUrls.value[index], '_blank', 'noopener');
+    }
+}
+
+onUnmounted(() => viewer?.closePhotos());
 </script>
 
 <template>
@@ -80,14 +94,15 @@ onUnmounted(() => {
             </div>
         </div>
         <div class="h-px w-full bg-black/20"></div>
-        <div v-show="showGallery" id="galBlock" class="mx-10 mt-5 mb-5 flex flex-wrap justify-start gap-4">
+        <div v-show="showGallery" id="galBlock" ref="gallery" class="mx-10 mt-5 mb-5 flex flex-wrap justify-start gap-4">
             <a
                 v-for="(photoUrl, i) in galleryPhotoUrls"
                 :key="photoUrl + i"
                 class="relative flex items-center justify-center"
                 :href="photoUrl"
-                data-fancybox="gallery"
+                data-gallery-photo
                 :data-caption="`Фото ${i + 1}`"
+                @click.exact.prevent="showPhoto(i)"
             >
                 <img class="moreImgAfterBtn promo-gallery-thumb rounded-md object-cover" :src="photoUrl" />
                 <div class="absolute flex hidden h-full w-full items-center justify-center rounded-md bg-black/80">

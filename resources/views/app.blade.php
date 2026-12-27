@@ -27,15 +27,12 @@
 
     @routes
     @vite(['resources/js/app.ts', "resources/js/pages/{$page['component']}.vue"])
+    @foreach(\App\Actions\Asset\GetNextPageAssetsAction::run($page['component']) as $asset)
+        <link rel="prefetch" href="{{ $asset }}">
+    @endforeach
     @inertiaHead
 </head>
 <body class="font-sans antialiased">
 @inertia
-
-<script>
-    addEventListener('load', () => setTimeout(() => {
-        dispatchEvent(new Event('vite:prefetch'))
-    }, 3000))
-</script>
 </body>
 </html>

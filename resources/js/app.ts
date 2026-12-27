@@ -1,6 +1,5 @@
 import '../css/app.css';
 
-import '@fancyapps/ui/dist/fancybox/fancybox.css';
 import '@splidejs/splide/dist/css/splide.min.css';
 
 import { createInertiaApp } from '@inertiajs/vue3';
@@ -17,7 +16,6 @@ import Toast from 'vue-toastification';
 import 'vue-toastification/dist/index.css';
 
 import { createHead } from '@unhead/vue/client';
-import { initFlowbite } from 'flowbite';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -41,9 +39,6 @@ createInertiaApp({
             .use(ZiggyVue)
             .use(Toast, toastOptions);
         app.mount(el);
-        setTimeout(() => {
-            initFlowbite();
-        }, 100);
     },
     progress: {
         color: '#4B5563',

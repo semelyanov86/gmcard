@@ -22,7 +22,7 @@ const shownPromo = computed<PromoPage>(() => ({ ...props.promo, photos: photoUrl
 function keepForm(event: MouseEvent): void {
     const link = (event.target as Element).closest('a');
 
-    if (!link || link.dataset.fancybox !== undefined) {
+    if (!link || link.dataset.galleryPhoto !== undefined) {
         return;
     }
 
