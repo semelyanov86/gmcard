@@ -2,7 +2,7 @@ const pluralRules = new Intl.PluralRules('ru');
 
 /** Whole rubles are shown without kopecks: "6 000 ₽", "123 456,78 ₽". */
 export function formatRubles(rubles: number): string {
-    return `${formatNumber(rubles, Number.isInteger(rubles) ? 0 : 2)} ₽`;
+    return `${formatNumber(rubles, Number.isInteger(rubles) ? 0 : 2)}\u00A0₽`;
 }
 
 export function formatNumber(value: number, minimumFractionDigits = 0): string {

@@ -9,6 +9,7 @@ import { ref, watch } from 'vue';
 const props = withDefaults(
     defineProps<{
         menuItems: MenuData[];
+        /** The list of promos on this page. Without it the search opens the main page. */
         submitUrl?: string;
         filters?: PromoFiltersModel;
         /** Leave the page without the bar with the site links and the search. */
@@ -40,12 +41,15 @@ function submitSearch(): void {
             promo_type: props.filters?.promo_type ?? undefined,
             search: s !== '' ? s : undefined,
         },
-        {
-            preserveState: true,
-            preserveScroll: true,
-            replace: true,
-            only: [...PROMO_LIST_PROPS, 'filters'],
-        },
+        // From a page without promos the search leads to another one, and Back has to return here.
+        props.submitUrl === undefined
+            ? {}
+            : {
+                  preserveState: true,
+                  preserveScroll: true,
+                  replace: true,
+                  only: [...PROMO_LIST_PROPS, 'filters'],
+              },
     );
 }
 </script>

@@ -128,7 +128,16 @@ const selectedCategoriesNames = computed(() => {
                         :aria-label="category.name"
                         @click.stop="toggleCategory(category.id)"
                     />
-                    <span class="min-w-0 flex-1 wrap-break-word">{{ category.name }}</span>
+                    <!-- The click goes up to the row, so the button only gives the keyboard a way in. -->
+                    <button
+                        v-if="category.children?.length || level === 0"
+                        type="button"
+                        class="min-w-0 flex-1 cursor-pointer text-left wrap-break-word"
+                        :aria-expanded="hoveredPath[level]?.id === category.id"
+                    >
+                        {{ category.name }}
+                    </button>
+                    <span v-else class="min-w-0 flex-1 wrap-break-word">{{ category.name }}</span>
                     <span v-if="category.children?.length" class="strelka" aria-hidden="true">›</span>
                 </li>
             </ul>

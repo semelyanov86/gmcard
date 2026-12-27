@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { hasText } from '@/lib/promoForm';
-import { computed, defineAsyncComponent, ref } from 'vue';
+import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import RichTextEditorLoading from './RichTextEditorLoading.vue';
 import ToggleSwitch from './ToggleSwitch.vue';
 
@@ -27,7 +27,13 @@ const emit = defineEmits<{
     'update:conditions': [value: string | null];
 }>();
 
-const textEditorOpen = ref(false);
+const textEditorOpen = ref(hasText(props.conditions ?? ''));
+
+/** An error inside a closed block would not be seen. */
+watch(
+    () => props.conditionsError,
+    (error) => (textEditorOpen.value ||= Boolean(error)),
+);
 
 const localDescription = computed({
     get: () => props.description,

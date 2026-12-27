@@ -90,7 +90,7 @@ test('the comparison takes the values from the plan and unknown rows from its fe
     });
 
     assert.equal(comparisonValue(plan, 'free_promos_limit'), '5');
-    assert.equal(comparisonValue(plan, 'extra_ad_price'), '1,50 ₽ в день');
+    assert.equal(comparisonValue(plan, 'extra_ad_price'), '1,50\u00A0₽ в день');
     assert.equal(comparisonValue(plan, 'banner_price'), 'не указана');
     assert.equal(comparisonValue(plan, 'cashback_bonus'), '0,5%');
     assert.equal(comparisonValue(plan, 'auto_restart_enabled'), false);

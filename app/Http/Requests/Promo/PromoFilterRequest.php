@@ -41,7 +41,7 @@ class PromoFilterRequest extends FormRequest
      */
     public function hasFilters(): bool
     {
-        return array_filter($this->filters()) !== [];
+        return array_filter($this->filters(), static fn (mixed $value): bool => $value !== null) !== [];
     }
 
     /**

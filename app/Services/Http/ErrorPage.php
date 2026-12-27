@@ -62,8 +62,10 @@ final readonly class ErrorPage
 
         if ($request->inertia()) {
             if ($status === 419) {
-                // The form stays on the page with everything entered, and the next try has a new token.
-                return back(Response::HTTP_SEE_OTHER)->with('error', 'Страница устарела. Отправьте форму ещё раз.');
+                // The form keeps everything entered only when the answer has errors. The next try has a new token.
+                $message = 'Страница устарела. Отправьте форму ещё раз.';
+
+                return back(Response::HTTP_SEE_OTHER)->withErrors(['page' => $message])->with('error', $message);
             }
 
             if ($this->isWholePageVisit($request)) {

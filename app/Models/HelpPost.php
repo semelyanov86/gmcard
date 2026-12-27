@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Override;
 use App\Casts\RichTextCast;
+use App\Services\Content\RichText;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -27,7 +28,7 @@ class HelpPost extends Model
     {
         $content = self::query()->where('slug', $slug)->first(['content'])?->content;
 
-        return mb_trim(strip_tags((string) $content)) !== '';
+        return resolve(RichText::class)->toPlainText((string) $content) !== '';
     }
 
     #[Override]

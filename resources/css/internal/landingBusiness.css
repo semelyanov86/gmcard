@@ -665,103 +665,11 @@
         color: #eacc14 !important;
     }
 
-    .footer .links {
-        display: flex;
-        justify-content: space-between;
-    }
-
-    .footer .links a {
-        color: #fffeff;
-        font-weight: bold;
-        text-transform: uppercase;
-        font-size: 15px;
-        padding: 38px 0px;
-        padding-bottom: 19px;
-    }
-
     hr {
         border: none;
         height: 1px;
         background-color: #e5e5e5;
         margin: 40px 0;
-    }
-
-    .footer .title-8 {
-        color: #7a7b7f;
-        font-weight: bold;
-        font-size: 18px;
-        margin-top: 16px;
-    }
-
-    .text-9 {
-        color: #fdfefc;
-        padding-top: 2px;
-        line-height: 22px;
-    }
-
-    .text-9 img {
-        margin-top: 20px;
-    }
-
-    .footer .btn-outline {
-        border: 1px solid #333542;
-        color: #fff;
-        border-radius: 7px;
-        padding: 12px 0;
-        padding-right: 20px;
-        margin-bottom: 10px;
-    }
-
-    .footer .btn-outline:hover {
-        background: #181a27;
-    }
-
-    .partners {
-        position: relative;
-    }
-
-    .partners img.partner {
-        margin: 0 auto;
-        padding: 14px;
-    }
-
-    .partners .partner-cloumn {
-        border-left: 1px solid #272936;
-    }
-
-    .partners .partner-cloumn:first-child {
-        border-left: 0;
-    }
-
-    .partners:after {
-        position: absolute;
-        content: '';
-        width: 87px;
-        height: 30px;
-        background-image: url('/images/webp/partners/other.webp');
-        bottom: -40px;
-        right: 80px;
-    }
-
-    a.footer-link-1 {
-        color: #fff;
-        border-bottom: 1px solid #414455;
-        padding-bottom: 5px;
-    }
-
-    a.footer-link-1:hover {
-        text-decoration: none;
-    }
-
-    a.footer-link-1 {
-        color: #fff;
-        border-bottom: 1px solid #414455;
-        padding-bottom: 5px;
-        margin-right: 15px;
-    }
-
-    a.footer-link-1:hover {
-        text-decoration: none;
     }
 
     .under-links a {
@@ -779,28 +687,6 @@
         margin-bottom: 27px;
     }
 
-    .footer-logo {
-        padding: 8px 0;
-    }
-
-    .landing-block-6 {
-        margin-top: 25px;
-    }
-
-    .footer-logo span {
-        color: #7a7b7f;
-        font-size: 14px;
-        padding-left: 15px;
-    }
-
-    .footer-logo {
-        display: flex;
-        align-items: center;
-    }
-    .footer-logo img {
-        margin-right: 5px;
-    }
-
     .yellow-links a {
         color: #f9da10;
         font-size: 13px;
@@ -815,17 +701,6 @@
 
     .yellow-links a:first-child {
         border-left: 0;
-    }
-
-    .landing-block-6 .btn-outline.btn-flag.btn-select {
-        width: 150px;
-        opacity: 0.7;
-        padding: 9px;
-        font-weight: bold;
-        text-transform: uppercase;
-        font-size: 13px;
-        margin-top: 1px;
-        position: relative;
     }
 
     .btn-flag:after,
@@ -1023,55 +898,12 @@
             display: none;
         }
 
-        .footer .links {
-            display: block;
-        }
-
-        .footer .links a {
-            display: block;
-            width: 100%;
-            padding: 10px 5px;
-            text-align: center;
-        }
-
-        .footer .title-8 {
-            text-align: center;
-        }
-
-        .text-9 {
-            text-align: center;
-        }
-
-        .text-9 a img {
-            display: block;
-            margin: 20px auto 0 auto;
-        }
-
-        .footer .btn-outline {
-            margin-bottom: 12px;
-        }
-
-        a.footer-link-1 {
-            width: fit-content;
-            display: block;
-            text-align: center;
-            margin: 0 auto;
-        }
-
         .review-slider:before {
             right: -480px;
         }
 
         .review-slider:after {
             left: -480px;
-        }
-
-        .footer .title-8.mt-5 {
-            margin-top: 17px !important;
-        }
-
-        .partners:after {
-            display: none;
         }
 
         .under-links {
@@ -1086,10 +918,6 @@
             display: block;
             margin: 0;
             border: none;
-        }
-
-        .landing-block-6 .btn-outline.btn-flag.btn-select {
-            width: 100%;
         }
     }
 

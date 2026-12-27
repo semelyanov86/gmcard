@@ -97,7 +97,7 @@ if (addresses.value.length === 0) {
             </div>
             <div class="h-px w-full bg-black/10"></div>
             <div class="flex w-full flex-row flex-wrap items-center p-6 max-md:flex-col">
-                <div class="flex w-full flex-col p-3 max-md:w-full md:w-1/2">
+                <div class="flex w-full flex-col p-3 md:w-1/2">
                     <label :for="`address-${index}`" class="mb-2 text-sm font-bold">Адрес</label>
                     <input
                         :id="`address-${index}`"
@@ -110,7 +110,7 @@ if (addresses.value.length === 0) {
                     />
                     <p v-if="errorFor(index, 'address')" data-field-error class="mt-2 text-sm text-red-600">{{ errorFor(index, 'address') }}</p>
                 </div>
-                <div class="flex w-full flex-col p-3 max-md:w-full md:w-1/2">
+                <div class="flex w-full flex-col p-3 md:w-1/2">
                     <label :for="`schedule-${index}`" class="mb-2 text-sm font-bold">График работы:</label>
                     <input
                         :id="`schedule-${index}`"
@@ -123,7 +123,7 @@ if (addresses.value.length === 0) {
                     />
                     <p v-if="errorFor(index, 'schedule')" data-field-error class="mt-2 text-sm text-red-600">{{ errorFor(index, 'schedule') }}</p>
                 </div>
-                <div class="flex w-full flex-col p-3 max-md:w-full md:w-1/2">
+                <div class="flex w-full flex-col p-3 md:w-1/2">
                     <label :for="`phone-${index}`" class="mb-2 text-sm font-bold">Телефон</label>
                     <input
                         :id="`phone-${index}`"
@@ -136,7 +136,7 @@ if (addresses.value.length === 0) {
                     />
                     <p v-if="errorFor(index, 'phone')" data-field-error class="mt-2 text-sm text-red-600">{{ errorFor(index, 'phone') }}</p>
                 </div>
-                <div v-if="address.phone2 != null" class="relative w-full flex-col p-3 max-md:w-full md:w-1/2">
+                <div v-if="address.phone2 != null" class="relative w-full flex-col p-3 md:w-1/2">
                     <label :for="`phone2-${index}`" class="mb-2 text-sm font-bold">Телефон 2</label>
                     <div class="relative">
                         <input

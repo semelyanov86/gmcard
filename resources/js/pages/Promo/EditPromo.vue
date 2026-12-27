@@ -7,10 +7,15 @@ import PromoForm from '@/components/Promo/PromoForm.vue';
 import SideNavigation from '@/components/Promo/SideNavigation.vue';
 import { editedPromoValues } from '@/lib/promoForm';
 import { galleryChanges } from '@/lib/promoGallery';
+import { showFlashOnce } from '@/services/notifications';
+import type { AppPageProps } from '@/types';
 import type { EditedPromo, PromoFormPageProps, PromoFormTarget, PromoFormTexts } from '@/types/promo/PromoForm';
-import { computed } from 'vue';
+import { usePage } from '@inertiajs/vue3';
+import { computed, nextTick, onMounted } from 'vue';
 
 const props = defineProps<PromoFormPageProps & { promo: EditedPromo }>();
+
+const page = usePage<AppPageProps>();
 
 /** The props change after a validation error, the opened form does not. */
 const initialValues = editedPromoValues(props.promo);
@@ -38,6 +43,9 @@ const texts = computed<PromoFormTexts>(() => ({
         ? { launch: 'Запустить акцию', launchFailure: 'Не удалось запустить акцию' }
         : { launch: 'Сохранить изменения', launchFailure: 'Не удалось сохранить акцию' }),
 }));
+
+/** A copied promo opens here with a message. The toasts of a loaded page are ready one tick later than the page itself. */
+onMounted(() => nextTick(() => showFlashOnce(page.props.flash)));
 </script>
 
 <template>

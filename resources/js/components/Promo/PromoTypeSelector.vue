@@ -60,7 +60,7 @@ function getPictureClasses(type: PromoTypeModel): string {
 function getPromoClasses(type: PromoTypeModel): string {
     const sizeClasses = type.size === 'large' ? 'promo_blocks promo-block-large' : 'promo_blocks2 promo-block-small';
 
-    return `${sizeClasses} rounded-2xl relative flex justify-center cursor-pointer ${getPictureClasses(type)}`;
+    return `${sizeClasses} max-sm:h-40! max-sm:w-full! rounded-2xl relative flex justify-center cursor-pointer ${getPictureClasses(type)}`;
 }
 
 function showTooltip(id: number) {
@@ -73,7 +73,7 @@ function hideTooltip() {
 </script>
 
 <template>
-    <div class="mt-4 flex flex-wrap justify-between gap-4 rounded-2xl bg-white p-8 max-md:gap-2 max-md:p-4">
+    <div class="mt-4 flex flex-wrap justify-between gap-4 rounded-2xl bg-white p-8 max-md:gap-2 max-md:p-4 max-sm:grid max-sm:grid-cols-2">
         <div
             v-for="promo in promoTypes"
             :key="promo.id"
@@ -90,17 +90,24 @@ function hideTooltip() {
                 size-class="mt-8 max-h-16 w-16 self-start object-contain"
             />
             <span class="text-bottom absolute bottom-4 text-base font-bold">{{ promo.title }}</span>
-            <span
+            <button
+                type="button"
+                :aria-label="`Что такое «${promo.title}»`"
+                :aria-describedby="activeTooltip === promo.id ? `promo-hint-${promo.id}` : undefined"
+                @click.stop="showTooltip(promo.id)"
+                @focus="showTooltip(promo.id)"
+                @blur="hideTooltip"
                 @mouseenter="showTooltip(promo.id)"
                 @mouseleave="hideTooltip"
                 class="absolute top-2 right-4 cursor-pointer rounded-full bg-white px-2 py-0.5 text-xs hover:bg-gray-100"
             >
                 ?
-            </span>
+            </button>
             <div
                 v-show="activeTooltip === promo.id"
+                :id="`promo-hint-${promo.id}`"
                 role="tooltip"
-                class="absolute top-8 right-0 z-10 inline-block w-80 rounded-lg bg-gray-900 px-3 py-2 text-sm font-medium text-white shadow-sm"
+                class="absolute top-8 left-0 z-10 inline-block w-80 rounded-lg bg-gray-900 px-3 py-2 text-sm font-medium text-white shadow-sm max-lg:fixed max-lg:inset-x-4 max-lg:top-auto max-lg:bottom-4 max-lg:w-auto"
             >
                 {{ promo.description }}
             </div>

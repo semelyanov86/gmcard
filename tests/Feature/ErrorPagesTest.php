@@ -98,6 +98,7 @@ class ErrorPagesTest extends TestCase
             ->put('/expired')
             ->assertStatus(303)
             ->assertRedirect('/settings/password')
-            ->assertSessionHas('error');
+            ->assertSessionHas('error')
+            ->assertSessionHasErrors('page');
     }
 }

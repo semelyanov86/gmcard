@@ -46,6 +46,13 @@ class PromoSearchTest extends PromoDatabaseTestCase
         $this->assertSame('нет такого', $page->inertiaProps('filters.search'));
     }
 
+    public function test_zero_is_a_query_too(): void
+    {
+        $promo = Promo::factory()->active()->createOne(['name' => 'Рассрочка 0%', 'show_on_home' => false]);
+
+        $this->assertSame([$promo->id], array_column((array) $this->get(route('main', ['search' => '0']))->assertOk()->inertiaProps('promos'), 'id'));
+    }
+
     public function test_results_of_a_search_come_in_portions(): void
     {
         Promo::factory()->active()->count(13)->create(['name' => 'Пицца', 'show_on_home' => false]);

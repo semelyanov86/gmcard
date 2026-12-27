@@ -1,17 +1,9 @@
-import type { LucideIcon } from '@lucide/vue';
 import type { Config } from 'ziggy-js';
 import type { CurrentUserModel } from './CurrentUserModel';
 
 export interface Auth {
     /** Empty for a guest */
     user: CurrentUserModel | null;
-}
-
-export interface NavItem {
-    title: string;
-    href: string;
-    icon?: LucideIcon;
-    isActive?: boolean;
 }
 
 export interface Flash {
@@ -44,5 +36,3 @@ export type { PromoTypeCode, PromoTypeField, PromoTypeModel } from './PromoTypeM
 export type { ScheduleModel } from './ScheduleModel';
 export type { SocialNetworkModel } from './SocialNetworkModel';
 export type { WeekdayModel } from './WeekdayModel';
-
-export type UIMode = 'mobile' | 'desktop';

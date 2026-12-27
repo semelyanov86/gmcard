@@ -69,7 +69,7 @@ final class PageMetaData extends Data
             ProfileTab::ACTIVE => 'Мои активные акции',
             ProfileTab::COMPLETED => 'Мои завершённые акции',
             ProfileTab::REJECTED => 'Мои отклонённые акции',
-            ProfileTab::DRAFTS => 'Черновики акций',
+            ProfileTab::DRAFTS => 'Мои черновики',
         });
     }
 
