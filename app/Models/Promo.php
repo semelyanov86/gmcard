@@ -52,10 +52,10 @@ use Override;
  * @property int $raise_on_top_hours Zero when the promo is not raised
  * @property CarbonImmutable|null $raised_at The last moment when the schedule put the promo to the top
  * @property int $restart_after_finish_days Zero when the promo is not restarted
- * @property PromoRestartSkipReason|null $restart_skip_reason Use restartSkipReason() and setRestartSkipReason()
+ * @property PromoRestartSkipReason|null $restart_skip_reason Null lets the promo start again, read it through restartSkipReason()
  * @property string|null $discount
  * @property PromoModerationStatus $moderation_status Changed only by App\Services\Promo\PromoLifecycle
- * @property int $moderation_revision Number of the version sent to moderation last, read it through moderationRevision()
+ * @property int|null $moderation_revision Number of the version sent to moderation last, null until a new promo is read from the database
  * @property CarbonImmutable|null $approved_at
  * @property string|null $approving_notes
  * @property MoneyValueObject|null $daily_cost Price of a day in the current placement
@@ -278,18 +278,13 @@ class Promo extends Model
 
     /**
      * Days and hours when the promo is available.
-     *
-     * A deploy replaces the code before it migrates the database, so the new columns
-     * may be missing for some minutes and strict attribute access would fail.
      */
     public function schedule(): PromoScheduleValueObject
     {
-        $attributes = $this->getAttributes();
-
         return PromoScheduleValueObject::fromStored(
             $this->days_availability,
-            $attributes['daily_start_time'] ?? null,
-            $attributes['daily_end_time'] ?? null,
+            $this->daily_start_time,
+            $this->daily_end_time,
             $this->available_to?->format('H:i'),
         );
     }
@@ -354,24 +349,12 @@ class Promo extends Model
 
     /**
      * Why the promo that is over has not started again, null when nobody expects it to.
-     *
-     * A deploy replaces the code before it migrates the database, so the column may be missing for some minutes.
      */
     public function restartSkipReason(): ?PromoRestartSkipReason
     {
         $isExpected = $this->restart_after_finish_days > 0 && $this->state() === PromoState::COMPLETED;
 
-        return $isExpected && isset($this->getAttributes()['restart_skip_reason']) ? $this->restart_skip_reason : null;
-    }
-
-    /**
-     * Null lets the promo start again. A new promo has no reason, so there is nothing to clear.
-     */
-    public function setRestartSkipReason(?PromoRestartSkipReason $reason): void
-    {
-        if (array_key_exists('restart_skip_reason', $this->getAttributes())) {
-            $this->restart_skip_reason = $reason;
-        }
+        return $isExpected ? $this->restart_skip_reason : null;
     }
 
     /**
@@ -380,7 +363,7 @@ class Promo extends Model
      */
     public function forbidRestartAfterManualEnd(): void
     {
-        $this->setRestartSkipReason($this->isPlacementOver() ? PromoRestartSkipReason::COMPLETED_BY_HAND : null);
+        $this->restart_skip_reason = $this->isPlacementOver() ? PromoRestartSkipReason::COMPLETED_BY_HAND : null;
     }
 
     /**
@@ -390,7 +373,7 @@ class Promo extends Model
     public function hasFixedPlacement(): bool
     {
         return ! $this->isPlacementOver()
-            && ($this->started_at !== null || ($this->payment_required && ! $this->hasPlacement()));
+            && ($this->started_at !== null || ($this->payment_required && $this->placement_id === null));
     }
 
     /**
@@ -398,7 +381,7 @@ class Promo extends Model
      */
     public function reservedPlacement(): ?PromoPlacement
     {
-        return $this->hasPlacement() && $this->placement?->isReserved() ? $this->placement : null;
+        return $this->placement_id !== null && $this->placement?->isReserved() ? $this->placement : null;
     }
 
     /**
@@ -409,10 +392,8 @@ class Promo extends Model
      */
     public function placementDays(): ?int
     {
-        $stored = $this->getAttributes()['placement_days'] ?? null;
-
-        if (is_numeric($stored)) {
-            return (int) $stored;
+        if ($this->placement_days !== null) {
+            return $this->placement_days;
         }
 
         if ($this->started_at !== null) {
@@ -474,9 +455,7 @@ class Promo extends Model
 
     public function moderationRevision(): int
     {
-        $revision = $this->getAttributes()['moderation_revision'] ?? 0;
-
-        return is_numeric($revision) ? (int) $revision : 0;
+        return $this->moderation_revision ?? 0;
     }
 
     /**
@@ -692,15 +671,6 @@ class Promo extends Model
         }
 
         $query->selectRaw("{$moment} AS listed_at")->latest('listed_at')->orderByDesc('id');
-    }
-
-    /**
-     * A deploy replaces the code before it migrates the database, so the column may be missing for some
-     * minutes and strict attribute access would fail.
-     */
-    private function hasPlacement(): bool
-    {
-        return isset($this->getAttributes()['placement_id']);
     }
 
     private function exactDaysSince(?CarbonInterface $moment): ?int

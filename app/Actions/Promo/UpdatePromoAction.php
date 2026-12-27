@@ -8,7 +8,6 @@ use App\Data\CreatePromoData;
 use App\Data\PromoGalleryItemData;
 use App\Exceptions\PromoTransitionException;
 use App\Models\Promo;
-use App\Models\PromoPhoto;
 use App\Services\Promo\PromoPhotoStorage;
 use App\Services\Promo\PromoSubmissionLog;
 use App\Services\Promo\PromoTransaction;
@@ -39,9 +38,7 @@ final readonly class UpdatePromoAction
 
         $fingerprint = $this->submissions->fingerprint($dto);
 
-        $newPhotos = $dto->gallery === null
-            ? $dto->photos ?? []
-            : array_map(static fn (PromoGalleryItemData $item): ?UploadedFile => $item->file, $dto->gallery);
+        $newPhotos = array_map(static fn (PromoGalleryItemData $item): ?UploadedFile => $item->file, $dto->gallery ?? []);
 
         return $this->photos->storeDuring($newPhotos, fn (array $photoPaths): Promo => $this->transaction->change(
             $promoId,
@@ -61,9 +58,7 @@ final readonly class UpdatePromoAction
 
         SavePromoFormAction::run($promo, $dto);
 
-        if ($dto->gallery === null) {
-            $this->replacePhotoSlots($promo, $photoPaths);
-        } else {
+        if ($dto->gallery !== null) {
             $this->syncGallery($promo, $dto->gallery, $photoPaths);
         }
 
@@ -89,29 +84,6 @@ final readonly class UpdatePromoAction
                 $removedIds[] = $item->id;
             } elseif ($item->id !== null) {
                 $photos[] = $item->id;
-            }
-        }
-
-        SyncPromoGalleryAction::run($promo, $photos, $removedIds);
-    }
-
-    /**
-     * Forms opened before the gallery was introduced send only new files under the numbers
-     * of their slots. Remove this when such forms are no longer open.
-     *
-     * @param  array<int, string>  $photoPaths
-     */
-    private function replacePhotoSlots(Promo $promo, array $photoPaths): void
-    {
-        $photos = $promo->galleryPhotos()->map(static fn (PromoPhoto $photo): int => $photo->formId())->values()->all();
-        $removedIds = [];
-
-        foreach ($photoPaths as $slot => $path) {
-            if (isset($photos[$slot]) && is_int($photos[$slot])) {
-                $removedIds[] = $photos[$slot];
-                $photos[$slot] = $path;
-            } else {
-                $photos[] = $path;
             }
         }
 

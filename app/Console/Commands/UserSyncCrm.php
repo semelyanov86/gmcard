@@ -29,13 +29,6 @@ final class UserSyncCrm extends Command
 
     public function handle(CrmSyncLifecycle $lifecycle): int
     {
-        // The scheduler may call it while a deploy has not migrated the database yet.
-        if (! CrmSync::isTableReady()) {
-            $this->warn('Таблицы crm_syncs ещё нет, выполните миграции.');
-
-            return self::SUCCESS;
-        }
-
         /** @var list<string> $named */
         $named = (array) $this->option('user');
 

@@ -7,12 +7,10 @@ namespace App\Jobs;
 use App\Actions\User\SendUserToVtigerAction;
 use App\Exceptions\CrmSyncException;
 use App\Exceptions\VtigerCrmException;
-use App\Models\CrmSync;
 use App\Models\User;
 use App\Services\CRM\CrmSyncLifecycle;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Queue\Jobs\SyncJob;
 use Throwable;
 
 final class SendUserToVtigerJob implements ShouldQueue
@@ -43,12 +41,6 @@ final class SendUserToVtigerJob implements ShouldQueue
      */
     public function handle(): void
     {
-        if (! CrmSync::isTableReady()) {
-            $this->waitForTable();
-
-            return;
-        }
-
         $user = User::find($this->userId);
 
         if ($user === null) {
@@ -73,19 +65,6 @@ final class SendUserToVtigerJob implements ShouldQueue
 
     public function failed(?Throwable $exception): void
     {
-        if (CrmSync::isTableReady()) {
-            resolve(CrmSyncLifecycle::class)->fail($this->userId, $exception);
-        }
-    }
-
-    /**
-     * A deploy replaces the code before it migrates the database. A release would use up the attempts, and a job of the
-     * previous release may have only one, so a new job takes over. The sync queue has no delay and would never end.
-     */
-    private function waitForTable(): void
-    {
-        if (! $this->job instanceof SyncJob) {
-            dispatch(new self($this->userId)->delay(60));
-        }
+        resolve(CrmSyncLifecycle::class)->fail($this->userId, $exception);
     }
 }

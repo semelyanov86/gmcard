@@ -38,9 +38,7 @@ class CrmSyncResource extends Resource
     #[Override]
     public static function getNavigationBadge(): ?string
     {
-        $failed = CrmSync::isTableReady()
-            ? CrmSync::query()->where('status', CrmSyncStatus::FAILED)->count()
-            : 0;
+        $failed = CrmSync::query()->where('status', CrmSyncStatus::FAILED)->count();
 
         return $failed === 0 ? null : (string) $failed;
     }

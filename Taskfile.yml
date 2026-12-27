@@ -184,10 +184,6 @@ tasks:
       IMPORT_LIMIT:
         sh: 'echo "${IMPORT_LIMIT}"'
 
-  debug:
-    desc: "Run debug command"
-    cmd: "php artisan debug"
-
   install:
     desc: "Run installation process"
     cmds:

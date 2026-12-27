@@ -32,6 +32,8 @@ use Override;
 /**
  * @property MoneyValueObject|null $balance All money of the user, see availableBalance() for what can be spent
  * @property int|null $bonus_balance All bonuses of the user, see availableBonuses() for what can be spent
+ * @property int|null $reserved_balance Kopecks, null until a new user is read from the database
+ * @property int|null $reserved_bonuses Null until a new user is read from the database
  */
 class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 {
@@ -125,19 +127,16 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     }
 
     /**
-     * Kopecks of the balance that wait for the approval of placements.
-     *
-     * A deploy replaces the code before it migrates the database, so the columns of the reserves
-     * may be missing for some minutes and strict attribute access would fail.
+     * The part of the balance that waits for the approval of placements.
      */
     public function reservedBalance(): MoneyValueObject
     {
-        return MoneyValueObject::fromCents($this->getReserve('reserved_balance'));
+        return MoneyValueObject::fromCents($this->reserved_balance ?? 0);
     }
 
     public function reservedBonuses(): int
     {
-        return $this->getReserve('reserved_bonuses');
+        return $this->reserved_bonuses ?? 0;
     }
 
     /**
@@ -145,7 +144,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
      */
     public function availableBalance(?PromoPlacement $ownReserve = null): MoneyValueObject
     {
-        $available = ($this->balance?->toCents() ?? 0) - $this->getReserve('reserved_balance') + ($ownReserve->money_amount ?? 0);
+        $available = ($this->balance?->toCents() ?? 0) - ($this->reserved_balance ?? 0) + ($ownReserve->money_amount ?? 0);
 
         return MoneyValueObject::fromCents(max(0, $available));
     }
@@ -343,17 +342,12 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
             'password' => 'hashed',
             'balance' => MoneyValueObjectCast::class,
             'bonus_balance' => 'integer',
+            'reserved_balance' => 'integer',
+            'reserved_bonuses' => 'integer',
             'virtual_balance' => 'integer',
             'birth_date' => 'date',
             'job_status' => JobStatusType::class,
             'gender' => GenderType::class,
         ];
-    }
-
-    private function getReserve(string $column): int
-    {
-        $reserve = $this->getAttributes()[$column] ?? 0;
-
-        return is_numeric($reserve) ? (int) $reserve : 0;
     }
 }

@@ -103,7 +103,7 @@ class EditPromo extends EditRecord
         $changes += $this->getEndByNewDays($record, $changes);
 
         // Saving moves "updated_at", which may be the only source of the days in a promo of the previous release.
-        if (array_key_exists('placement_days', $record->getAttributes()) && $record->placement_days === null) {
+        if ($record->placement_days === null) {
             $changes += ['placement_days' => $this->shownTerm['placement_days']];
         }
 
@@ -163,8 +163,7 @@ class EditPromo extends EditRecord
         // reserve, because the transaction of the page has already read something.
         User::query()->lockForUpdate()->findOrFail($promo->user_id);
         $current = Promo::query()->lockForUpdate()->findOrFail($promo->id);
-        $placementId = $current->getAttributes()['placement_id'] ?? null;
-        $placement = $placementId === null ? null : PromoPlacement::query()->whereKey($placementId)->lockForUpdate()->first();
+        $placement = $current->placement_id === null ? null : PromoPlacement::query()->whereKey($current->placement_id)->lockForUpdate()->first();
 
         if (! $placement?->isReserved()) {
             return;

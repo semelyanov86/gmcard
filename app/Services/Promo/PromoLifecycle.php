@@ -273,7 +273,7 @@ final readonly class PromoLifecycle
         $promo->placement_days = null;
         $promo->daily_cost = MoneyValueObject::fromCents(0);
         $promo->payment_required = false;
-        $promo->setRestartSkipReason(null);
+        $promo->restart_skip_reason = null;
     }
 
     private function forgetDecision(Promo $promo): void

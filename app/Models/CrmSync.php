@@ -10,7 +10,6 @@ use Database\Factories\CrmSyncFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\Schema;
 use Override;
 
 /**
@@ -36,8 +35,6 @@ class CrmSync extends Model
     /** @use HasFactory<CrmSyncFactory> */
     use HasFactory;
 
-    private static bool $isTableReady = false;
-
     protected $fillable = [
         'user_id',
         'status',
@@ -51,15 +48,6 @@ class CrmSync extends Model
         'leased_until',
         'last_error',
     ];
-
-    /**
-     * A deploy replaces the code before it migrates the database, and nobody must lose a registration in these
-     * minutes. The check can be removed in the next release.
-     */
-    public static function isTableReady(): bool
-    {
-        return self::$isTableReady = self::$isTableReady || Schema::hasTable('crm_syncs');
-    }
 
     /**
      * @return BelongsTo<User, $this>

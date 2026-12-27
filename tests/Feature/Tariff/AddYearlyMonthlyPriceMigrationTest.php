@@ -4,17 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Tariff;
 
-use App\Filament\Resources\TariffPlans\Pages\CreateTariffPlan;
-use App\Filament\Resources\TariffPlans\Pages\EditTariffPlan;
 use App\Models\TariffPlan;
-use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Livewire\Livewire;
 use Override;
-use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 /**
@@ -64,49 +59,6 @@ class AddYearlyMonthlyPriceMigrationTest extends TestCase
 
         $this->assertFalse(Schema::hasColumn('tariff_plans', 'yearly_monthly_price'));
         $this->assertEquals($before, $this->storedPlans());
-    }
-
-    /**
-     * A deploy replaces the code some minutes before it migrates the database.
-     */
-    public function test_plans_page_opens_before_the_migration(): void
-    {
-        $this->createPlan(['slug' => 'pro', 'price' => 20000]);
-
-        $offers = $this->get(route('tarif.plans'))->assertOk()->inertiaProps('tariffPlans.0.subscription.offers');
-
-        $this->assertSame([['period' => 'month', 'monthly_price' => 200, 'discount_percent' => null]], $offers);
-    }
-
-    public function test_admin_saves_plans_without_a_yearly_price_before_the_migration(): void
-    {
-        Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
-        /** @var User $admin */
-        $admin = User::factory()->create();
-        $admin->assignRole('admin');
-        $this->actingAs($admin);
-        $plan = $this->createPlan(['slug' => 'pro']);
-
-        Livewire::test(EditTariffPlan::class, ['record' => $plan->getKey()])
-            ->fillForm(['price' => '200'])
-            ->call('save')
-            ->assertHasNoFormErrors();
-        Livewire::test(CreateTariffPlan::class)
-            ->fillForm([
-                'name' => 'Новый',
-                'slug' => 'new',
-                'price' => '300',
-                'extra_ad_price' => '1',
-                'banner_price' => '10',
-                'banner_slots_total' => 5,
-                'own_banner_slots_total' => 1,
-                'cashback_bonus_percent' => 0,
-            ])
-            ->call('create')
-            ->assertHasNoFormErrors();
-
-        $this->assertDatabaseHas('tariff_plans', ['slug' => 'pro', 'price' => 20000]);
-        $this->assertDatabaseHas('tariff_plans', ['slug' => 'new', 'price' => 30000]);
     }
 
     /**
