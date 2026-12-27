@@ -42,5 +42,13 @@ abstract class PanelPolicy
         return $this->manages($user);
     }
 
+    /**
+     * Drags the records of a list into another order.
+     */
+    final public function reorder(User $user): bool
+    {
+        return $this->manages($user);
+    }
+
     abstract protected function manages(User $user): bool;
 }

@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Filament;
 
+use App\Models\Menu;
+use App\Enums\MenuType;
+use Filament\Actions\EditAction;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\CreateAction;
 use App\Enums\PromoType;
 use App\Filament\Resources\Addresses\AddressResource;
 use App\Filament\Resources\AdvCampaigns\AdvCampaignResource;
@@ -103,7 +108,7 @@ class PanelAccessTest extends PromoDatabaseTestCase
             'promo types' => [PromoTypeResource::class, 'name', 'Новое значение'],
             'campaigns' => [AdvCampaignResource::class, 'name', 'Новое значение'],
             'bonuses' => [BonusResource::class, 'code', 4321],
-            'discount thresholds' => [DiscountFilterOptionResource::class, 'sort_order', 77],
+            'discount thresholds' => [DiscountFilterOptionResource::class, 'min_percent', 77],
             'plan features' => [PlanFeatureResource::class, 'display_name', 'Новое значение'],
             'used promos' => [PromoUsageResource::class, 'ip', '203.0.113.7'],
             'subscriptions' => [SubscriptionResource::class, 'periodicity', 'Новое значение'],
@@ -159,6 +164,25 @@ class PanelAccessTest extends PromoDatabaseTestCase
         $record = $this->createRecord($resource);
         $table = $record->getTable();
         $pages = $resource::getPages();
+
+        // A small form has no page of its own, it opens above the list.
+        if (! isset($pages['edit'])) {
+            $list = Livewire::test($pages['index']->getPage())
+                ->loadTable()
+                ->mountAction(TestAction::make(EditAction::class)->table($record))
+                ->setActionData([$field => $value]);
+            $entered = $list->get('mountedActions.0.data');
+            $list->callMountedAction()->assertHasNoFormErrors();
+            $this->assertDatabaseHas($table, [$record->getKeyName() => $record->getKey(), $field => $value]);
+
+            $list->callAction(TestAction::make(DeleteAction::class)->table($record));
+            $this->assertDatabaseMissing($table, [$field => $value]);
+
+            $list->callAction(CreateAction::class, $entered)->assertHasNoFormErrors();
+            $this->assertDatabaseHas($table, [$field => $value]);
+
+            return;
+        }
 
         $page = Livewire::test($pages['edit']->getPage(), ['record' => $record->getRouteKey()])
             ->fillForm([$field => $value])
@@ -270,6 +294,8 @@ class PanelAccessTest extends PromoDatabaseTestCase
             RoleResource::class => Role::query()->firstOrCreate(['name' => 'synthetic role', 'guard_name' => 'web']),
             UserResource::class => $this->createActor('a user'),
             TariffPromoCodeResource::class => TariffPromoCode::factory()->hasAttached(TariffPlan::factory(), relationship: 'plans')->createOne(),
+            // The list opens on the first menu.
+            MenuResource::class => Menu::factory()->createOne(['type' => MenuType::NAVBAR]),
             default => Factory::factoryForModel($resource::getModel())->createOne(),
         };
     }

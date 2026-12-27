@@ -6,8 +6,6 @@ namespace App\Filament\Resources\Menus;
 
 use UnitEnum;
 use App\Enums\PanelNavigationGroup;
-use App\Filament\Resources\Menus\Pages\CreateMenu;
-use App\Filament\Resources\Menus\Pages\EditMenu;
 use App\Filament\Resources\Menus\Pages\ListMenus;
 use App\Filament\Resources\Menus\Schemas\MenuForm;
 use App\Filament\Resources\Menus\Tables\MenusTable;
@@ -58,8 +56,6 @@ class MenuResource extends PanelResource
     {
         return [
             'index' => ListMenus::route('/'),
-            'create' => CreateMenu::route('/create'),
-            'edit' => EditMenu::route('/{record}/edit'),
         ];
     }
 }

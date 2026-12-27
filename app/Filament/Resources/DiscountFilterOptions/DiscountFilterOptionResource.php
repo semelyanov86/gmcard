@@ -7,8 +7,6 @@ namespace App\Filament\Resources\DiscountFilterOptions;
 use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 use App\Enums\PanelNavigationGroup;
-use App\Filament\Resources\DiscountFilterOptions\Pages\CreateDiscountFilterOption;
-use App\Filament\Resources\DiscountFilterOptions\Pages\EditDiscountFilterOption;
 use App\Filament\Resources\DiscountFilterOptions\Pages\ListDiscountFilterOptions;
 use App\Filament\Resources\DiscountFilterOptions\Schemas\DiscountFilterOptionForm;
 use App\Filament\Resources\DiscountFilterOptions\Tables\DiscountFilterOptionsTable;
@@ -65,8 +63,6 @@ class DiscountFilterOptionResource extends PanelResource
     {
         return [
             'index' => ListDiscountFilterOptions::route('/'),
-            'create' => CreateDiscountFilterOption::route('/create'),
-            'edit' => EditDiscountFilterOption::route('/{record}/edit'),
         ];
     }
 }

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\HelpPosts\Schemas;
 
+use App\Filament\Components\RichTextEditor;
 use App\Models\HelpPost;
 use Closure;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Textarea;
 use Filament\Schemas\Schema;
 
 class HelpPostForm
@@ -26,9 +26,9 @@ class HelpPostForm
                     ->unique(ignoreRecord: true)
                     ->rule(self::fitsIntoAddress(...))
                     ->maxLength(255),
-                Textarea::make('content')
-                    ->label('Контент')
-                    ->rows(10)
+                RichTextEditor::make('content')
+                    ->label('Текст статьи')
+                    ->required()
                     ->columnSpanFull(),
             ]);
     }

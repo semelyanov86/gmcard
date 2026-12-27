@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\CrmSyncs\Tables;
 
+use App\Filament\Components\Actions\CrmSyncRepeatBulkAction;
+use App\Filament\Components\Columns\UserColumn;
 use App\Enums\CrmSyncStatus;
 use App\Filament\Components\Actions\CrmSyncRepeatAction;
 use App\Models\CrmSync;
@@ -19,13 +21,11 @@ final class CrmSyncsTable
         return $table
             ->modifyQueryUsing(static fn (Builder $query): Builder => $query->with('user'))
             ->columns([
+                UserColumn::make(),
                 TextColumn::make('user_id')
-                    ->label('ID')
-                    ->sortable(),
-                TextColumn::make('user.name')
-                    ->label('Пользователь')
-                    ->description(static fn (CrmSync $record): ?string => $record->user?->email)
-                    ->searchable(['name', 'email']),
+                    ->label('ID пользователя')
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('status')
                     ->label('Состояние')
                     ->badge()
@@ -67,6 +67,10 @@ final class CrmSyncsTable
             ->recordActions([
                 CrmSyncRepeatAction::make(),
             ])
+            ->toolbarActions([
+                CrmSyncRepeatBulkAction::make(),
+            ])
+            ->checkIfRecordIsSelectableUsing(static fn (CrmSync $record): bool => $record->isFailed())
             ->defaultSort('id', 'desc');
     }
 }

@@ -44,11 +44,6 @@ class PromoTypeForm
                     ->visibility('public')
                     ->nullable()
                     ->columnSpanFull(),
-                TextInput::make('sort_order')
-                    ->label('Порядок сортировки')
-                    ->numeric()
-                    ->default(0)
-                    ->minValue(0),
                 Toggle::make('is_active')
                     ->label('Активен')
                     ->default(true)

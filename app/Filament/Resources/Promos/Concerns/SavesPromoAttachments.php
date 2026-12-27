@@ -13,6 +13,7 @@ use App\Services\Promo\PromoPhotoStorage;
 use Closure;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 
 /**
@@ -56,10 +57,21 @@ trait SavesPromoAttachments
             array_values(Arr::wrap(data_get($this->form->getRawState(), 'gallery'))),
         );
 
-        resolve(PromoPhotoStorage::class)->storeDuring($photos, function (array $paths) use ($save): void {
-            $this->newPhotoPaths = $paths;
-            $save();
-        });
+        try {
+            resolve(PromoPhotoStorage::class)->storeDuring($photos, function (array $paths) use ($save): void {
+                $this->newPhotoPaths = $paths;
+                $save();
+            });
+        } catch (ValidationException $e) {
+            // The page opens the tab with an error by this event, which only the check of the form sends itself.
+            $this->dispatch('form-validation-error', livewireId: $this->getId());
+
+            // The actions of the site name the field of the site.
+            throw ValidationException::withMessages(Arr::mapWithKeys(
+                $e->errors(),
+                static fn (array $messages, string $field): array => [in_array($field, ['gallery', 'photos'], true) ? 'data.gallery' : $field => $messages],
+            ));
+        }
     }
 
     /**

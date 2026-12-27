@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Categories\Schemas;
 
+use App\Filament\Components\CategoryPictureInput;
 use App\Filament\Resources\Categories\Pages\CreateCategory;
 use CodeWithDennis\FilamentSelectTree\SelectTree;
 use Filament\Forms\Components\TextInput;
@@ -35,18 +36,14 @@ class CategoryForm
                     ->placeholder('Выберите категорию')
                     ->emptyLabel('Ничего не найдено')
                     ->default(static fn (mixed $livewire): ?int => $livewire instanceof CreateCategory ? $livewire->parentId : null)
-                    ->withCount(),
+                    ->withCount()
+                    // The section decides which pictures are offered.
+                    ->live(),
                 Toggle::make('is_starred')
                     ->label('Избранное')
                     ->default(false)
                     ->required(),
-                TextInput::make('icon_index')
-                    ->label('Номер иконки (1-12)')
-                    ->numeric()
-                    ->minValue(1)
-                    ->maxValue(12)
-                    ->nullable()
-                    ->helperText('Номер иконки для отображения в навбаре'),
+                CategoryPictureInput::make(),
             ]);
     }
 }

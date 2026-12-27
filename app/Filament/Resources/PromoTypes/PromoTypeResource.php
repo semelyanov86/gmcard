@@ -6,8 +6,6 @@ namespace App\Filament\Resources\PromoTypes;
 
 use UnitEnum;
 use App\Enums\PanelNavigationGroup;
-use App\Filament\Resources\PromoTypes\Pages\CreatePromoType;
-use App\Filament\Resources\PromoTypes\Pages\EditPromoType;
 use App\Filament\Resources\PromoTypes\Pages\ListPromoTypes;
 use App\Filament\Resources\PromoTypes\Schemas\PromoTypeForm;
 use App\Filament\Resources\PromoTypes\Tables\PromoTypesTable;
@@ -58,8 +56,6 @@ class PromoTypeResource extends PanelResource
     {
         return [
             'index' => ListPromoTypes::route('/'),
-            'create' => CreatePromoType::route('/create'),
-            'edit' => EditPromoType::route('/{record}/edit'),
         ];
     }
 }

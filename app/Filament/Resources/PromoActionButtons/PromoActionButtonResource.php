@@ -6,8 +6,6 @@ namespace App\Filament\Resources\PromoActionButtons;
 
 use UnitEnum;
 use App\Enums\PanelNavigationGroup;
-use App\Filament\Resources\PromoActionButtons\Pages\CreatePromoActionButton;
-use App\Filament\Resources\PromoActionButtons\Pages\EditPromoActionButton;
 use App\Filament\Resources\PromoActionButtons\Pages\ListPromoActionButtons;
 use App\Filament\Resources\PromoActionButtons\Schemas\PromoActionButtonForm;
 use App\Filament\Resources\PromoActionButtons\Tables\PromoActionButtonsTable;
@@ -58,8 +56,6 @@ class PromoActionButtonResource extends PanelResource
     {
         return [
             'index' => ListPromoActionButtons::route('/'),
-            'create' => CreatePromoActionButton::route('/create'),
-            'edit' => EditPromoActionButton::route('/{record}/edit'),
         ];
     }
 }

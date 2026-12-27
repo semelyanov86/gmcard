@@ -20,12 +20,6 @@ final class PromoActionButtonForm
                     ->maxLength(255)
                     ->unique(ignoreRecord: true)
                     ->columnSpanFull(),
-                TextInput::make('sort_order')
-                    ->label('Порядок сортировки')
-                    ->numeric()
-                    ->default(0)
-                    ->minValue(0)
-                    ->required(),
                 Toggle::make('is_active')
                     ->label('Активен')
                     ->default(true)

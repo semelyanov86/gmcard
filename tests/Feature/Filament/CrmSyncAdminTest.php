@@ -79,6 +79,20 @@ class CrmSyncAdminTest extends TestCase
         Queue::assertNothingPushed();
     }
 
+    public function test_selected_failed_syncs_are_repeated_together(): void
+    {
+        Queue::fake([SendUserToVtigerJob::class]);
+        [$first, $second, $repeated] = CrmSync::factory()->failed()->count(3)->create();
+        $page = Livewire::test(ListCrmSyncs::class)->selectTableRecords([$first->id, $second->id, $repeated->id]);
+        // Another administrator has repeated it since the list was opened.
+        $repeated->update(['status' => CrmSyncStatus::PENDING]);
+
+        $page->callAction(TestAction::make('repeatSelected')->table()->bulk())->assertNotified('Поставлено в очередь: 2');
+
+        $this->assertSame([CrmSyncStatus::PENDING, CrmSyncStatus::PENDING], [$first->refresh()->status, $second->refresh()->status]);
+        Queue::assertPushedTimes(SendUserToVtigerJob::class, 2);
+    }
+
     public function test_menu_counts_the_failed_syncs(): void
     {
         CrmSync::factory()->create();

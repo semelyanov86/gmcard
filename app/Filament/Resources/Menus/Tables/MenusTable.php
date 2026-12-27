@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Menus\Tables;
 
-use App\Enums\MenuType;
+use App\Filament\Components\Actions\RecordDeleteAction;
+use Filament\Tables\Columns\ToggleColumn;
+use App\Filament\Resources\Menus\MenuResource;
+use App\Models\Menu;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -28,20 +30,9 @@ class MenusTable
                     ->searchable()
                     ->copyable()
                     ->copyMessage('URL скопирован'),
-                TextColumn::make('type')
-                    ->label('Тип')
-                    ->badge()
-                    ->color(fn (MenuType $state): string => $state->getColor())
-                    ->formatStateUsing(fn (MenuType $state): string => $state->getLabel())
-                    ->sortable(),
-                TextColumn::make('order')
-                    ->label('Порядок')
-                    ->numeric()
-                    ->sortable(),
-                IconColumn::make('is_active')
+                ToggleColumn::make('is_active')
                     ->label('Активен')
-                    ->boolean()
-                    ->sortable(),
+                    ->disabled(static fn (Menu $record): bool => ! MenuResource::canEdit($record)),
                 TextColumn::make('created_at')
                     ->label('Создано')
                     ->dateTime()
@@ -54,9 +45,6 @@ class MenusTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                SelectFilter::make('type')
-                    ->label('Тип меню')
-                    ->options(MenuType::filterOptions()),
                 SelectFilter::make('is_active')
                     ->label('Статус')
                     ->options([
@@ -65,8 +53,15 @@ class MenusTable
                     ]),
             ])
             ->defaultSort('order')
+            ->reorderable('order')
+            ->paginatedWhileReordering(false)
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()
+                    ->iconButton()
+                    ->tooltip('Изменить'),
+                RecordDeleteAction::make()
+                    ->iconButton()
+                    ->tooltip('Удалить'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Tariff;
 
+use Filament\Forms\Components\CheckboxList;
+use App\Enums\PlanFeatureCategory;
 use App\Filament\Resources\PlanFeatures\Pages\CreatePlanFeature;
 use App\Filament\Resources\TariffPlans\Pages\CreateTariffPlan;
 use App\Filament\Resources\TariffPlans\Pages\EditTariffPlan;
@@ -208,7 +210,7 @@ class TariffPlanAdminTest extends TestCase
     public function test_plan_created_from_the_user_card_is_complete_and_selected(): void
     {
         $existing = $this->createPlan();
-        $feature = PlanFeature::factory()->createOne();
+        $feature = PlanFeature::factory()->createOne(['category' => PlanFeatureCategory::INCLUDED]);
 
         Livewire::test(EditUser::class, ['record' => $this->createCustomer()->getKey()])
             ->callAction(TestAction::make('createOption')->schemaComponent('tariff_plan_id'), [
@@ -263,13 +265,13 @@ class TariffPlanAdminTest extends TestCase
     public function test_only_changed_features_are_linked_and_unlinked(): void
     {
         $plan = $this->createPlan(['slug' => 'pro']);
+        $this->createPlan(['slug' => 'free']);
         $this->seed(PlanFeaturesSeeder::class);
         $links = $this->storedLinks($plan);
         $removed = $this->feature('pro_premium_badge');
         $added = $this->feature('editable_badge');
         $kept = PlanFeature::query()
             ->whereIn('system_name', [
-                'custom_promotions',
                 'pro_more_capabilities',
                 'pro_free_promo_creation',
                 'pro_increased_cashback',
@@ -279,7 +281,11 @@ class TariffPlanAdminTest extends TestCase
             ->get();
 
         Livewire::test(EditTariffPlan::class, ['record' => $plan->getKey()])
-            ->fillForm(['features' => $kept->push($added)->map(static fn (PlanFeature $feature): string => (string) $feature->id)->all()])
+            ->assertFormSet(['compared_features' => [(string) $this->feature('custom_promotions')->id], 'other_features' => []])
+            ->fillForm([
+                'features' => $kept->map(static fn (PlanFeature $feature): string => (string) $feature->id)->all(),
+                'other_features' => [(string) $added->id],
+            ])
             ->call('save')
             ->assertHasNoFormErrors();
 
@@ -292,8 +298,7 @@ class TariffPlanAdminTest extends TestCase
     public function test_feature_that_is_not_included_is_shown_unchecked(): void
     {
         $plan = $this->createPlan();
-        $included = PlanFeature::factory()->createOne();
-        $excluded = PlanFeature::factory()->createOne();
+        [$included, $excluded] = PlanFeature::factory()->count(2)->create(['category' => PlanFeatureCategory::INCLUDED]);
         $plan->features()->attach([$included->id => ['is_included' => true], $excluded->id => ['is_included' => false]]);
 
         Livewire::test(EditTariffPlan::class, ['record' => $plan->getKey()])
@@ -303,6 +308,32 @@ class TariffPlanAdminTest extends TestCase
             ->assertHasNoFormErrors();
 
         $this->assertSame([$excluded->id => true], $this->storedLinks($plan));
+    }
+
+    /**
+     * The points of different plans have the same titles.
+     */
+    public function test_features_of_other_plans_are_kept_apart(): void
+    {
+        $plan = $this->createPlan(['slug' => 'pro']);
+        $this->createPlan(['slug' => 'free']);
+        $this->seed(PlanFeaturesSeeder::class);
+        $new = PlanFeature::factory()->createOne(['category' => PlanFeatureCategory::INCLUDED]);
+
+        $page = Livewire::test(EditTariffPlan::class, ['record' => $plan->getKey()])->instance();
+        $this->assertInstanceOf(EditTariffPlan::class, $page);
+        $fields = $page->getSchema('form')?->getFlatFields() ?? [];
+        $options = static function (string $list) use ($fields): array {
+            $field = $fields[$list] ?? null;
+
+            return $field instanceof CheckboxList ? array_keys($field->getOptions()) : [];
+        };
+
+        $this->assertContains($this->feature('pro_free_promo_creation')->id, $options('features'));
+        $this->assertContains($new->id, $options('features'));
+        $this->assertNotContains($this->feature('free_promo_creation')->id, $options('features'));
+        $this->assertContains($this->feature('free_promo_creation')->id, $options('other_features'));
+        $this->assertSame([], array_intersect($options('features'), $options('other_features')));
     }
 
     public function test_new_feature_goes_to_the_list_of_included_ones(): void

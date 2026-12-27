@@ -219,6 +219,8 @@ class PromoAdminTermTest extends PromoDatabaseTestCase
         Livewire::test(EditPromo::class, ['record' => $promo->getKey()])
             ->fillForm(['name' => 'Новое название', 'placement_days' => 2])
             ->call('save')
+            // The field is on another tab, the page opens it by this event.
+            ->assertDispatched('form-validation-error')
             ->assertHasFormErrors(['placement_days' => 'С таким сроком акция закончилась бы 03.01.2027. Укажите больше дней или измените дату «Доступно до».']);
 
         $this->assertTerm($promo, 7, '2027-01-01 12:00:00', '2027-01-08 12:00:00');

@@ -20,12 +20,6 @@ final class DiscountFilterOptionForm
                     ->minValue(1)
                     ->maxValue(100)
                     ->unique(ignoreRecord: true),
-                TextInput::make('sort_order')
-                    ->label('Порядок сортировки')
-                    ->numeric()
-                    ->required()
-                    ->minValue(1)
-                    ->unique(ignoreRecord: true),
             ]);
     }
 }

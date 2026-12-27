@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Menus\Schemas;
 
+use App\Filament\Resources\Menus\Pages\ListMenus;
 use App\Enums\MenuType;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -29,16 +30,10 @@ class MenuForm
                     ->helperText('Относительный или полный URL'),
                 Select::make('type')
                     ->label('Тип меню')
-                    ->options(MenuType::formOptions())
+                    ->options(MenuType::options())
+                    ->default(static fn (mixed $livewire): ?string => $livewire instanceof ListMenus ? $livewire->activeTab : null)
                     ->required()
                     ->native(false),
-                TextInput::make('order')
-                    ->label('Порядок')
-                    ->required()
-                    ->numeric()
-                    ->default(0)
-                    ->minValue(0)
-                    ->helperText('Чем меньше число, тем выше в списке'),
                 Toggle::make('is_active')
                     ->label('Активен')
                     ->default(true)
