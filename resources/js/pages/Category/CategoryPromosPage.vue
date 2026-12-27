@@ -8,7 +8,7 @@ import PopularPromotions from '@/components/main/PopularPromotions.vue';
 import FlashToaster from '@/components/system/FlashToaster.vue';
 import type { CategoryModel, CityModel, ContactModel, DiscountFilterOptionModel, MenuData, PromoTypeModel } from '@/types';
 import type { PromoFiltersModel } from '@/types/filter/PromoFiltersModel';
-import type { ProfilePromo } from '@/types/promo/ProfilePromo';
+import type { PromoCardModel } from '@/types/promo/PromoCardModel';
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import '../../../css/internal/output.css';
@@ -18,7 +18,7 @@ const props = defineProps<{
     navbarMenu: MenuData[];
     categories: CategoryModel[];
     category: { id: number; name: string };
-    promos?: ProfilePromo[] | null;
+    promos?: PromoCardModel[] | null;
     cities: CityModel[];
     discountFilterOptions: DiscountFilterOptionModel[];
     promoTypes: PromoTypeModel[];

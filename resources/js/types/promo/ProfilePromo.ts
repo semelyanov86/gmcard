@@ -1,13 +1,9 @@
-export interface ProfilePromo {
-    id: number;
-    name?: string | null;
-    img?: string | null;
-    photos?: string[] | null;
+import type { PromoCardModel } from './PromoCardModel';
+
+/** Mirrors App\Data\PromoListItemData, a promo in the personal account */
+export interface ProfilePromo extends PromoCardModel {
+    /** Beginning of the text without formatting */
     description?: string | null;
-    type?: string | null;
-    discount?: string | null;
-    promoTypeId?: number | null;
-    promoTypeIcon?: string | null;
     /** See App\Enums\Promo\PromoState */
     status?: 'draft' | 'moderation' | 'rejected' | 'scheduled' | 'active' | 'completed';
     startedAt?: string | null;
@@ -15,7 +11,6 @@ export interface ProfilePromo {
     availableTill?: string | null;
     /** Version of the promo that a moderator decides about. */
     revision?: number;
-    likes_count?: number;
     rejectionReason?: string | null;
     rejectionMessage?: string | null;
     /** Why the completed promo was not restarted by itself */

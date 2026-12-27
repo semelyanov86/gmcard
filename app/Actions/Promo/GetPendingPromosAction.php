@@ -5,27 +5,23 @@ declare(strict_types=1);
 namespace App\Actions\Promo;
 
 use App\Data\PromoListItemData;
-use App\Enums\Promo\PromoModerationStatus;
+use App\Data\PromoPageData;
 use App\Models\Promo;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * @method static PromoListItemData[] run()
+ * The queue of the moderators: requests of all users, including the moderators themselves.
+ *
+ * @method static PromoPageData run(?string $cursor = null)
  */
 final readonly class GetPendingPromosAction
 {
     use AsAction;
 
-    /**
-     * @return PromoListItemData[]
-     */
-    public function handle(): array
+    public function handle(?string $cursor = null): PromoPageData
     {
-        $promos = Promo::query()
-            ->where('moderation_status', PromoModerationStatus::PENDING->value)
-            ->latest()
-            ->get();
+        $promos = Promo::query()->pending()->newestFirst();
 
-        return PromoListItemData::fromPromos($promos);
+        return PaginatePromosAction::run($promos, $cursor, PromoListItemData::fromPromos(...));
     }
 }

@@ -17,6 +17,7 @@ use Filament\Panel;
 use App\Enums\GenderType;
 use App\Enums\JobStatusType;
 use App\Enums\PermissionType;
+use App\Enums\ProfileTab;
 use App\Enums\RoleType;
 use App\Enums\Promo\PromoModerationStatus;
 use Jeffgreco13\FilamentBreezy\Traits\TwoFactorAuthenticatable as BreezyTwoFactor;
@@ -25,6 +26,7 @@ use App\Casts\MoneyValueObjectCast;
 use App\ValueObjects\MoneyValueObject;
 use App\Notifications\ResetPasswordNotification as CustomResetPasswordNotification;
 use App\Notifications\VerifyEmailNotification as CustomVerifyEmailNotification;
+use LogicException;
 use Override;
 
 /**
@@ -272,8 +274,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
      */
     public function pendingPromos(): HasMany
     {
-        return $this->promos()
-            ->where('moderation_status', PromoModerationStatus::PENDING->value);
+        return $this->promos()->pending();
     }
 
     /**
@@ -283,6 +284,22 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     {
         return $this->promos()
             ->where('moderation_status', PromoModerationStatus::REJECTED->value);
+    }
+
+    /**
+     * @param  ProfileTab  $tab  One of ProfileTab::OWN_PROMOS
+     * @return HasMany<Promo, $this>
+     */
+    public function promosOfTab(ProfileTab $tab): HasMany
+    {
+        return match ($tab) {
+            ProfileTab::ACTIVE => $this->placedPromos(),
+            ProfileTab::COMPLETED => $this->completedPromos(),
+            ProfileTab::PENDING => $this->pendingPromos(),
+            ProfileTab::REJECTED => $this->rejectedPromos(),
+            ProfileTab::DRAFTS => $this->draftPromos(),
+            ProfileTab::PROFILE, ProfileTab::MODERATION => throw new LogicException("The tab {$tab->value} does not list the promos of its user."),
+        };
     }
 
     /**

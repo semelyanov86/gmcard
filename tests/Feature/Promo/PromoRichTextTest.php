@@ -92,9 +92,9 @@ class PromoRichTextTest extends PromoDatabaseTestCase
     {
         $promo = $this->createStoredPromo(self::MARKUP);
 
-        $profile = $this->actingAs($this->ownerOf($promo))->get(route('profile'))->assertOk();
+        $profile = $this->actingAs($this->ownerOf($promo))->get(route('profile', ['tab' => 'pending']))->assertOk();
 
-        $this->assertSame('Скидка Чай & кофе', $profile->inertiaProps('pendingPromos.0.description'));
+        $this->assertSame('Скидка Чай & кофе', $profile->inertiaProps('promos.0.description'));
     }
 
     public function test_editor_of_the_panel_keeps_an_old_text_and_the_supported_formatting(): void

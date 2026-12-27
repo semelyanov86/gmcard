@@ -1,19 +1,15 @@
 <script setup lang="ts">
 import PromoTypeIcon from '@/components/main/PromoTypeIcon.vue';
-import type { ProfilePromo } from '@/types/promo/ProfilePromo';
+import { photoPathUrl } from '@/lib/promoGallery';
+import type { PromoCardModel } from '@/types/promo/PromoCardModel';
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 const props = defineProps<{
-    promo: ProfilePromo;
+    promo: PromoCardModel;
 }>();
 
-const imageSrc = computed(() => {
-    if (props.promo.img && typeof props.promo.img === 'string' && props.promo.img.trim() !== '') {
-        return props.promo.img.startsWith('http') ? props.promo.img : `/storage/${props.promo.img}`;
-    }
-    return '';
-});
+const imageSrc = computed(() => (props.promo.img?.trim() ? photoPathUrl(props.promo.img) : ''));
 </script>
 
 <template>
@@ -21,16 +17,16 @@ const imageSrc = computed(() => {
         <div class="main_card sanatorium-card relative mx-1 mt-11 rounded-xl">
             <img :src="imageSrc" class="sanatorium-image w-full rounded-t-xl bg-white object-cover" alt="Товар" />
             <div class="absolute -top-6 left-4 z-10">
-                <PromoTypeIcon :icon="props.promo.promoTypeIcon ?? null" />
+                <PromoTypeIcon :icon="props.promo.promoTypeIcon" />
             </div>
             <div class="down_block sanatorium-content rounded-b-3xl bg-white text-[#000000]">
                 <h3 class="sanatorium-description line-clamp-2 px-6 py-4">
-                    {{ props.promo.name ?? '' }}
+                    {{ props.promo.name }}
                 </h3>
                 <div class="sanatorium-divider h-px w-full bg-black opacity-10"></div>
                 <div class="sanatorium-footer flex items-center justify-between px-6 py-4">
-                    <span class="sanatorium-type font-bold">{{ props.promo.type ?? '' }}</span>
-                    <PromoTypeIcon :icon="props.promo.promoTypeIcon ?? null" sizeClass="sanatorium-icon-small" />
+                    <span class="sanatorium-type font-bold">{{ props.promo.type }}</span>
+                    <PromoTypeIcon :icon="props.promo.promoTypeIcon" sizeClass="sanatorium-icon-small" />
                 </div>
             </div>
         </div>

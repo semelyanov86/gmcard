@@ -24,22 +24,24 @@ class CategoryPromosController extends Controller
     {
         $filters = $request->filters();
 
+        // The next portion and a change of a filter ask only for the promos, so the rest is counted only when the
+        // page needs it.
         return Inertia::render('Category/CategoryPromosPage', [
             'contact' => [
                 'email' => $settings->email,
                 'phone' => $settings->phone,
             ],
-            'navbarMenu' => GetMenuItemsAction::run(MenuType::NAVBAR),
-            'categories' => GetCategoriesAction::run(),
+            'navbarMenu' => static fn (): array => GetMenuItemsAction::run(MenuType::NAVBAR),
+            'categories' => GetCategoriesAction::run(...),
             'category' => [
                 'id' => $category->id,
                 'name' => $category->name,
             ],
-            'promos' => GetApprovedPromosByCategoryAction::run($category, $filters),
+            ...GetApprovedPromosByCategoryAction::run($category, $filters, $request->cursor())->toProps(),
             'filters' => $filters,
-            'cities' => GetCitiesAction::run(),
-            'discountFilterOptions' => GetDiscountFilterOptionsAction::run(),
-            'promoTypes' => GetPromoTypesAction::run(),
+            'cities' => GetCitiesAction::run(...),
+            'discountFilterOptions' => GetDiscountFilterOptionsAction::run(...),
+            'promoTypes' => static fn (): array => GetPromoTypesAction::run(),
         ]);
     }
 }

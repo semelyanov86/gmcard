@@ -140,7 +140,7 @@ class PromoRestartTest extends PromoDatabaseTestCase
         $this->assertSkipped($promo, PromoRestartSkipReason::NO_FREE_PLACE);
         $this->assertMoney($this->owner, balance: 10000, ledger: 10000);
         /** @var list<array{id: int, restartNote: string|null}> $completed */
-        $completed = $this->actingAs($this->owner)->get(route('profile'))->assertOk()->inertiaProps('completedPromos');
+        $completed = $this->actingAs($this->owner)->get(route('profile', ['tab' => 'completed']))->assertOk()->inertiaProps('promos');
         $this->assertSame(
             [$promo->id => 'Автоперезапуска не было: по тарифу не нашлось бесплатного места для акции или её показа в баннере. Акцию можно запустить самостоятельно.'],
             array_column($completed, 'restartNote', 'id'),

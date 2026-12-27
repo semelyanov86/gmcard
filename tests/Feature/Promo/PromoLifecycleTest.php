@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Promo;
 
+use App\Enums\ProfileTab;
 use App\Enums\Promo\PromoModerationStatus;
 use App\Models\Category;
 use App\Models\Promo;
@@ -87,7 +88,7 @@ class PromoLifecycleTest extends PromoDatabaseTestCase
 
         $this->travelTo('2027-01-04 12:00:00');
         $this->assertArchived($promo);
-        $this->assertOwnerSees('completedPromos', 'completed', $promo);
+        $this->assertOwnerSees(ProfileTab::COMPLETED, 'completed', $promo);
     }
 
     public function test_completed_promo_leaves_the_active_lists_at_once(): void
@@ -98,7 +99,7 @@ class PromoLifecycleTest extends PromoDatabaseTestCase
         $this->actingAs($this->owner)->post(route('promos.complete', $promo))->assertSessionHas('success', 'Акция завершена');
 
         $this->assertArchived($promo);
-        $this->assertOwnerSees('completedPromos', 'completed', $promo);
+        $this->assertOwnerSees(ProfileTab::COMPLETED, 'completed', $promo);
         $this->assertSame(0, $this->owner->placedPromos()->count());
     }
 
@@ -125,13 +126,13 @@ class PromoLifecycleTest extends PromoDatabaseTestCase
         $promo = $this->createPublishedPromo(['started_at' => '2027-01-02 09:00:00', 'available_till' => '2027-01-03 09:00:00']);
 
         $this->assertNotPublic($promo);
-        $this->assertOwnerSees('activePromos', 'scheduled', $promo);
+        $this->assertOwnerSees(ProfileTab::ACTIVE, 'scheduled', $promo);
         $this->actingAs($this->owner)->post(route('promos.complete', $promo))->assertSessionHas('error');
         $this->assertSame('2027-01-03 09:00:00', $promo->refresh()->available_till?->toDateTimeString());
 
         $this->travelTo('2027-01-02 09:00:00');
         $this->assertActive($promo);
-        $this->assertOwnerSees('activePromos', 'active', $promo);
+        $this->assertOwnerSees(ProfileTab::ACTIVE, 'active', $promo);
     }
 
     public function test_moderator_gets_the_version_that_the_decision_needs(): void
@@ -139,7 +140,7 @@ class PromoLifecycleTest extends PromoDatabaseTestCase
         $promo = $this->submitNewPromo();
         $this->saveForm($promo, isDraft: false);
 
-        $listed = $this->actingAs($this->moderator)->get(route('profile'))->assertOk()->inertiaProps('moderationPromos.0');
+        $listed = $this->actingAs($this->moderator)->get(route('profile', ['tab' => 'moderation']))->assertOk()->inertiaProps('promos.0');
         $this->assertIsArray($listed);
         $this->assertSame($promo->id, $listed['id']);
         $this->assertSame('moderation', $listed['status']);
@@ -379,7 +380,7 @@ class PromoLifecycleTest extends PromoDatabaseTestCase
     {
         $promo = $this->submitNewPromo();
         $this->decide('reject', $promo);
-        $this->assertOwnerSees('rejectedPromos', 'rejected', $promo);
+        $this->assertOwnerSees(ProfileTab::REJECTED, 'rejected', $promo);
 
         $this->saveForm($promo, isDraft: true);
         $promo->refresh();
@@ -518,14 +519,14 @@ class PromoLifecycleTest extends PromoDatabaseTestCase
         return array_column($onHomePage, 'id');
     }
 
-    private function assertOwnerSees(string $list, string $status, Promo $promo): void
+    private function assertOwnerSees(ProfileTab $expectedTab, string $status, Promo $promo): void
     {
-        $profile = $this->actingAs($this->owner)->get(route('profile'))->assertOk();
+        $this->actingAs($this->owner);
 
-        foreach (['activePromos', 'completedPromos', 'draftPromos', 'rejectedPromos'] as $name) {
+        foreach (ProfileTab::OWN_PROMOS as $tab) {
             /** @var list<array{id: int, status: string}> $promos */
-            $promos = $profile->inertiaProps($name);
-            $this->assertSame($name === $list ? [$promo->id => $status] : [], array_column($promos, 'status', 'id'));
+            $promos = $this->get(route('profile', ['tab' => $tab]))->assertOk()->inertiaProps('promos');
+            $this->assertSame($tab === $expectedTab ? [$promo->id => $status] : [], array_column($promos, 'status', 'id'));
         }
     }
 }

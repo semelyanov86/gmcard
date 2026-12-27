@@ -4,48 +4,39 @@ declare(strict_types=1);
 
 namespace App\Actions\Promo;
 
-use App\Data\PromoListItemData;
+use App\Data\PromoCardData;
+use App\Http\Requests\Promo\PromoFilterRequest;
 use App\Models\Promo;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * @method static PromoListItemData[] run(array{city?: int|null, min_discount?: int|null, promo_type?: int|null, search?: string|null} $filters = [])
+ * The home page shows a selection and not the whole catalog, so it has a limit instead of pages.
+ *
+ * @phpstan-import-type PromoFilters from PromoFilterRequest
+ *
+ * @method static list<PromoCardData> run(PromoFilters $filters = [])
  */
 final readonly class GetApprovedPromosForHomeAction
 {
     use AsAction;
 
+    public const int LIMIT = 24;
+
     /**
-     * @param  array{city?: int|null, min_discount?: int|null, promo_type?: int|null, search?: string|null}  $filters
-     * @return PromoListItemData[]
+     * @param  PromoFilters  $filters
+     * @return list<PromoCardData>
      */
     public function handle(array $filters = []): array
     {
-        $query = Promo::query()
+        $promos = Promo::query()
+            ->select(PromoCardData::COLUMNS)
             ->active()
-            ->where('show_on_home', true);
+            ->where('show_on_home', true)
+            ->matching($filters)
+            ->inCatalogOrder()
+            ->take(self::LIMIT)
+            ->get();
 
-        if (! empty($filters['promo_type'])) {
-            $query->ofType((int) $filters['promo_type']);
-        }
-
-        if (! empty($filters['city'])) {
-            $query->whereHas('cities', fn ($q) => $q->where('cities.id', $filters['city']));
-        }
-
-        if (! empty($filters['search'])) {
-            $term = addcslashes($filters['search'], '%_\\');
-            $query->where('name', 'like', '%' . $term . '%');
-        }
-
-        if (! empty($filters['min_discount'])) {
-            $query
-                ->where('discount_currency', 'PCT')
-                ->where('discount_amount', '>=', (float) $filters['min_discount']);
-        }
-
-        $promos = $query->inCatalogOrder()->take(24)->get();
-
-        return PromoListItemData::fromPromos($promos);
+        return PromoCardData::fromPromos($promos);
     }
 }

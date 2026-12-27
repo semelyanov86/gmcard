@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import ModerationPromoActions from '@/components/Moderation/ModerationPromoActions.vue';
 import PromoCard from '@/components/Profile/PromoCard.vue';
+import NextPromosButton from '@/components/Promo/NextPromosButton.vue';
 import { ProfilePromo } from '@/types/promo/ProfilePromo';
 
 interface Props {
@@ -34,5 +35,7 @@ function handleApprove(promo: ProfilePromo): void {
                 <ModerationPromoActions :promo-id="promo.id" :revision="promo.revision" :on-approve="() => handleApprove(promo)" />
             </div>
         </div>
+
+        <NextPromosButton />
     </div>
 </template>

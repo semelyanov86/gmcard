@@ -1,21 +1,32 @@
 <script setup lang="ts">
 import SanatoriumPromotionCard from '@/components/main/SanatoriumPromotionCard.vue';
-import type { ProfilePromo } from '@/types/promo/ProfilePromo';
-import { computed, ref } from 'vue';
+import ShowMoreButton from '@/components/Promo/ShowMoreButton.vue';
+import { useNextPromos } from '@/composables/useNextPromos';
+import type { PromoCardModel } from '@/types/promo/PromoCardModel';
+import { useRemember } from '@inertiajs/vue3';
+import { computed, reactive } from 'vue';
+
+const PORTION = 12;
 
 const props = defineProps<{
-    promos?: ProfilePromo[];
+    promos?: PromoCardModel[];
 }>();
 
-const visibleCount = ref(12);
+const { hasNext, isLoading, loadNext } = useNextPromos();
+/** Kept in the browser history, so a return from a promo shows as many cards as before */
+const shown = useRemember(reactive({ count: PORTION }), 'shownPromos') as { count: number };
 const allPromos = computed(() => props.promos ?? []);
-const featuredPromos = computed(() => allPromos.value.slice(0, visibleCount.value));
-const hasMore = computed(() => allPromos.value.length > featuredPromos.value.length);
+const shownPromos = computed(() => allPromos.value.slice(0, shown.count));
+const hasMore = computed(() => allPromos.value.length > shownPromos.value.length || hasNext.value);
 
-const loadMore = () => {
-    if (!hasMore.value) return;
-    visibleCount.value += 12;
-};
+/** The home page gets its whole selection at once, a category asks the server for the next portion */
+function showMore(): void {
+    shown.count += PORTION;
+
+    if (allPromos.value.length < shown.count) {
+        loadNext();
+    }
+}
 </script>
 
 <template>
@@ -23,13 +34,10 @@ const loadMore = () => {
     <div class="mt-6 mb-12 flex w-full flex-col">
         <h3 class="popular-title font-bold text-white">Популярные акции</h3>
         <div class="flex flex-wrap justify-between">
-            <SanatoriumPromotionCard v-for="promo in featuredPromos" :key="promo.id" :promo="promo" />
+            <SanatoriumPromotionCard v-for="promo in shownPromos" :key="promo.id" :promo="promo" />
         </div>
         <div v-if="hasMore" class="mt-16 flex items-center justify-center">
-            <button class="popular-more-button flex items-center justify-center rounded-md text-center" type="button" @click="loadMore">
-                Показать еще
-                <img src="/images/png/images/spiner.png" class="ml-4 h-[16px] w-[16px]" alt="loading" />
-            </button>
+            <ShowMoreButton :is-loading="isLoading" @click="showMore" />
         </div>
         <div class="mt-12 h-px w-full bg-white opacity-10"></div>
     </div>
@@ -38,16 +46,5 @@ const loadMore = () => {
 <style scoped>
 .popular-title {
     font-size: 34px;
-}
-
-.popular-more-button {
-    height: 55px;
-    width: 449px;
-    background-color: #f9d914;
-}
-
-.popular-more-button:focus-visible {
-    outline: 2px solid #f9d914;
-    outline-offset: 2px;
 }
 </style>

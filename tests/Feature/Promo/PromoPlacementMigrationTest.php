@@ -90,7 +90,7 @@ class PromoPlacementMigrationTest extends TestCase
 
         $this->assertSame([$published->id], array_column((array) $this->get(route('main'))->assertOk()->inertiaProps('promos'), 'id'));
         $this->get(route('promo.show', $published))->assertOk();
-        $this->actingAs($published->user()->sole())->get(route('profile'))->assertOk();
+        $this->actingAs($published->user()->sole())->get(route('profile', ['tab' => 'active']))->assertOk();
         $this->get(route('promos.edit', $published))->assertOk();
     }
 

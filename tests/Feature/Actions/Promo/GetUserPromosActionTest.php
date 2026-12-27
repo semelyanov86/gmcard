@@ -6,6 +6,7 @@ namespace Tests\Feature\Actions\Promo;
 
 use App\Actions\Promo\GetUserPromosAction;
 use App\Data\PromoListItemData;
+use App\Enums\ProfileTab;
 use App\Enums\Promo\PromoModerationStatus;
 use App\Models\Promo;
 use App\Models\User;
@@ -13,35 +14,36 @@ use Tests\PromoDatabaseTestCase;
 
 class GetUserPromosActionTest extends PromoDatabaseTestCase
 {
-    public function test_groups_promos_by_status(): void
+    public function test_groups_promos_by_status_and_shows_new_ones_first(): void
     {
         /** @var User $user */
         $user = User::factory()->create();
+        Promo::factory()->active()->create();
 
         $expected = [
-            'activePromos' => [$this->createPromo($user, 'active'), $this->createPromo($user, 'scheduled')],
-            'completedPromos' => [$this->createPromo($user, 'completed')],
-            'draftPromos' => [$this->createPromo($user, 'draft')],
-            'pendingPromos' => [$this->createPromo($user, 'pending')],
-            'rejectedPromos' => [$this->createPromo($user, 'rejected')],
+            'active' => [$this->createPromo($user, 'active'), $this->createPromo($user, 'scheduled')],
+            'completed' => [$this->createPromo($user, 'completed')],
+            'drafts' => [$this->createPromo($user, 'draft')],
+            'pending' => [$this->createPromo($user, 'pending')],
+            'rejected' => [$this->createPromo($user, 'rejected')],
         ];
 
-        $result = GetUserPromosAction::run($user);
+        foreach ($expected as $tab => $ids) {
+            $page = GetUserPromosAction::run($user, ProfileTab::from($tab));
 
-        $this->assertEquals($expected, array_map(static fn (array $promos): array => array_column($promos, 'id'), $result));
+            $this->assertSame(array_reverse($ids), array_column($page->promos, 'id'), $tab);
+            $this->assertNull($page->nextCursor, $tab);
+        }
     }
 
-    public function test_returns_empty_arrays_when_no_promos(): void
+    public function test_returns_empty_lists_when_no_promos(): void
     {
         /** @var User $user */
         $user = User::factory()->create();
 
-        $result = GetUserPromosAction::run($user);
-
-        $this->assertEmpty($result['activePromos']);
-        $this->assertEmpty($result['completedPromos']);
-        $this->assertEmpty($result['draftPromos']);
-        $this->assertEmpty($result['pendingPromos']);
+        foreach (ProfileTab::OWN_PROMOS as $tab) {
+            $this->assertSame([], GetUserPromosAction::run($user, $tab)->promos, $tab->value);
+        }
     }
 
     public function test_maps_to_promo_list_item_data(): void
@@ -56,10 +58,10 @@ class GetUserPromosActionTest extends PromoDatabaseTestCase
             'description' => 'Test description',
         ]);
 
-        $result = GetUserPromosAction::run($user);
+        $promos = GetUserPromosAction::run($user, ProfileTab::ACTIVE)->promos;
 
-        $this->assertCount(1, $result['activePromos']);
-        $firstActivePromo = $result['activePromos'][0];
+        $this->assertCount(1, $promos);
+        $firstActivePromo = $promos[0];
         $this->assertInstanceOf(PromoListItemData::class, $firstActivePromo);
         $this->assertEquals($promo->id, $firstActivePromo->id);
         $this->assertEquals('Test Promo', $firstActivePromo->name);

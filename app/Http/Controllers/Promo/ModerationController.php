@@ -10,6 +10,7 @@ use App\Data\ApprovePromoData;
 use App\Data\RejectPromoData;
 use App\Http\Controllers\Controller;
 use App\Data\Modals\RejectPromoModalData;
+use App\Enums\ProfileTab;
 use App\Enums\Promo\PromoState;
 use App\Http\Requests\Promo\ApprovePromoRequest;
 use App\Http\Requests\Promo\RejectPromoRequest;
@@ -25,7 +26,7 @@ class ModerationController extends Controller
         $revision = filter_var($request->query('revision'), FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE);
 
         return new Modal('Modals/RejectPromoModal', RejectPromoModalData::fromPromo($promo, $revision)->toArray())
-            ->baseRoute('profile');
+            ->baseRoute('profile', ['tab' => ProfileTab::MODERATION]);
     }
 
     public function approve(Promo $promo, ApprovePromoRequest $request): RedirectResponse
@@ -59,7 +60,7 @@ class ModerationController extends Controller
             'message' => $request->validated()['message'] ?? null,
         ]));
 
-        return to_route('profile')
+        return to_route('profile', ['tab' => ProfileTab::MODERATION])
             ->with('success', 'Акция отклонена');
     }
 }

@@ -17,6 +17,7 @@ use App\Data\CreatePromoData;
 use App\Data\PremiumOptionsAccessData;
 use App\Data\PromoFormData;
 use App\Enums\MenuType;
+use App\Enums\ProfileTab;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Promo\UpdatePromoRequest;
 use App\Models\Promo;
@@ -95,7 +96,7 @@ class PromoController extends Controller
     {
         CompletePromoAction::run($promo);
 
-        return to_route('profile')
+        return to_route('profile', ['tab' => ProfileTab::ACTIVE])
             ->with('success', 'Акция завершена');
     }
 }

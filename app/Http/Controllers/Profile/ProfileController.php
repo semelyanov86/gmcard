@@ -5,36 +5,48 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Profile;
 
 use App\Actions\Category\GetCategoriesAction;
-use App\Actions\City\GetCitiesAction;
 use App\Actions\Menu\GetMenuItemsAction;
+use App\Actions\Promo\CountProfilePromosAction;
 use App\Actions\Promo\GetPendingPromosAction;
 use App\Actions\Promo\GetUserPromosAction;
 use App\Data\ProfileData;
+use App\Data\PromoPageData;
 use App\Enums\MenuType;
+use App\Enums\ProfileTab;
 use App\Http\Controllers\Controller;
-use App\Models\Promo;
+use App\Http\Requests\Profile\ProfileRequest;
+use App\Models\City;
 use App\Settings\GeneralSettings;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class ProfileController extends Controller
 {
-    public function index(GeneralSettings $settings): Response
+    public function index(ProfileRequest $request, GeneralSettings $settings): Response
     {
         $user = auth()->user();
         assert($user !== null);
 
+        $tab = $request->tab();
+        $page = match ($tab) {
+            ProfileTab::PROFILE => new PromoPageData(),
+            ProfileTab::MODERATION => GetPendingPromosAction::run($request->cursor()),
+            default => GetUserPromosAction::run($user, $tab, $request->cursor()),
+        };
+
+        // Another tab asks only for its promos and the counters, so the rest is counted only when the page needs it.
         return Inertia::render('Profile/Profile', [
             'contact' => [
                 'email' => $settings->email,
                 'phone' => $settings->phone,
             ],
-            'categories' => GetCategoriesAction::run(),
-            'navbarMenu' => GetMenuItemsAction::run(MenuType::NAVBAR),
-            'profile' => ProfileData::fromModel($user),
-            ...GetUserPromosAction::run($user),
-            'moderationPromos' => $user->can('moderate', Promo::class) ? GetPendingPromosAction::run() : [],
-            'cities' => GetCitiesAction::run(),
+            'categories' => GetCategoriesAction::run(...),
+            'navbarMenu' => static fn (): array => GetMenuItemsAction::run(MenuType::NAVBAR),
+            'profile' => static fn (): ProfileData => ProfileData::fromModel($user),
+            'cityName' => static fn (): ?string => City::query()->find($user->city, ['name'])?->name,
+            'tab' => $tab,
+            'tabCounts' => static fn (): array => CountProfilePromosAction::run($user),
+            ...$page->toProps(),
         ]);
     }
 }

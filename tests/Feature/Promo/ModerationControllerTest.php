@@ -42,7 +42,7 @@ class ModerationControllerTest extends PromoDatabaseTestCase
         $response = $this->actingAs($moderator)->get(route('moderation.promos.reject-form', $promo));
 
         $response->assertOk();
-        $response->assertModal('Modals/RejectPromoModal', route('profile', absolute: false));
+        $response->assertModal('Modals/RejectPromoModal', route('profile', ['tab' => 'moderation'], absolute: false));
     }
 
     public function test_reject_form_requires_moderation_permission(): void

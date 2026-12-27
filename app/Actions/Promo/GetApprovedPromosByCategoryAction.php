@@ -4,59 +4,36 @@ declare(strict_types=1);
 
 namespace App\Actions\Promo;
 
-use App\Data\PromoListItemData;
+use App\Data\PromoCardData;
+use App\Data\PromoPageData;
+use App\Http\Requests\Promo\PromoFilterRequest;
 use App\Models\Category;
 use App\Models\Promo;
 use Lorisleiva\Actions\Concerns\AsAction;
 
+/**
+ * @phpstan-import-type PromoFilters from PromoFilterRequest
+ *
+ * @method static PromoPageData run(Category $category, PromoFilters $filters = [], ?string $cursor = null)
+ */
 final readonly class GetApprovedPromosByCategoryAction
 {
     use AsAction;
 
     /**
-     * @param  array{city?: int|null, min_discount?: int|null, promo_type?: int|null, search?: string|null}  $filters
-     * @return list<PromoListItemData>
+     * @param  PromoFilters  $filters
      */
-    public function handle(Category $category, array $filters = []): array
+    public function handle(Category $category, array $filters = [], ?string $cursor = null): PromoPageData
     {
-        /** @var list<int> $categoryIds */
-        $categoryIds = $category->descendants()
-            ->get()
-            ->pluck('id')
-            ->prepend($category->id)
-            ->unique()
-            ->values()
-            ->all();
+        $categoryIds = Category::query()->whereDescendantOrSelf($category)->pluck('id');
 
-        if ($categoryIds === []) {
-            return [];
-        }
-
-        $query = Promo::query()
+        $promos = Promo::query()
+            ->select(PromoCardData::COLUMNS)
             ->active()
-            ->whereHas('categories', fn ($q) => $q->whereIn('category_id', $categoryIds));
+            ->whereHas('categories', static fn ($query) => $query->whereIn('category_id', $categoryIds))
+            ->matching($filters)
+            ->inCatalogOrder();
 
-        if (! empty($filters['promo_type'])) {
-            $query->ofType((int) $filters['promo_type']);
-        }
-
-        if (! empty($filters['city'])) {
-            $query->whereHas('cities', fn ($q) => $q->where('cities.id', $filters['city']));
-        }
-
-        if (! empty($filters['search'])) {
-            $term = addcslashes($filters['search'], '%_\\');
-            $query->where('name', 'like', '%' . $term . '%');
-        }
-
-        if (! empty($filters['min_discount'])) {
-            $query
-                ->where('discount_currency', 'PCT')
-                ->where('discount_amount', '>=', (float) $filters['min_discount']);
-        }
-
-        $promos = $query->inCatalogOrder()->get();
-
-        return PromoListItemData::fromPromos($promos);
+        return PaginatePromosAction::run($promos, $cursor, PromoCardData::fromPromos(...));
     }
 }

@@ -22,18 +22,19 @@ class MainController extends Controller
     {
         $filters = $request->filters();
 
+        // A change of a filter asks only for the promos, so the rest is counted only when the page needs it.
         return Inertia::render('MainPage', [
-            'categories' => GetCategoriesAction::run(),
-            'navbarMenu' => GetMenuItemsAction::run(MenuType::NAVBAR),
+            'categories' => GetCategoriesAction::run(...),
+            'navbarMenu' => static fn (): array => GetMenuItemsAction::run(MenuType::NAVBAR),
             'contact' => [
                 'email' => $settings->email,
                 'phone' => $settings->phone,
             ],
             'promos' => GetApprovedPromosForHomeAction::run($filters),
             'filters' => $filters,
-            'cities' => GetCitiesAction::run(),
-            'discountFilterOptions' => GetDiscountFilterOptionsAction::run(),
-            'promoTypes' => GetPromoTypesAction::run(),
+            'cities' => GetCitiesAction::run(...),
+            'discountFilterOptions' => GetDiscountFilterOptionsAction::run(...),
+            'promoTypes' => static fn (): array => GetPromoTypesAction::run(),
         ]);
     }
 }

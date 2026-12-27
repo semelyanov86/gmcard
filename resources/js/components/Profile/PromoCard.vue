@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Tooltip from '@/components/Profile/Tooltip.vue';
+import { photoPathUrl } from '@/lib/promoGallery';
 import { ProfilePromo } from '@/types/promo/ProfilePromo';
 import dayjs from 'dayjs';
 import { computed } from 'vue';
@@ -8,19 +9,7 @@ const props = defineProps<{
     promo: ProfilePromo;
 }>();
 
-function resolveStorageUrl(path: string): string {
-    return path.startsWith('http') ? path : `/storage/${path}`;
-}
-
-const coverUrl = computed(() => {
-    if (props.promo.photos?.length) {
-        return resolveStorageUrl(props.promo.photos[0]);
-    }
-    if (props.promo.img && props.promo.img.trim() !== '') {
-        return resolveStorageUrl(props.promo.img);
-    }
-    return '/images/png/profile/product6.png';
-});
+const coverUrl = computed(() => (props.promo.img?.trim() ? photoPathUrl(props.promo.img) : '/images/png/profile/product6.png'));
 
 const promoBadgeIcon = computed(() => props.promo.promoTypeIcon || '');
 

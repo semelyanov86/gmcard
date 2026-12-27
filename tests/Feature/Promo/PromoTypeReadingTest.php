@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Promo;
 
 use App\Actions\Promo\GetUserPromosAction;
+use App\Enums\ProfileTab;
 use App\Enums\Promo\PromoModerationStatus;
 use App\Enums\PromoType as PromoTypeEnum;
 use App\Models\Category;
@@ -59,15 +60,14 @@ class PromoTypeReadingTest extends PromoDatabaseTestCase
         $named = $this->createPromo($owner, null, $name);
         $both = $this->createPromo($owner, $this->type($type)->id, $name);
 
-        $profile = $this->actingAs($owner)->get(route('profile'))->assertOk();
+        $profile = $this->actingAs($owner)->get(route('profile', ['tab' => 'drafts']))->assertOk();
 
         /** @var list<array<string, mixed>> $drafts */
-        $drafts = $profile->inertiaProps('draftPromos');
+        $drafts = $profile->inertiaProps('promos');
         $this->assertCount(3, $drafts);
 
         foreach ($drafts as $draft) {
             $this->assertSame($name, $draft['type']);
-            $this->assertSame($this->type($type)->id, $draft['promoTypeId']);
             $this->assertSame("/storage/promo-types/{$code}.png", $draft['promoTypeIcon']);
         }
 
@@ -86,10 +86,10 @@ class PromoTypeReadingTest extends PromoDatabaseTestCase
         $owner = $this->createOwner();
         $promo = $this->createPromo($owner, $this->type(PromoTypeEnum::CASHBACK)->id, 'Купон', ['discount' => '5%']);
 
-        $profile = $this->actingAs($owner)->get(route('profile'))->assertOk();
+        $profile = $this->actingAs($owner)->get(route('profile', ['tab' => 'drafts']))->assertOk();
         $form = $this->get(route('promos.edit', $promo))->assertOk();
 
-        $this->assertSame('Кэшбэк', $profile->inertiaProps('draftPromos.0.type'));
+        $this->assertSame('Кэшбэк', $profile->inertiaProps('promos.0.type'));
         $this->assertSame(['amount' => 5, 'currency' => '%'], $form->inertiaProps('promo.cashback'));
         $this->assertNull($form->inertiaProps('promo.discount'));
         $this->assertDatabaseHas('promos', ['id' => $promo->id, 'type' => 'Купон']);
@@ -101,11 +101,11 @@ class PromoTypeReadingTest extends PromoDatabaseTestCase
         $type = PromoType::factory()->createOne(['name' => 'Розыгрыш', 'icon' => 'promo-types/raffle.png']);
         $promo = $this->createPromo($owner, $type->id, null);
 
-        $profile = $this->actingAs($owner)->get(route('profile'))->assertOk();
+        $profile = $this->actingAs($owner)->get(route('profile', ['tab' => 'drafts']))->assertOk();
         $form = $this->get(route('promos.edit', $promo))->assertOk();
 
-        $this->assertSame('Розыгрыш', $profile->inertiaProps('draftPromos.0.type'));
-        $this->assertSame('/storage/promo-types/raffle.png', $profile->inertiaProps('draftPromos.0.promoTypeIcon'));
+        $this->assertSame('Розыгрыш', $profile->inertiaProps('promos.0.type'));
+        $this->assertSame('/storage/promo-types/raffle.png', $profile->inertiaProps('promos.0.promoTypeIcon'));
         $this->assertSame($type->id, $form->inertiaProps('promo.promo_type_id'));
     }
 
@@ -115,11 +115,11 @@ class PromoTypeReadingTest extends PromoDatabaseTestCase
         $owner = $this->createOwner();
         $promo = $this->createPromo($owner, null, $name);
 
-        $profile = $this->actingAs($owner)->get(route('profile'))->assertOk();
+        $profile = $this->actingAs($owner)->get(route('profile', ['tab' => 'drafts']))->assertOk();
         $form = $this->get(route('promos.edit', $promo))->assertOk();
 
-        $this->assertSame($shownName, $profile->inertiaProps('draftPromos.0.type'));
-        $this->assertNull($profile->inertiaProps('draftPromos.0.promoTypeIcon'));
+        $this->assertSame($shownName, $profile->inertiaProps('promos.0.type'));
+        $this->assertNull($profile->inertiaProps('promos.0.promoTypeIcon'));
         $this->assertNull($form->inertiaProps('promo.promo_type_id'));
         $this->assertDatabaseHas('promos', ['id' => $promo->id, 'promo_type_id' => null, 'type' => $name]);
     }
@@ -130,22 +130,24 @@ class PromoTypeReadingTest extends PromoDatabaseTestCase
         $this->createPromo($owner, null, 'Подарок');
         DB::table('promo_types')->where('code', 'gift')->delete();
 
-        $profile = $this->actingAs($owner)->get(route('profile'))->assertOk();
+        $profile = $this->actingAs($owner)->get(route('profile', ['tab' => 'drafts']))->assertOk();
 
-        $this->assertSame('Подарок', $profile->inertiaProps('draftPromos.0.type'));
-        $this->assertNull($profile->inertiaProps('draftPromos.0.promoTypeId'));
+        $this->assertSame('Подарок', $profile->inertiaProps('promos.0.type'));
+        $this->assertNull($profile->inertiaProps('promos.0.promoTypeIcon'));
     }
 
     public function test_number_of_queries_does_not_depend_on_the_number_of_old_promos(): void
     {
         $owner = $this->createOwner();
-        $this->createPromo($owner, null, 'Купон');
-        $this->createPromo($owner, null, 'Распродажа');
+        // The photos are read only for promos without a cover.
+        $withoutCover = ['img' => null];
+        $this->createPromo($owner, null, 'Купон', $withoutCover);
+        $this->createPromo($owner, null, 'Распродажа', $withoutCover);
         $queriesForTwo = $this->countQueriesOfTheProfile($owner);
 
         foreach (PromoTypeEnum::cases() as $type) {
-            $this->createPromo($owner, null, $type->label());
-            $this->createPromo($owner, null, 'Распродажа');
+            $this->createPromo($owner, null, $type->label(), $withoutCover);
+            $this->createPromo($owner, null, 'Распродажа', $withoutCover);
         }
 
         $this->assertSame($queriesForTwo, $this->countQueriesOfTheProfile($owner));
@@ -230,7 +232,7 @@ class PromoTypeReadingTest extends PromoDatabaseTestCase
     {
         DB::enableQueryLog();
         DB::flushQueryLog();
-        GetUserPromosAction::run($owner);
+        GetUserPromosAction::run($owner, ProfileTab::DRAFTS);
 
         return count(DB::getQueryLog());
     }
