@@ -13,6 +13,7 @@ use App\Models\Promo;
 use App\Models\PromoActionButton;
 use App\Models\PromoType;
 use App\Models\User;
+use App\ValueObjects\MoneyValueObject;
 use Filament\Actions\DeleteAction;
 use Illuminate\Support\Facades\DB;
 use Livewire\Features\SupportTesting\Testable;
@@ -137,6 +138,49 @@ class PromoAdminTypeTest extends PromoDatabaseTestCase
             'discount_amount' => null,
             'discount_currency' => null,
         ]);
+    }
+
+    public function test_change_of_the_type_clears_the_other_fields_that_the_new_type_has_not(): void
+    {
+        $promo = $this->createPromo(PromoTypeEnum::SIMPLE, [
+            'code' => 'SYNTH',
+            'simple_action_button_id' => PromoActionButton::factory()->createOne()->id,
+            'free_delivery' => true,
+            'free_delivery_from' => MoneyValueObject::fromCents(100000),
+        ]);
+
+        Livewire::test(EditPromo::class, ['record' => $promo->id])
+            ->fillForm(['promo_type_id' => $this->type(PromoTypeEnum::GIFT)->id])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->assertDatabaseHas('promos', [
+            'id' => $promo->id,
+            'code' => null,
+            'simple_action_button_id' => null,
+            'free_delivery' => true,
+            'free_delivery_from' => 100000,
+        ]);
+
+        Livewire::test(EditPromo::class, ['record' => $promo->id])
+            ->fillForm(['promo_type_id' => $this->type(PromoTypeEnum::CASHBACK)->id])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->assertDatabaseHas('promos', ['id' => $promo->id, 'free_delivery' => false, 'free_delivery_from' => 0]);
+    }
+
+    public function test_discount_entered_in_the_admin_panel_is_found_by_the_filter(): void
+    {
+        $this->create($this->createOwner(), $this->type(PromoTypeEnum::SIMPLE)->id, ['discount' => 'до 50%'])->assertHasNoFormErrors();
+        $created = Promo::query()->sole();
+        $changed = $this->createPromo(PromoTypeEnum::SIMPLE, ['discount' => '10%', 'discount_amount' => 10, 'discount_currency' => 'PCT']);
+
+        Livewire::test(EditPromo::class, ['record' => $changed->id])
+            ->fillForm(['discount' => '1 500₽'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('promos', ['id' => $created->id, 'discount' => 'до 50%', 'discount_amount' => 50, 'discount_currency' => 'PCT']);
+        $this->assertDatabaseHas('promos', ['id' => $changed->id, 'discount' => '1 500₽', 'discount_amount' => 1500, 'discount_currency' => 'RUB']);
     }
 
     public function test_change_to_a_type_with_a_cashback_keeps_the_discount_as_the_cashback(): void

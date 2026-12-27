@@ -6,7 +6,6 @@ namespace App\Http\Requests\Promo;
 
 use App\Data\CreatePromoData;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rules\RequiredIf;
 use Override;
 
 /**
@@ -37,7 +36,7 @@ class PreviewPromoRequest extends UpdatePromoRequest
         foreach (self::OPTIONAL_FIELDS as $field) {
             $rules[$field] = [
                 'nullable',
-                ...array_filter($rules[$field], static fn (mixed $rule): bool => $rule !== 'required' && ! $rule instanceof RequiredIf),
+                ...array_filter($rules[$field], static fn (mixed $rule): bool => $rule !== 'required'),
             ];
         }
 

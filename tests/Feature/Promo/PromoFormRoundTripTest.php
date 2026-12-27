@@ -8,6 +8,7 @@ use App\Models\Address;
 use App\Models\Organisation;
 use App\Models\Promo;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\PromoDatabaseTestCase;
 
@@ -60,6 +61,31 @@ class PromoFormRoundTripTest extends PromoDatabaseTestCase
                 'minimum_order_amount',
                 'Минимальная сумма заказа не больше 1000000000 ₽.',
             ],
+            'delivery sum that does not fit into kopecks' => [
+                ['free_delivery' => true, 'free_delivery_from' => PHP_INT_MAX],
+                'free_delivery_from',
+                'Сумма для бесплатной доставки не больше 1000000000 ₽.',
+            ],
+            'discount longer than the column' => [
+                ['discount' => ['amount' => 100000000, 'currency' => '₽']],
+                'discount.amount',
+                'Размер скидки не больше 99999999.',
+            ],
+            'discount with an exponent' => [
+                ['discount' => ['amount' => '1e3', 'currency' => '₽']],
+                'discount.amount',
+                'Укажите размер скидки цифрами, например 10 или 12.5.',
+            ],
+            'discount with a minus before zero' => [
+                ['discount' => ['amount' => '-0', 'currency' => '%']],
+                'discount.amount',
+                'Укажите размер скидки цифрами, например 10 или 12.5.',
+            ],
+            'category that is not a number' => [
+                ['category_ids' => ['abc']],
+                'category_ids.0',
+                'Одна из выбранных категорий указана некорректно.',
+            ],
         ];
     }
 
@@ -107,6 +133,22 @@ class PromoFormRoundTripTest extends PromoDatabaseTestCase
         $this->assertSame($before['addresses'], $after['addresses']);
         $this->assertDatabaseCount('addresses', 2);
         $this->assertDatabaseCount('address_promo', 2);
+    }
+
+    /**
+     * The form shows whole roubles, an administrator can store kopecks.
+     */
+    public function test_kopecks_from_the_admin_panel_stay_until_the_owner_changes_the_sum(): void
+    {
+        $user = $this->createOwner();
+        $promo = $this->createPromo($user, ['minimum_order_amount' => 500, 'free_delivery' => true, 'free_delivery_from' => 1000]);
+        DB::table('promos')->where('id', $promo->id)->update(['sales_order_from' => 50050, 'free_delivery_from' => 99990]);
+
+        $this->saveForm($user, $promo, ['title' => 'Новое название']);
+        $this->assertDatabaseHas('promos', ['id' => $promo->id, 'sales_order_from' => 50050, 'free_delivery_from' => 99990]);
+
+        $this->saveForm($user, $promo, ['minimum_order_amount' => 502, 'free_delivery_from' => 900]);
+        $this->assertDatabaseHas('promos', ['id' => $promo->id, 'sales_order_from' => 50200, 'free_delivery_from' => 90000]);
     }
 
     public function test_address_without_phone_is_saved(): void

@@ -9,19 +9,20 @@ use App\Models\PromoActionButton;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * @method static PromoActionButtonData[] run()
+ * @method static PromoActionButtonData[] run(int|null $currentId = null)
  */
 final readonly class GetPromoActionButtonsAction
 {
     use AsAction;
 
     /**
+     * @param  int|null  $currentId  The text of the edited promo
      * @return PromoActionButtonData[]
      */
-    public function handle(): array
+    public function handle(?int $currentId = null): array
     {
         $items = PromoActionButton::query()
-            ->where('is_active', true)
+            ->available($currentId)
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get(['id', 'title']);

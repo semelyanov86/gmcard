@@ -60,6 +60,14 @@ class UpdatePromoRequest extends CreatePromoRequest
     }
 
     #[Override]
+    protected function currentActionButtonId(): ?int
+    {
+        $promo = $this->route('promo');
+
+        return $promo instanceof Promo ? $promo->simple_action_button_id : null;
+    }
+
+    #[Override]
     protected function storedPhones(): array
     {
         $promo = $this->route('promo');

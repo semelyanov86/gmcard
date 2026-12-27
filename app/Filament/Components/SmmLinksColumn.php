@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Components;
 
+use App\Models\Promo;
 use Filament\Tables\Columns\TextColumn;
 
 final class SmmLinksColumn
@@ -11,25 +12,22 @@ final class SmmLinksColumn
     public static function make(string $name): TextColumn
     {
         return TextColumn::make($name)
-            ->formatStateUsing(fn ($state) => self::format($state, ', '))
-            ->tooltip(fn ($state) => self::format($state, "\n", emptyText: null));
+            ->state(static fn (Promo $record): array => self::describe($record))
+            ->placeholder('-')
+            ->tooltip(static fn (Promo $record): ?string => implode("\n", self::describe($record)) ?: null);
     }
 
     /**
-     * @param  array<string,string>|string|null  $state
+     * @return list<string>
      */
-    private static function format(mixed $state, string $separator, ?string $emptyText = '-'): ?string
+    private static function describe(Promo $promo): array
     {
-        if (! is_array($state)) {
-            return is_string($state) ? $state : null;
+        $rows = [];
+
+        foreach (array_filter($promo->socialLinks()) as $network => $links) {
+            $rows[] = $network . ': ' . implode(', ', $links);
         }
 
-        if ($state === []) {
-            return $emptyText;
-        }
-
-        return collect($state)
-            ->map(fn (string $value, string $key) => sprintf('%s: %s', $key, $value))
-            ->implode($separator);
+        return $rows;
     }
 }

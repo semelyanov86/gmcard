@@ -77,6 +77,7 @@ class CreatePromoRequestTest extends PromoDatabaseTestCase
     public function test_discount_amount_is_numeric(): void
     {
         $validator = $this->makeValidator([
+            'promo_type_id' => $this->type(PromoTypeEnum::SIMPLE)->id,
             'discount' => ['amount' => 'not-numeric', 'currency' => '%'],
         ]);
 
@@ -84,6 +85,7 @@ class CreatePromoRequestTest extends PromoDatabaseTestCase
         $this->assertArrayHasKey('discount.amount', $validator->errors()->toArray());
 
         $validator = $this->makeValidator([
+            'promo_type_id' => $this->type(PromoTypeEnum::SIMPLE)->id,
             'discount' => ['amount' => 50.5, 'currency' => '%'],
         ]);
 
@@ -93,6 +95,7 @@ class CreatePromoRequestTest extends PromoDatabaseTestCase
     public function test_cashback_amount_is_numeric(): void
     {
         $validator = $this->makeValidator([
+            'promo_type_id' => $this->type(PromoTypeEnum::CASHBACK)->id,
             'cashback' => ['amount' => 'not-numeric', 'currency' => '%'],
         ]);
 
@@ -100,6 +103,7 @@ class CreatePromoRequestTest extends PromoDatabaseTestCase
         $this->assertArrayHasKey('cashback.amount', $validator->errors()->toArray());
 
         $validator = $this->makeValidator([
+            'promo_type_id' => $this->type(PromoTypeEnum::CASHBACK)->id,
             'cashback' => ['amount' => 10.25, 'currency' => '%'],
         ]);
 

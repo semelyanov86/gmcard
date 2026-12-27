@@ -34,7 +34,7 @@ class PromoFactory extends Factory
             'description' => fake()->paragraph(3),
             'extra_conditions' => fake()->paragraph(2),
             'video_link' => fake()->optional(0.3)->url(),
-            'smm_links' => fake()->optional(0.6)->randomElements(['facebook.com', 'instagram.com', 'vk.com', 'telegram.me'], 2),
+            'smm_links' => fake()->optional(0.6)->passthrough(['vk' => ['https://vk.com/synthetic'], 'tel' => ['https://t.me/synthetic']]),
             'days_availability' => fake()->randomElements(Weekday::values(), 5),
             'availabe_from' => fake()->dateTimeBetween('-1 month', '+1 month'),
             'daily_start_time' => sprintf('%02d:%02d', fake()->numberBetween(0, 11), fake()->numberBetween(0, 59)),

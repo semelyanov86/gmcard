@@ -9,12 +9,15 @@ use App\Data\PremiumOptionsData;
 use App\Enums\PromoTypeField;
 use App\Enums\Weekday;
 use App\Models\Promo;
+use App\Models\PromoActionButton;
 use App\Models\PromoType;
 use App\Services\Content\RichText;
 use App\ValueObjects\PhoneNumberValueObject;
+use App\ValueObjects\PromoDiscountValueObject;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\ExcludeUnless;
 use Override;
 
 class CreatePromoRequest extends FormRequest
@@ -33,6 +36,16 @@ class CreatePromoRequest extends FormRequest
         ];
     }
 
+    /**
+     * Only plain digits: "1e3" is a number too, but not an amount of money.
+     *
+     * @return list<string>
+     */
+    private static function discountAmountRules(): array
+    {
+        return ['nullable', 'numeric', 'min:0', 'max:' . PromoDiscountValueObject::MAX_AMOUNT, 'regex:/^\d+(\.\d+)?$/'];
+    }
+
     public function authorize(): bool
     {
         return auth()->check();
@@ -47,7 +60,10 @@ class CreatePromoRequest extends FormRequest
         $scheduleIsOn = $this->boolean('schedule.enabled');
         $hoursAreOn = $scheduleIsOn && $this->boolean('schedule.timeRange.enabled');
 
+        // The form keeps what was entered before the type was changed. Nobody sees those fields, so they are neither
+        // checked nor saved.
         $type = PromoType::query()->find($this->integer('promo_type_id'));
+        $onlyWith = static fn (PromoTypeField $field): ExcludeUnless => Rule::excludeUnless($type?->hasField($field) ?? false);
 
         return [
             'promo_type_id' => [
@@ -55,29 +71,21 @@ class CreatePromoRequest extends FormRequest
                 'integer',
                 Rule::in(PromoType::query()->available($this->currentPromoTypeId())->pluck('id')),
             ],
-            'discount' => [
-                'nullable',
-                'array',
-                Rule::requiredIf($type?->hasField(PromoTypeField::DISCOUNT) ?? false),
-            ],
-            'discount.amount' => ['nullable', 'numeric', 'min:0'],
+            'discount' => [$onlyWith(PromoTypeField::DISCOUNT), 'required', 'array'],
+            'discount.amount' => self::discountAmountRules(),
             'discount.currency' => ['nullable', 'string', Rule::in(['%', '₽'])],
-            'cashback' => [
-                'nullable',
-                'array',
-                Rule::requiredIf($type?->hasField(PromoTypeField::CASHBACK) ?? false),
-            ],
-            'cashback.amount' => ['nullable', 'numeric', 'min:0'],
+            'cashback' => [$onlyWith(PromoTypeField::CASHBACK), 'required', 'array'],
+            'cashback.amount' => self::discountAmountRules(),
             'cashback.currency' => ['nullable', 'string', Rule::in(['%', '₽'])],
             'category_ids' => ['required', 'array', 'min:1'],
-            'category_ids.*' => ['required', 'string', 'exists:categories,id'],
+            'category_ids.*' => ['required', 'integer', 'exists:categories,id'],
             'title' => ['required', 'string', 'max:64'],
             'description' => ['required', 'string', $this->fitsTextColumn()],
             'conditions' => ['nullable', 'string', $this->fitsTextColumn()],
             'minimum_order_amount' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
-            'promo_code' => ['nullable', 'string', 'max:255'],
-            'free_delivery' => ['boolean'],
-            'free_delivery_from' => ['nullable', 'integer', 'min:0'],
+            'promo_code' => [$onlyWith(PromoTypeField::PROMO_CODE), 'nullable', 'string', 'max:255'],
+            'free_delivery' => [$onlyWith(PromoTypeField::FREE_DELIVERY), 'boolean'],
+            'free_delivery_from' => [$onlyWith(PromoTypeField::FREE_DELIVERY), 'nullable', 'integer', 'min:0', 'max:1000000000'],
             ...self::placementRules(Promo::MAX_PLACEMENT_DAYS),
             'expected_money' => ['nullable', 'integer', 'min:0'],
             'expected_bonuses' => ['nullable', 'integer', 'min:0'],
@@ -127,10 +135,10 @@ class CreatePromoRequest extends FormRequest
             'agree_to_terms' => [Rule::excludeIf($this->boolean('is_draft')), 'accepted'],
             'is_draft' => ['nullable', 'boolean'],
             'simple_action_button_id' => [
-                'nullable', 'integer', Rule::requiredIf($type?->hasField(PromoTypeField::ACTION_BUTTON) ?? false),
-                Rule::exists('promo_action_buttons', 'id')->where(
-                    fn ($query) => $query->where('is_active', true)
-                ),
+                $onlyWith(PromoTypeField::ACTION_BUTTON),
+                'required',
+                'integer',
+                Rule::in(PromoActionButton::query()->available($this->currentActionButtonId())->pluck('id')),
             ],
         ];
     }
@@ -148,6 +156,14 @@ class CreatePromoRequest extends FormRequest
      * Type of the edited promo, which may be kept even when it is switched off.
      */
     protected function currentPromoTypeId(): ?int
+    {
+        return null;
+    }
+
+    /**
+     * Button text of the edited promo, which may be kept even when it is switched off.
+     */
+    protected function currentActionButtonId(): ?int
     {
         return null;
     }

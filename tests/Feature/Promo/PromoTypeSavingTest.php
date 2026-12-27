@@ -8,6 +8,7 @@ use App\Actions\Promo\CreatePromoAction;
 use App\Data\CreatePromoData;
 use App\Enums\PromoType as PromoTypeEnum;
 use App\Models\Promo;
+use App\Models\PromoActionButton;
 use App\Models\PromoType;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -51,6 +52,21 @@ class PromoTypeSavingTest extends PromoDatabaseTestCase
         ];
     }
 
+    /**
+     * @return array<string, array{PromoTypeEnum, bool, bool, bool}>
+     */
+    public static function savedFields(): array
+    {
+        return [
+            'simple' => [PromoTypeEnum::SIMPLE, true, true, true],
+            'coupon' => [PromoTypeEnum::COUPON, true, false, true],
+            'gift' => [PromoTypeEnum::GIFT, false, false, true],
+            'one plus one' => [PromoTypeEnum::ONE_PLUS_ONE, false, false, false],
+            'cashback' => [PromoTypeEnum::CASHBACK, false, false, false],
+            'konkurs' => [PromoTypeEnum::KONKURS, false, false, true],
+        ];
+    }
+
     #[DataProvider('savedDiscounts')]
     public function test_created_promo_has_only_the_discount_of_its_type(PromoTypeEnum $type, string $name, ?string $discount, ?int $discountAmount, ?string $currency, ?int $kopecks): void
     {
@@ -86,6 +102,62 @@ class PromoTypeSavingTest extends PromoDatabaseTestCase
             'discount_currency' => $currency,
             'amount' => $kopecks,
         ]);
+    }
+
+    /**
+     * The form keeps what was entered before the type was changed, but no longer shows it.
+     */
+    #[DataProvider('savedFields')]
+    public function test_values_of_hidden_fields_are_not_saved(PromoTypeEnum $type, bool $hasCode, bool $hasButton, bool $hasDelivery): void
+    {
+        $input = [...$this->input($this->type($type)->id), 'promo_code' => 'SYNTH', 'free_delivery' => true, 'free_delivery_from' => 1000];
+
+        $this->actingAs($this->createOwner())->post(route('promos.store'), $input)->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('promos', [
+            'code' => $hasCode ? 'SYNTH' : null,
+            'simple_action_button_id' => $hasButton ? $input['simple_action_button_id'] : null,
+            'free_delivery' => $hasDelivery,
+            'free_delivery_from' => $hasDelivery ? 100000 : 0,
+        ]);
+    }
+
+    public function test_wrong_values_of_hidden_fields_do_not_stop_the_form(): void
+    {
+        $button = PromoActionButton::factory()->createOne(['is_active' => false]);
+
+        $this->actingAs($this->createOwner())
+            ->post(route('promos.store'), [
+                ...$this->input($this->type(PromoTypeEnum::ONE_PLUS_ONE)->id),
+                'discount' => ['amount' => -1, 'currency' => '%'],
+                'cashback' => null,
+                'promo_code' => str_repeat('A', 256),
+                'free_delivery_from' => -1,
+                'simple_action_button_id' => $button->id,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('promos', ['promo_type_id' => $this->type(PromoTypeEnum::ONE_PLUS_ONE)->id, 'code' => null, 'simple_action_button_id' => null]);
+    }
+
+    public function test_switched_off_button_text_can_be_kept_but_not_chosen(): void
+    {
+        $owner = $this->createOwner();
+        $typeId = $this->type(PromoTypeEnum::SIMPLE)->id;
+        $promo = $this->createPromo($owner, $typeId);
+        $kept = PromoActionButton::query()->findOrFail($promo->simple_action_button_id);
+        $other = PromoActionButton::factory()->createOne(['is_active' => false]);
+        $kept->update(['is_active' => false]);
+
+        /** @var list<array<string, mixed>> $buttons */
+        $buttons = $this->actingAs($owner)->get(route('promos.edit', $promo))->inertiaProps('simpleActionButtons');
+        $this->assertSame([$kept->id], array_column($buttons, 'id'));
+
+        $this->put(route('promos.update', $promo), [...$this->input($typeId), 'simple_action_button_id' => $kept->id])
+            ->assertSessionHasNoErrors();
+        $this->put(route('promos.update', $promo), [...$this->input($typeId), 'simple_action_button_id' => $other->id])
+            ->assertSessionHasErrors(['simple_action_button_id' => 'Выбранный вариант кнопки недоступен. Обновите список.']);
+        $this->assertDatabaseHas('promos', ['id' => $promo->id, 'simple_action_button_id' => $kept->id]);
     }
 
     public function test_type_made_in_the_admin_panel_is_saved_without_a_name_and_a_discount(): void

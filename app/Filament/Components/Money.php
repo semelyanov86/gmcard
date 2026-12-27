@@ -7,10 +7,14 @@ namespace App\Filament\Components;
 use Filament\Forms\Components\TextInput;
 use Filament\Tables\Columns\TextColumn;
 use App\ValueObjects\MoneyValueObject;
+use Closure;
 use InvalidArgumentException;
 
 class Money
 {
+    /** The kopecks of a longer sum may not fit the column or the integers of PHP. */
+    private const int MAX_DIGITS = 10;
+
     /**
      * @param  bool  $nullable  Save an empty input as "not specified" instead of zero
      */
@@ -22,6 +26,11 @@ class Money
             ->suffix('₽')
             ->inputMode('decimal')
             ->rule('regex:/^\d+(?:[\.,]\d{1,2})?$/')
+            ->rule(static fn (): Closure => static function (string $attribute, mixed $value, Closure $fail): void {
+                if (is_scalar($value) && preg_match('/^0*[1-9]\d{' . self::MAX_DIGITS . '}/', (string) $value) === 1) {
+                    $fail('Слишком большая сумма.');
+                }
+            })
             ->extraInputAttributes([
                 'pattern' => '[0-9]*[.,]?[0-9]*',
                 'inputmode' => 'decimal',

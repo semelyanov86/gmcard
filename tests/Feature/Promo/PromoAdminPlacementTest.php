@@ -19,6 +19,7 @@ use Filament\Actions\Testing\TestAction;
 use Livewire\Livewire;
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Spatie\Permission\Models\Role;
 use Tests\PromoDatabaseTestCase;
 
@@ -103,6 +104,30 @@ class PromoAdminPlacementTest extends PromoDatabaseTestCase
 
         $this->assertSame('Исправленное название', $promo->refresh()->name);
         $this->assertSame(7000, $this->owner->refresh()->reservedBalance()->toCents());
+    }
+
+    /**
+     * Without the start, the owner would pay for the same term once more.
+     */
+    #[TestWith(['draft'])]
+    #[TestWith(['rejected'])]
+    #[TestWith(['pending'])]
+    public function test_start_of_a_paid_placement_cannot_be_cleared(string $status): void
+    {
+        $promo = $this->createReservedPromo();
+        PromoPlacement::query()->whereBelongsTo($promo)->update(['status' => PromoPlacementStatus::SETTLED]);
+        $promo->forceFill([
+            'moderation_status' => $status,
+            'started_at' => '2027-01-01 12:00:00',
+            'available_till' => '2027-01-08 12:00:00',
+        ])->save();
+
+        Livewire::test(EditPromo::class, ['record' => $promo->id])
+            ->fillForm(['started_at' => null])
+            ->call('save')
+            ->assertHasFormErrors(['started_at' => 'required']);
+
+        $this->assertTrue($promo->refresh()->hasFixedPlacement());
     }
 
     #[DataProvider('waysToDelete')]
