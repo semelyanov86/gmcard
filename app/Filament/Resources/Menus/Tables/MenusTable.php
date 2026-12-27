@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Menus\Tables;
 
-use App\Filament\Components\Actions\RecordDeleteAction;
+use Filament\Actions\DeleteAction;
 use Filament\Tables\Columns\ToggleColumn;
 use App\Filament\Resources\Menus\MenuResource;
 use App\Models\Menu;
@@ -26,7 +26,7 @@ class MenusTable
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('url')
-                    ->label('URL')
+                    ->label('Ссылка')
                     ->searchable()
                     ->copyable()
                     ->copyMessage('URL скопирован'),
@@ -59,7 +59,7 @@ class MenusTable
                 EditAction::make()
                     ->iconButton()
                     ->tooltip('Изменить'),
-                RecordDeleteAction::make()
+                DeleteAction::make()
                     ->iconButton()
                     ->tooltip('Удалить'),
             ])

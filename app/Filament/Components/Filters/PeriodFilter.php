@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Components\Filters;
 
+use App\Providers\Configurables\PanelDates;
 use Carbon\CarbonImmutable;
 use Closure;
 use Filament\Forms\Components\DatePicker;
@@ -52,7 +53,7 @@ final class PeriodFilter
                     $day = self::startOfDay($data[$field] ?? null);
 
                     if ($day !== null) {
-                        $indicators[] = Indicator::make("{$label}: {$preposition} " . $day->timezone(FilamentTimezone::get())->format('d.m.Y'))->removeField($field);
+                        $indicators[] = Indicator::make("{$label}: {$preposition} " . PanelDates::day($day))->removeField($field);
                     }
                 }
 

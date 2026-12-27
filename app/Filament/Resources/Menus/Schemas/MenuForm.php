@@ -23,11 +23,11 @@ class MenuForm
                     ->maxLength(255)
                     ->placeholder('Главная'),
                 TextInput::make('url')
-                    ->label('URL')
+                    ->label('Ссылка')
                     ->required()
                     ->maxLength(255)
                     ->placeholder('/')
-                    ->helperText('Относительный или полный URL'),
+                    ->helperText('Путь на сайте, например /help, или полная ссылка https://…'),
                 Select::make('type')
                     ->label('Тип меню')
                     ->options(MenuType::options())

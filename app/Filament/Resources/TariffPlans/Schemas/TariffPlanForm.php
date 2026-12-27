@@ -41,7 +41,7 @@ class TariffPlanForm
                             ->required()
                             ->maxLength(255),
                         TextInput::make('slug')
-                            ->label('Слаг')
+                            ->label('Код')
                             ->required()
                             ->unique(ignoreRecord: true)
                             ->maxLength(255),
@@ -71,7 +71,7 @@ class TariffPlanForm
                     ->columns(2)
                     ->schema([
                         TextInput::make('ads_count')
-                            ->label('Количество объявлений')
+                            ->label('Количество акций')
                             ->helperText('Сколько акций можно запускать одновременно бесплатно.')
                             ->integer()
                             ->default(0)
@@ -91,7 +91,7 @@ class TariffPlanForm
                             ->maxValue(self::MAX_TINY_INTEGER)
                             ->required(),
                         TextInput::make('cashback_bonus_percent')
-                            ->label('Кешбэк с кешбэк-акций')
+                            ->label('Кэшбэк с кэшбэк-акций')
                             ->suffix('%')
                             ->numeric()
                             ->step(0.1)

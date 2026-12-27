@@ -15,7 +15,7 @@ final class PromoActionButtonForm
         return $schema
             ->components([
                 TextInput::make('title')
-                    ->label('Название на кнопке')
+                    ->label('Текст кнопки')
                     ->required()
                     ->maxLength(255)
                     ->unique(ignoreRecord: true)

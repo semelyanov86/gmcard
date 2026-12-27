@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Filament;
 
+use App\Models\Organisation;
 use App\Data\PromoAddressData;
 use App\Enums\Promo\PromoModerationStatus;
 use App\Enums\PromoType as PromoTypeEnum;
@@ -140,6 +141,56 @@ class PromoFormInPanelTest extends PromoDatabaseTestCase
 
         $this->assertCount(2, $this->photosOf($promo));
         $this->assertSame($before, $this->attachmentsOf($promo));
+    }
+
+    /**
+     * The form stays open after saving and must not bring the previous choice back.
+     */
+    public function test_other_categories_and_cities_stay_chosen_after_saving(): void
+    {
+        [$category, $city] = $this->createPlaces();
+        $promo = $this->createOnSite(['city_ids' => [$city]]);
+
+        $page = $this->open($promo)
+            ->assertFormSet(['cities' => [$city]])
+            ->fillForm(['categories' => [$category], 'cities' => []])
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertFormSet(['categories' => [$category], 'cities' => []]);
+        $page->fillForm(['name' => 'Новое название'])->call('save')->assertHasNoFormErrors();
+
+        $promo->refresh();
+        $this->assertSame([[$category], []], [$promo->categories->modelKeys(), $promo->cities->modelKeys()]);
+    }
+
+    public function test_choice_survives_a_refused_saving(): void
+    {
+        [$category] = $this->createPlaces();
+        $promo = $this->createOnSite(['is_draft' => false]);
+
+        $this->open($promo)
+            ->fillForm(['categories' => [$category], 'show_on_home' => ! $promo->show_on_home])
+            ->call('save')
+            ->assertHasFormErrors(['show_on_home'])
+            ->assertFormSet(['categories' => [$category]]);
+    }
+
+    /**
+     * A moderator who is reading the promo does not have to start again because of them.
+     */
+    public function test_fields_for_the_staff_do_not_ask_for_a_new_decision(): void
+    {
+        $promo = $this->createOnSite(['is_draft' => false]);
+        $revision = $promo->moderationRevision();
+        /** @var Organisation $organisation */
+        $organisation = Organisation::factory()->createOne();
+
+        $page = $this->open($promo)->fillForm(['organisation_id' => $organisation->id])->call('save')->assertHasNoFormErrors();
+        $promo->refresh();
+        $this->assertSame([$organisation->id, $revision], [$promo->organisation_id, $promo->moderationRevision()]);
+
+        $page->fillForm(['name' => 'Новое название'])->call('save')->assertHasNoFormErrors();
+        $this->assertSame($revision + 1, $promo->refresh()->moderationRevision());
     }
 
     public function test_photo_that_the_owner_added_meanwhile_is_kept(): void

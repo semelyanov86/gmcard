@@ -121,11 +121,15 @@ final readonly class RecordDeletion
      */
     private function countRelated(Model $record, array $relations): array
     {
-        $counted = $relations === [] ? $record : $record->newQuery()->whereKey($record->getKey())->withCount(array_keys($relations))->firstOrFail();
+        if ($relations === []) {
+            return [];
+        }
+
+        $record->loadCount(array_keys($relations));
         $counts = [];
 
         foreach ($relations as $relation => $title) {
-            $count = $counted->getAttribute(Str::snake($relation) . '_count');
+            $count = $record->getAttribute(Str::snake($relation) . '_count');
 
             if (is_numeric($count) && (int) $count > 0) {
                 $counts[$title] = (int) $count;

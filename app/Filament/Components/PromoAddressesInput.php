@@ -55,8 +55,8 @@ final class PromoAddressesInput
             ->tel()
             ->telRegex('/.*/')
             ->maxLength(self::PHONE_MAX_LENGTH)
-            ->rule(static fn (mixed $livewire): Closure => static function (string $attribute, mixed $value, Closure $fail) use ($livewire): void {
-                if (blank($value) || (is_string($value) && PhoneNumberValueObject::from($value)?->isPossible()) || in_array($value, self::storedPhones($livewire), true)) {
+            ->rule(static fn (?Promo $record): Closure => static function (string $attribute, mixed $value, Closure $fail) use ($record): void {
+                if (blank($value) || (is_string($value) && PhoneNumberValueObject::from($value)?->isPossible()) || in_array($value, self::storedPhones($record), true)) {
                     return;
                 }
 
@@ -69,14 +69,13 @@ final class PromoAddressesInput
      *
      * @return list<string>
      */
-    private static function storedPhones(mixed $livewire): array
+    private static function storedPhones(?Promo $promo): array
     {
-        $promo = is_object($livewire) && method_exists($livewire, 'getRecord') ? $livewire->getRecord() : null;
+        $phones = $promo?->addresses->flatMap(static fn (Address $address): array => [
+            $address->phone?->toE164(),
+            $address->phone_secondary?->toE164(),
+        ]);
 
-        return $promo instanceof Promo
-            ? array_values(array_filter($promo->addresses
-                ->flatMap(static fn (Address $address): array => [$address->phone?->toE164(), $address->phone_secondary?->toE164()])
-                ->all()))
-            : [];
+        return array_values(array_filter($phones?->all() ?? []));
     }
 }

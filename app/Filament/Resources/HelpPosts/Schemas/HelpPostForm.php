@@ -21,7 +21,7 @@ class HelpPostForm
                     ->required()
                     ->maxLength(255),
                 TextInput::make('slug')
-                    ->label('Слаг')
+                    ->label('Адрес страницы')
                     ->required()
                     ->unique(ignoreRecord: true)
                     ->rule(self::fitsIntoAddress(...))
@@ -41,7 +41,7 @@ class HelpPostForm
     {
         return static function (string $attribute, mixed $value, Closure $fail) use ($record): void {
             if (is_string($value) && str_contains($value, '/') && $value !== $record?->slug) {
-                $fail('Слаг не может содержать знак «/».');
+                $fail('В адресе страницы не должно быть знака «/».');
             }
         };
     }

@@ -27,7 +27,7 @@ final class CrmSyncsTable
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('status')
-                    ->label('Состояние')
+                    ->label('Статус')
                     ->badge()
                     ->formatStateUsing(static fn (CrmSyncStatus $state): string => $state->label())
                     ->color(static fn (CrmSyncStatus $state): string => $state->color()),
@@ -61,7 +61,7 @@ final class CrmSyncsTable
             ])
             ->filters([
                 SelectFilter::make('status')
-                    ->label('Состояние')
+                    ->label('Статус')
                     ->options(CrmSyncStatus::options()),
             ])
             ->recordActions([

@@ -106,6 +106,20 @@ class CategoriesInPanelTest extends PromoDatabaseTestCase
         $this->assertDatabaseHas('categories', ['name' => 'Шины и диски', 'icon' => $missing]);
     }
 
+    public function test_picture_from_outside_the_offered_sets_does_not_block_other_changes(): void
+    {
+        $picture = '/images/svg/12icons/man.svg';
+        $category = $this->createCategory('Шины', $this->createCategory('Авто'), $picture);
+
+        Livewire::test(EditCategory::class, ['record' => $category->id])
+            ->assertFormSet(['picture' => $picture])
+            ->fillForm(['name' => 'Шины и диски'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('categories', ['name' => 'Шины и диски', 'icon' => $picture]);
+    }
+
     public function test_deeper_categories_have_no_picture(): void
     {
         $subcategory = $this->createCategory('Шины', $this->createCategory('Авто'));

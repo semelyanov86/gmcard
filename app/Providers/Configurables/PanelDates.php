@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers\Configurables;
 
+use Carbon\CarbonInterface;
 use Filament\Schemas\Schema;
 use Filament\Support\Facades\FilamentTimezone;
 use Filament\Tables\Table;
@@ -19,6 +20,16 @@ final readonly class PanelDates implements ConfigurableInterface
     private const string DATE = 'd.m.Y';
 
     private const string TIME = 'H:i';
+
+    public static function day(CarbonInterface $moment): string
+    {
+        return $moment->copy()->timezone(self::TIMEZONE)->format(self::DATE);
+    }
+
+    public static function moment(CarbonInterface $moment): string
+    {
+        return $moment->copy()->timezone(self::TIMEZONE)->format(self::DATE . ' ' . self::TIME);
+    }
 
     public function enabled(): bool
     {

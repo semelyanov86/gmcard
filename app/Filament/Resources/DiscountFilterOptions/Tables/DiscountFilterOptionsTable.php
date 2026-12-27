@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\DiscountFilterOptions\Tables;
 
-use App\Filament\Components\Actions\RecordDeleteAction;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -38,7 +38,7 @@ final class DiscountFilterOptionsTable
                 EditAction::make()
                     ->iconButton()
                     ->tooltip('Изменить'),
-                RecordDeleteAction::make()
+                DeleteAction::make()
                     ->iconButton()
                     ->tooltip('Удалить'),
             ])

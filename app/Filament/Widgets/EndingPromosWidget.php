@@ -29,7 +29,7 @@ class EndingPromosWidget extends TableWidget
     public function table(Table $table): Table
     {
         return $table
-            ->heading('Закончатся в ближайшие 7 дней')
+            ->heading('Закончатся в ближайшие ' . self::DAYS . ' дней')
             ->query(Promo::query()
                 ->with('user')
                 ->active()
@@ -49,6 +49,6 @@ class EndingPromosWidget extends TableWidget
             ->recordUrl(static fn (Promo $record): string => PromoResource::getUrl('edit', ['record' => $record]))
             ->emptyStateIcon(Heroicon::OutlinedCalendarDays)
             ->emptyStateHeading('Ничего не заканчивается')
-            ->emptyStateDescription('У действующих акций впереди больше недели.');
+            ->emptyStateDescription('У действующих акций впереди больше времени.');
     }
 }

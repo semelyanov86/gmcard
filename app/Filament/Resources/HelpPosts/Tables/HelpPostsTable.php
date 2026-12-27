@@ -24,7 +24,7 @@ final class HelpPostsTable
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('slug')
-                    ->label('Слаг')
+                    ->label('Адрес страницы')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('created_at')

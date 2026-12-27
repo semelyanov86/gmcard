@@ -28,7 +28,7 @@ class AdvCampaignForm
                     ->valueLabel('Значение')
                     ->addActionLabel('Добавить строку'),
                 TextInput::make('deeplink')
-                    ->label('Диплинк'),
+                    ->label('Ссылка на сайт'),
                 TextInput::make('avg_hold_time')
                     ->label('Среднее время удержания'),
                 TextInput::make('avg_money_transfer_time')

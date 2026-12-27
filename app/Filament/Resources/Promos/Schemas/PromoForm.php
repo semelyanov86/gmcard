@@ -97,7 +97,7 @@ class PromoForm
                                     ->helperText('Если текст не выбран, на кнопке будет «Получить промокод».')
                                     ->visible(self::visibleWith(PromoTypeField::ACTION_BUTTON)),
                                 TextInput::make('code')
-                                    ->label('Код')
+                                    ->label('Промокод')
                                     ->maxLength(255)
                                     ->visible(self::visibleWith(PromoTypeField::PROMO_CODE)),
                                 Money::input('amount', nullable: true)
@@ -159,7 +159,9 @@ class PromoForm
                                     ->placeholder('Выберите категории')
                                     ->emptyLabel('Ничего не найдено')
                                     ->rule(Rule::exists('categories', 'id'))
-                                    // The page saves them together with the promo and under its lock.
+                                    // The page fills and saves them itself, together with the promo and under its lock. A
+                                    // reload in the middle of saving would put the previous choice back into the form.
+                                    ->loadStateFromRelationshipsUsing(null)
                                     ->saveRelationshipsUsing(null)
                                     ->dehydrated()
                                     ->columnSpanFull(),
@@ -168,6 +170,7 @@ class PromoForm
                                     ->multiple()
                                     ->relationship('cities', 'name')
                                     ->searchable()
+                                    ->loadStateFromRelationshipsUsing(null)
                                     ->saveRelationshipsUsing(null)
                                     ->dehydrated()
                                     ->columnSpanFull(),
@@ -184,8 +187,8 @@ class PromoForm
                                     ->maxValue(365)
                                     ->helperText('При первом одобрении акция начнётся сразу и продлится это число дней. У начатой акции новые дни считаются от даты начала. Дата «Доступно до», изменённая вручную, важнее. Деньги не списываются и не возвращаются.'),
                                 DateTimePicker::make('started_at')
-                                    ->label('Начато')
-                                    ->helperText('Если указать начало до одобрения, акция будет действовать по датам «Начато» и «Доступно до».')
+                                    ->label('Начата')
+                                    ->helperText('Если указать начало до одобрения, акция будет действовать по датам «Начата» и «Доступно до».')
                                     // A form opened before the approval has no start yet, and it does not change the stored one.
                                     // Without the start, a placement that is already paid would be charged once more.
                                     ->required(static fn (?Promo $record, mixed $livewire): bool => ($record?->moderation_status === PromoModerationStatus::APPROVED || $record?->placement_id !== null)
@@ -229,10 +232,10 @@ class PromoForm
                                     ->label('ID в CRM')
                                     ->maxLength(255),
                                 DateTimePicker::make('approved_at')
-                                    ->label('Одобрено')
+                                    ->label('Одобрена')
                                     ->disabled(),
                                 Textarea::make('approving_notes')
-                                    ->label('Заметки об одобрении')
+                                    ->label('Заметка об одобрении')
                                     ->disabled()
                                     ->columnSpanFull(),
                             ]),

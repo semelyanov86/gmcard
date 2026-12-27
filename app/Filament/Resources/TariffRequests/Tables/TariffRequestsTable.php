@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\TariffRequests\Tables;
 
+use App\Providers\Configurables\PanelDates;
 use App\Enums\TariffRequestStatus;
 use App\Filament\Components\Actions\TariffRequestConnectAction;
 use App\Filament\Components\Actions\TariffRequestRejectAction;
@@ -11,7 +12,6 @@ use App\Filament\Components\Columns\UserColumn;
 use App\Filament\Resources\TariffRequests\Pages\ListTariffRequests;
 use App\Models\TariffRequest;
 use App\ValueObjects\MoneyValueObject;
-use Filament\Support\Facades\FilamentTimezone;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -51,7 +51,7 @@ final class TariffRequestsTable
                     ->placeholder('цена не указана')
                     ->sortable(),
                 TextColumn::make('status')
-                    ->label('Состояние')
+                    ->label('Статус')
                     ->badge()
                     ->formatStateUsing(static fn (TariffRequestStatus $state): string => $state->label())
                     ->color(static fn (TariffRequestStatus $state): string => $state->color())
@@ -60,7 +60,7 @@ final class TariffRequestsTable
                     ->visible(static fn (mixed $livewire): bool => ! $livewire instanceof ListTariffRequests || $livewire->activeTab === 'all'),
                 TextColumn::make('processor.name')
                     ->label('Решение принял')
-                    ->description(static fn (TariffRequest $record): ?string => $record->processed_at?->timezone(FilamentTimezone::get())->format('d.m.Y H:i'))
+                    ->description(static fn (TariffRequest $record): ?string => $record->processed_at === null ? null : PanelDates::moment($record->processed_at))
                     ->placeholder('—')
                     ->visible(static fn (mixed $livewire): bool => ! $livewire instanceof ListTariffRequests || $livewire->activeTab !== TariffRequestStatus::PENDING->value),
                 TextColumn::make('rejection_reason')

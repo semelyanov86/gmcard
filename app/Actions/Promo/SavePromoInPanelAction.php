@@ -103,11 +103,12 @@ final readonly class SavePromoInPanelAction
 
     /**
      * The form also rewrites what nobody touched: an old text gets the common tags, a missing list becomes empty, and
-     * the derived columns follow the linked type and the text of the discount.
+     * the derived columns follow the linked type and the text of the discount. The selects of the form have already put
+     * the owner, the organisation and the campaign into the promo by this time.
      */
     private function changesContent(Promo $promo): bool
     {
-        $changes = Arr::except($promo->getDirty(), ['type', 'discount_amount', 'discount_currency']);
+        $changes = Arr::except($promo->getDirty(), [...self::STAFF_FIELDS, 'type', 'discount_amount', 'discount_currency']);
 
         return array_any(array_keys($changes), static function (string $field) use ($promo): bool {
             $before = $promo->getOriginal($field);

@@ -25,7 +25,7 @@ final class AddressesTable
                 Phone::column('phone_secondary')
                     ->label('Дополнительный телефон'),
                 TextColumn::make('website')
-                    ->label('Ссылка на сайт')
+                    ->label('Сайт')
                     ->url(fn ($record) => $record->website ?: null, shouldOpenInNewTab: true)
                     ->searchable(),
                 TextColumn::make('created_at')

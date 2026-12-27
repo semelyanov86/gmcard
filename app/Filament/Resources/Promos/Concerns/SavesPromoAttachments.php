@@ -107,9 +107,9 @@ trait SavesPromoAttachments
     }
 
     /**
-     * The fields that are not filled by their relationships, as the opened form has to show them.
+     * The attachments as the opened form has to show them.
      *
-     * @return array{addresses: list<array<string, mixed>>, gallery: list<string>}
+     * @return array{categories: list<int>, cities: list<int>, addresses: list<array<string, mixed>>, gallery: list<string>}
      */
     private function showAttachments(Promo $promo): array
     {
@@ -119,6 +119,8 @@ trait SavesPromoAttachments
             ->all();
 
         return [
+            'categories' => self::toIds($promo->categories->modelKeys()),
+            'cities' => self::toIds($promo->cities->modelKeys()),
             'addresses' => array_values($promo->addresses
                 ->map(static fn (Address $address): array => PromoAddressData::fromAddress($address)->toArray())
                 ->all()),

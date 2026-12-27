@@ -16,8 +16,17 @@ trait RemembersShownPromo
     #[Locked]
     public ?int $shownRevision = null;
 
+    #[Locked]
+    public ?int $shownPromoId = null;
+
     public function rememberShownPromo(Promo $promo): void
     {
+        $this->shownPromoId = $promo->id;
         $this->shownRevision = $promo->moderationRevision();
+    }
+
+    public function isPromoShown(Promo $promo): bool
+    {
+        return $this->mountedActions !== [] && $this->shownPromoId === $promo->id;
     }
 }

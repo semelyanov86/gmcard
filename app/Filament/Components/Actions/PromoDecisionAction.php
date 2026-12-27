@@ -31,7 +31,9 @@ final class PromoDecisionAction
     {
         return Action::make($name)
             ->authorize('moderate')
-            ->visible(static fn (Promo $record): bool => $record->state() === PromoState::MODERATION)
+            // An open window stays available after somebody else's decision, otherwise it would close without a word.
+            ->visible(static fn (Promo $record, ListPromos|EditPromo|PromosRelationManager $livewire): bool => $record->state() === PromoState::MODERATION
+                || $livewire->isPromoShown($record))
             ->slideOver()
             ->modalWidth(Width::ThreeExtraLarge)
             // The focus would scroll to the fields, below everything that has to be read first.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Users;
 
+use App\Filament\Components\UserSelect;
 use App\Filament\Resources\Users\RelationManagers\OrganisationsRelationManager;
 use App\Filament\Resources\Users\RelationManagers\PaymentsRelationManager;
 use App\Filament\Resources\Users\RelationManagers\PromosRelationManager;
@@ -54,7 +55,7 @@ class UserResource extends PanelResource
     #[Override]
     public static function getGloballySearchableAttributes(): array
     {
-        return ['name', 'last_name', 'email'];
+        return UserSelect::SEARCH_COLUMNS;
     }
 
     /**

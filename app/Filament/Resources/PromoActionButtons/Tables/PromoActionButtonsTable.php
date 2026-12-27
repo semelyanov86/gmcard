@@ -24,7 +24,7 @@ final class PromoActionButtonsTable
             ->paginatedWhileReordering(false)
             ->columns([
                 TextColumn::make('title')
-                    ->label('Название')
+                    ->label('Текст кнопки')
                     ->searchable()
                     ->sortable(),
                 ToggleColumn::make('is_active')

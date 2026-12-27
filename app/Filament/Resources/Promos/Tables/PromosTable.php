@@ -139,7 +139,7 @@ final class PromosTable
             TextColumn::make('discount')
                 ->label('Скидка'),
             TextColumn::make('code')
-                ->label('Код')
+                ->label('Промокод')
                 ->searchable(),
             Money::column('amount')
                 ->label('Сумма'),

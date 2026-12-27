@@ -65,7 +65,7 @@ class Settings extends Page
                             ->required(),
                         TextInput::make('phone')
                             ->label('Телефон')
-                            ->helperText('Сейчас сайт получает номер, но нигде его не показывает.')
+                            ->helperText('Пока номер на сайте не отображается.')
                             ->tel()
                             ->maxLength(32)
                             ->required(),

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Filament;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use App\Actions\Promo\ApprovePromoAction;
 use App\Data\ApprovePromoData;
 use App\Enums\PermissionType;
@@ -102,17 +103,31 @@ class PromoModerationInPanelTest extends PromoDatabaseTestCase
         $this->assertNotificationSays('владелец изменил или отозвал акцию');
     }
 
-    public function test_promo_decided_by_another_moderator_meanwhile_keeps_that_decision(): void
+    /**
+     * @param  class-string<ListPromos>|class-string<EditPromo>  $page
+     */
+    #[TestWith([ListPromos::class, 'all'])]
+    #[TestWith([ListPromos::class, PromoState::MODERATION->value])]
+    #[TestWith([EditPromo::class, null])]
+    public function test_promo_decided_by_another_moderator_meanwhile_keeps_that_decision(string $page, ?string $tab): void
     {
         $this->signIn('a moderator');
         $promo = $this->createPendingPromo();
-        $component = $this->open(ListPromos::class, $promo)->mountAction($this->action('reject', ListPromos::class, $promo));
+        $component = $this->open($page, $promo);
+
+        if ($tab !== null) {
+            $component->set('activeTab', $tab);
+        }
+
+        $component->mountAction($this->action('reject', $page, $promo));
 
         /** @var User $another */
         $another = User::factory()->create();
         ApprovePromoAction::run(new ApprovePromoData($promo->id, $another->id, $promo->moderationRevision()));
         $component->setActionData(['rejection_reason' => self::REASON])->callMountedAction();
 
+        $this->assertNotificationSays('уже');
+        $component->assertActionHidden($this->action('reject', $page, $promo));
         $this->assertSame(PromoState::ACTIVE, $promo->refresh()->state());
         $this->assertSame($another->id, $promo->approved_by);
     }

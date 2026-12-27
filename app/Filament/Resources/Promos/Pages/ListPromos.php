@@ -47,7 +47,9 @@ class ListPromos extends ListRecords
             $tabs[$state->value] = Tab::make($state->pluralLabel())
                 ->badge($count)
                 ->badgeColor($count === 0 ? 'gray' : $state->color())
-                ->modifyQueryUsing(static fn (Builder $query): Builder => self::keepState($query, $state));
+                ->modifyQueryUsing(static fn (Builder $query): Builder => self::keepState($query, $state))
+                // A promo that leaves the tab while its window is open has to be found, so that the answer is shown.
+                ->excludeQueryWhenResolvingRecord();
         }
 
         return $tabs;

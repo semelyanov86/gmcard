@@ -65,13 +65,20 @@ final readonly class CategoryPictures
     }
 
     /**
-     * The common set and, for a subcategory, the pictures drawn for its section.
+     * The common set and, for a subcategory, the pictures drawn for its section. The present picture of the category is
+     * always among them.
      *
      * @return list<string>
      */
-    public function pathsUnder(?Category $parent): array
+    public function pathsUnder(?Category $parent, ?Category $category): array
     {
-        return [...($parent === null ? [] : $this->pathsOfSection($parent)), ...array_values($this->commonPaths())];
+        $current = $category === null || $this->isMissing($category) ? null : $this->pathOf($category);
+
+        return array_values(array_unique([
+            ...($parent === null ? [] : $this->pathsOfSection($parent)),
+            ...array_values($this->commonPaths()),
+            ...($current === null ? [] : [$current]),
+        ]));
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Promos\Pages;
 
+use App\Providers\Configurables\PanelDates;
 use App\Actions\Promo\DeletePromoAction;
 use App\Actions\Promo\LoadPromoTypesAction;
 use App\Actions\Promo\SavePromoInPanelAction;
@@ -14,7 +15,6 @@ use App\Filament\Resources\Promos\Concerns\RemembersShownPromo;
 use App\Filament\Resources\Promos\Concerns\SavesPromoAttachments;
 use App\Filament\Resources\Promos\PromoResource;
 use App\Filament\Resources\Promos\Schemas\PromoForm;
-use App\Filament\Resources\Promos\Schemas\PromoTerm;
 use App\Models\Promo;
 use App\Models\PromoPlacement;
 use App\Models\PromoType;
@@ -195,9 +195,6 @@ class EditPromo extends EditRecord
      */
     private function ensureReservedTermsAreKept(Promo $promo, array $changes): void
     {
-        // The same order of the locks as in App\Services\Promo\PromoTransaction. A plain read could miss a new
-        // reserve, because the transaction of the page has already read something.
-        User::query()->lockForUpdate()->findOrFail($promo->user_id);
         $current = Promo::query()->lockForUpdate()->findOrFail($promo->id);
         $placement = $current->placement_id === null ? null : PromoPlacement::query()->whereKey($current->placement_id)->lockForUpdate()->first();
 
@@ -237,7 +234,7 @@ class EditPromo extends EditRecord
 
         if (! $end->isFuture()) {
             throw ValidationException::withMessages([
-                'data.placement_days' => 'С таким сроком акция закончилась бы ' . PromoTerm::toDay($end) . '. Укажите больше дней или измените дату «Доступно до».',
+                'data.placement_days' => 'С таким сроком акция закончилась бы ' . PanelDates::day($end) . '. Укажите больше дней или измените дату «Доступно до».',
             ]);
         }
 

@@ -31,7 +31,7 @@ class AddressForm
                 Phone::input('phone_secondary')
                     ->label('Дополнительный телефон'),
                 TextInput::make('website')
-                    ->label('Веб-сайт'),
+                    ->label('Сайт'),
             ]);
     }
 }

@@ -33,7 +33,7 @@ class HelpPostAdminTest extends TestCase
         Livewire::test(CreateHelpPost::class)
             ->fillForm(['title' => 'Возврат', 'slug' => 'rules/returns', 'content' => 'Текст'])
             ->call('create')
-            ->assertHasFormErrors(['slug' => 'Слаг не может содержать знак «/».']);
+            ->assertHasFormErrors(['slug' => 'В адресе страницы не должно быть знака «/».']);
 
         $this->assertDatabaseEmpty('help_posts');
     }

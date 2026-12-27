@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Components\Columns\UserColumn;
 use App\Enums\TariffRequestStatus;
 use App\Filament\Resources\TariffRequests\TariffRequestResource;
 use App\Models\TariffRequest;
@@ -31,17 +32,16 @@ class LatestTariffRequestsWidget extends TableWidget
     {
         return $table
             ->heading('Последние заявки на тариф')
-            ->query(TariffRequest::query()->with('user')->latest('id')->limit(self::LIMIT))
+            ->query(TariffRequest::query()->with('user.roles')->latest('id')->limit(self::LIMIT))
             ->paginated(false)
             ->columns([
-                TextColumn::make('user.name')
-                    ->label('Пользователь')
-                    ->description(static fn (TariffRequest $record): ?string => $record->user?->email),
+                UserColumn::make()
+                    ->searchable(false),
                 TextColumn::make('plan_name')
                     ->label('Нужен тариф')
                     ->description(static fn (TariffRequest $record): string => $record->created_at->diffForHumans()),
                 TextColumn::make('status')
-                    ->label('Состояние')
+                    ->label('Статус')
                     ->badge()
                     ->formatStateUsing(static fn (TariffRequestStatus $state): string => $state->label())
                     ->color(static fn (TariffRequestStatus $state): string => $state->color()),

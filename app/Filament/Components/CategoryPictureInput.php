@@ -27,16 +27,16 @@ final class CategoryPictureInput
                 $record !== null && $record->parent_id === null => 'Основным разделам сайт сам подбирает картинку по названию, выбор нужен только новому разделу.',
                 default => 'Показывается у разделов и их прямых подкатегорий.',
             })
-            ->options(static fn (Get $get, CategoryPictures $pictures): array => [
+            ->options(static fn (Get $get, ?Category $record, CategoryPictures $pictures): array => [
                 CategoryPictures::NONE => 'Без картинки',
                 ...Arr::mapWithKeys(
-                    $pictures->pathsUnder(self::getParent($get)),
+                    $pictures->pathsUnder(self::getParent($get), $record),
                     static fn (string $path): array => [$path => 'Картинка ' . pathinfo($path, PATHINFO_FILENAME)],
                 ),
             ])
-            ->icons(static fn (Get $get, CategoryPictures $pictures): array => [
+            ->icons(static fn (Get $get, ?Category $record, CategoryPictures $pictures): array => [
                 CategoryPictures::NONE => Heroicon::NoSymbol,
-                ...Arr::mapWithKeys($pictures->pathsUnder(self::getParent($get)), static fn (string $path): array => [$path => asset($path)]),
+                ...Arr::mapWithKeys($pictures->pathsUnder(self::getParent($get), $record), static fn (string $path): array => [$path => asset($path)]),
             ])
             ->formatStateUsing(static fn (?Category $record, CategoryPictures $pictures): ?string => $record === null
                 ? CategoryPictures::NONE

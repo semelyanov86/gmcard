@@ -25,7 +25,7 @@ class PermissionForm
                     ->required()
                     ->unique(ignoreRecord: true),
                 TextInput::make('guard_name')
-                    ->label('Защита')
+                    ->label('Область входа (guard)')
                     ->default('web')
                     ->disabled(self::isSystem(...))
                     ->required(),
