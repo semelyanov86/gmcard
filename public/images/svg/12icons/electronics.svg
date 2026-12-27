@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 17.48 17.48" fill="none" stroke="#F9D914">
+  <circle cx="8.74" cy="8.74" r="8.47" stroke-width=".55"/>
+  <!-- A laptop and a phone in front of it -->
+  <path fill="#F9D914" stroke="none" fill-rule="evenodd" d="M4.6 5h7.1c.44 0 .8.36.8.8v.95h-.95V5.95h-6.8v4.6h4.7v.95H4.6a.8.8 0 0 1-.8-.8V5.8c0-.44.36-.8.8-.8z"/>
+  <path fill="#F9D914" stroke="none" d="M3 12h6.45v.95H3.7a.7.7 0 0 1-.7-.7z"/>
+  <path fill="#F9D914" stroke="none" fill-rule="evenodd" d="M10.9 7.3h2.7c.44 0 .8.36.8.8v4.35a.8.8 0 0 1-.8.8h-2.7a.8.8 0 0 1-.8-.8V8.1c0-.44.36-.8.8-.8zm.1.9v3.25h2.5V8.2zm1.25 3.7a.42.42 0 1 0 0 .84.42.42 0 0 0 0-.84z"/>
+</svg>

@@ -46,7 +46,7 @@ const handleSubCategoryHover = (category: CategoryModel) => {
 const subcategoryIconSlugByIndex: Record<number, string> = {
     1: 'kid',
     2: 'fash',
-    3: 'work',
+    3: 'electronics',
     4: 'sofa',
     5: 'cart',
     6: 'gift',
@@ -165,12 +165,12 @@ function subcategoryIconSrc(category: CategoryModel): string | null {
 
                 <div class="rightSide flex-1 overflow-y-scroll px-10 py-5">
                     <div class="headerWrap mb-6 grid grid-cols-[1fr_20rem] items-center gap-4">
-                        <h1 class="flex w-full max-w-md items-center justify-start gap-2 justify-self-center text-left text-2xl font-bold text-black">
+                        <p class="flex w-full max-w-md items-center justify-start gap-2 justify-self-center text-left text-2xl font-bold text-black">
                             <span>
                                 {{ selectedSubCategory?.name || 'Выберите категорию' }}
                             </span>
                             <span class="strelka">›</span>
-                        </h1>
+                        </p>
                         <div class="mb-6 w-80">
                             <div class="relative">
                                 <div class="absolute inset-y-0 left-3 flex items-center">

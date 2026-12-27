@@ -21,7 +21,7 @@ final readonly class CategoryPictures
     private const array COMMON = [
         1 => 'kid',
         2 => 'fash',
-        3 => 'work',
+        3 => 'electronics',
         4 => 'sofa',
         5 => 'cart',
         6 => 'gift',
