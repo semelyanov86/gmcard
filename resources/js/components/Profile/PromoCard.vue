@@ -1,17 +1,15 @@
 <script setup lang="ts">
-import Tooltip from '@/components/Profile/Tooltip.vue';
-import { photoPathUrl } from '@/lib/promoGallery';
-import { ProfilePromo } from '@/types/promo/ProfilePromo';
+import PromoTile from '@/components/Promo/PromoTile.vue';
+import type { ProfilePromo } from '@/types/promo/ProfilePromo';
 import dayjs from 'dayjs';
 import { computed } from 'vue';
 
+/** A promo of the personal account with its actions. */
 const props = defineProps<{
     promo: ProfilePromo;
+    /** The page of the promo, when the visitor may open it. */
+    href?: string | null;
 }>();
-
-const coverUrl = computed(() => (props.promo.img?.trim() ? photoPathUrl(props.promo.img) : '/images/png/profile/product6.png'));
-
-const promoBadgeIcon = computed(() => props.promo.promoTypeIcon || '');
 
 const placementTerm = computed(() => {
     const format = (date?: string | null) => dayjs(date).format('DD.MM.YYYY HH:mm');
@@ -25,102 +23,19 @@ const placementTerm = computed(() => {
             return props.promo.availableTill ? `Срок до ${format(props.promo.availableTill)}` : '';
     }
 });
-
-function handleImageError(e: Event) {
-    const target = e.target as HTMLImageElement;
-    if (target) {
-        target.src = '/images/png/profile/product6.png';
-    }
-}
 </script>
 
 <template>
-    <div>
-        <div class="main_card promo-card relative mt-7 rounded-xl">
-            <div class="promo-card-image-wrap rounded-t-3xl bg-white">
-                <img :src="coverUrl" class="promo-card-image w-full rounded-t-3xl bg-white" alt="Товар" @error="handleImageError" />
-            </div>
-            <div class="absolute -top-6 left-4 z-10" data-tooltip-target="tooltip-default" type="button">
-                <img v-if="promoBadgeIcon" class="promo-card-discount-badge" :src="promoBadgeIcon" :alt="props.promo.type || 'Скидка на товар'" />
-            </div>
-            <Tooltip id="tooltip-default" text="Скидка" :show="true" />
-            <div class="down_block promo-card-content overflow-hidden rounded-b-3xl bg-white text-black">
-                <h3 class="line-clamp-2 px-6 py-4">{{ props.promo.description || 'Без описания' }}</h3>
-                <div class="promo-card-divider w-full bg-black opacity-10"></div>
-                <div class="flex items-center justify-between px-6 py-4">
-                    <span class="promo-card-type font-bold">{{ props.promo.type }}</span>
-                    <img v-if="promoBadgeIcon" class="promo-card-icon" :src="promoBadgeIcon" :alt="props.promo.type || 'Скидка на товар'" />
-                </div>
-            </div>
+    <li class="flex min-w-0 gap-5 rounded-xl border border-white/10 px-5 pt-11 pb-5 touch:flex-col touch:gap-4">
+        <div class="flex min-w-0 flex-1 flex-col">
+            <PromoTile :promo="promo" :href="href" class="flex-1">
+                <p v-if="promo.description" class="mt-1 line-clamp-2 text-sm wrap-anywhere text-black/60">{{ promo.description }}</p>
+            </PromoTile>
+            <p v-if="placementTerm" class="mt-4 text-sm text-white/70">{{ placementTerm }}</p>
+            <p v-if="promo.restartNote" class="mt-2 text-sm text-amber-300">{{ promo.restartNote }}</p>
         </div>
-        <div class="mt-5 flex items-center justify-between">
-            <span class="text-icon text-sm">{{ placementTerm }}</span>
-            <!-- <div class="flex items-center gap-1">
-                <LikeIcon />
-                <span class="text-icon text-sm">{{ props.promo.likes_count || 0 }}</span>
-            </div> -->
+        <div class="flex flex-col items-center gap-4 touch:flex-row touch:flex-wrap touch:gap-2">
+            <slot />
         </div>
-        <p v-if="props.promo.restartNote" class="promo-card-note mt-2 text-sm text-amber-300">{{ props.promo.restartNote }}</p>
-    </div>
+    </li>
 </template>
-
-<style scoped>
-.promo-card {
-    width: 262px;
-}
-
-.promo-card-note {
-    max-width: 262px;
-}
-
-.promo-card-discount-badge {
-    height: 52px;
-    width: 77px;
-}
-
-.promo-card-image-wrap {
-    height: 260px;
-    overflow: hidden;
-}
-
-.promo-card-image {
-    height: 100%;
-    object-fit: cover;
-}
-
-.promo-card-content {
-    height: 136px;
-    font-size: 15px;
-}
-
-.promo-card-divider {
-    height: 1px;
-}
-
-.promo-card-type {
-    font-size: 17px;
-}
-
-.promo-card-icon {
-    height: 26px;
-    width: 26px;
-}
-
-@media (min-width: 1024px) {
-    .promo-card-note {
-        max-width: 232px;
-    }
-
-    .promo-card {
-        width: 232px;
-    }
-
-    .promo-card-image-wrap {
-        height: 220px;
-    }
-
-    .promo-card-content {
-        height: 150px;
-    }
-}
-</style>

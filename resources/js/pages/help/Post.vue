@@ -1,108 +1,34 @@
 <script setup lang="ts">
-import Footer from '@/components/Footer.vue';
-import HelpHeader from '@/components/help/HelpHeader.vue';
+import HelpPostLink from '@/components/help/HelpPostLink.vue';
 import RichText from '@/components/RichText.vue';
-import type { ContactModel } from '@/types';
+import SiteLayout from '@/layouts/SiteLayout.vue';
+import type { ContactModel, MenuData } from '@/types';
 import { Link } from '@inertiajs/vue3';
-import '../../../css/internal/output.css';
 
-const { contact, post, posts } = defineProps<{
+defineProps<{
     contact: ContactModel;
-    post: {
-        id: number;
-        title: string;
-        content: string;
-        slug: string;
-    };
-    posts: Array<{
-        id: number;
-        title: string;
-        slug: string;
-    }>;
+    /** Absent for the seconds of a deploy when the new assets are served by the previous PHP code */
+    navbarMenu?: MenuData[];
+    post: { id: number; title: string; content: string; slug: string };
+    posts: Array<{ id: number; title: string; slug: string }>;
 }>();
 </script>
 
 <template>
-    <section class="flex h-full w-full items-center justify-center px-4 py-10 md:px-0 md:text-center">
-        <div class="flex flex-col items-center justify-center md:w-full">
-            <HelpHeader />
-            <div class="mt-8 flex max-w-6xl flex-col items-center justify-center 2xl:w-full">
-                <div class="help_post_container mt-10 flex w-full gap-8 md:items-center">
-                    <div class="help_post_content min-w-0 flex-1">
-                        <h2 class="help_post_text_primary text-center text-4xl">{{ post.title }}</h2>
-                        <RichText class="mt-6 text-start" :html="post.content" />
-                    </div>
-                    <ul class="help_post_list h-full flex-shrink-0 scroll-m-0 overflow-y-scroll">
-                        <li
-                            v-for="postItem in posts"
-                            :key="postItem.id"
-                            class="help_post_text_primary help_post_card mt-2 flex items-center justify-center px-6 text-center text-xl font-bold hover:cursor-pointer hover:border-[6px] hover:bg-white hover:px-4 md:w-full"
-                        >
-                            <Link :href="route('help.post', { slug: postItem.slug })" class="flex h-full w-full items-center justify-center">
-                                {{ postItem.title }}
-                            </Link>
-                        </li>
-                    </ul>
-                </div>
-            </div>
+    <SiteLayout :contact="contact" :navbar-menu="navbarMenu">
+        <div class="mt-8 flex items-start gap-8 rounded-2xl bg-white p-8 max-lg:flex-col max-md:mt-4 max-md:p-4">
+            <article class="min-w-0 flex-1 max-lg:w-full">
+                <Link :href="route('help')" class="text-primary hover:underline">← GM справка</Link>
+                <h1 class="mt-3 text-4xl font-bold wrap-anywhere max-md:text-3xl">{{ post.title }}</h1>
+                <RichText class="mt-6" :html="post.content" />
+            </article>
+            <nav class="w-72 shrink-0 max-lg:w-full" aria-label="Разделы справки">
+                <ul class="flex flex-col gap-2 max-lg:grid max-lg:grid-cols-3 max-md:grid-cols-1">
+                    <li v-for="postItem in posts" :key="postItem.id">
+                        <HelpPostLink :post="postItem" :is-current="postItem.id === post.id" />
+                    </li>
+                </ul>
+            </nav>
         </div>
-    </section>
-    <Footer :contact="contact" />
+    </SiteLayout>
 </template>
-
-<style scoped>
-.help_post_container {
-    flex-direction: row;
-}
-
-.help_post_text_primary {
-    color: #093a9c;
-}
-
-.help_post_card {
-    background-color: #ebf0f5;
-    min-height: 128px;
-    width: 280px;
-}
-
-.help_post_card:hover {
-    border-color: #fae115;
-}
-
-.help_post_list {
-    max-height: 650px;
-    width: 300px;
-}
-
-@media (max-width: 768px) {
-    .help_post_container {
-        flex-direction: column;
-    }
-
-    .help_post_content {
-        padding-left: 16px;
-        padding-right: 16px;
-        width: 100%;
-        box-sizing: border-box;
-        max-width: 100%;
-        overflow-wrap: break-word;
-        word-wrap: break-word;
-        word-break: break-word;
-    }
-
-    .help_post_content h2,
-    .help_post_content div {
-        max-width: 100%;
-        overflow-wrap: break-word;
-        word-wrap: break-word;
-        word-break: break-word;
-    }
-
-    .help_post_list {
-        padding-left: 16px;
-        padding-right: 16px;
-        box-sizing: border-box;
-        width: 100%;
-    }
-}
-</style>

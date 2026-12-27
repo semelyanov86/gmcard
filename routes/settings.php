@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\Menu\GetSiteLayoutPropsAction;
 use App\Http\Controllers\Settings\PasswordController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\TwoFactorAuthenticationController;
@@ -18,7 +19,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('settings/password', [PasswordController::class, 'edit'])->name('password.edit');
     Route::put('settings/password', [PasswordController::class, 'update'])->name('password.update');
 
-    Route::get('settings/appearance', fn () => Inertia::render('settings/Appearance'))->name('appearance');
+    Route::get('settings/appearance', fn () => Inertia::render('settings/Appearance', GetSiteLayoutPropsAction::run()))->name('appearance');
 
     Route::get('settings/two-factor', [TwoFactorAuthenticationController::class, 'show'])->name('two-factor.settings');
 });

@@ -4,15 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Tariff;
 
-use App\Actions\Menu\GetMenuItemsAction;
+use App\Actions\Menu\GetSiteLayoutPropsAction;
 use App\Actions\Tariff\GetTariffComparisonRowsAction;
 use App\Actions\Tariff\GetTariffPlansAction;
 use App\Data\TariffViewerData;
-use App\Enums\MenuType;
 use App\Enums\PlanFeatureCategory;
 use App\Http\Controllers\Controller;
 use App\Models\PlanFeature;
-use App\Settings\GeneralSettings;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -20,16 +18,12 @@ use InertiaUI\Modal\Modal;
 
 class TariffPlansController extends Controller
 {
-    public function index(GeneralSettings $settings): Response
+    public function index(): Response
     {
         $user = auth()->user();
 
         return Inertia::render('TarifPlans', [
-            'navbarMenu' => GetMenuItemsAction::run(MenuType::NAVBAR),
-            'contact' => [
-                'email' => $settings->email,
-                'phone' => $settings->phone,
-            ],
+            ...GetSiteLayoutPropsAction::run(),
             'serviceStatusBlocks' => config('tariff.status_blocks'),
             'tariffPlans' => GetTariffPlansAction::run($user),
             'comparisonRows' => GetTariffComparisonRowsAction::run(),

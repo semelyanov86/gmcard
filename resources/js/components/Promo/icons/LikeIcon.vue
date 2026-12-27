@@ -5,7 +5,7 @@
         viewBox="0 0 24 24"
         stroke-width="1.5"
         stroke="currentColor"
-        class="text-icon w-6 cursor-pointer"
+        class="w-6 cursor-pointer text-icon"
     >
         <path
             stroke-linecap="round"

@@ -139,7 +139,7 @@ watch(isOpen, (newValue) => {
                     </div>
                 </div>
             </div>
-            <p v-if="error" class="mt-2 text-sm text-red-600">{{ error }}</p>
+            <p v-if="error" data-field-error class="mt-2 text-sm text-red-600">{{ error }}</p>
         </div>
     </div>
 </template>

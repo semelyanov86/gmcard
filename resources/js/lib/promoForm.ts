@@ -2,7 +2,7 @@ import type { PromoTypeField, PromoTypeModel } from '@/types';
 import { MoneyValueObject } from '@/types/MoneyValueObject';
 import type { EditedPromo, PromoFormValues } from '@/types/promo/PromoForm';
 
-export function newPromoValues(promoTypes: PromoTypeModel[], description: string): PromoFormValues {
+export function newPromoValues(promoTypes: PromoTypeModel[]): PromoFormValues {
     const defaultType = promoTypes.find((type) => type.code === 'simple') ?? promoTypes[0];
 
     return {
@@ -12,7 +12,7 @@ export function newPromoValues(promoTypes: PromoTypeModel[], description: string
         category_ids: [],
         city_ids: [],
         title: '',
-        description,
+        description: '',
         conditions: null,
         minimum_order_amount: null,
         promo_code: '',
@@ -72,6 +72,26 @@ export function withoutHiddenMoney<T extends Pick<PromoFormValues, 'discount' | 
         discount: hasField('discount') ? values.discount : null,
         cashback: hasField('cashback') ? values.cashback : null,
     };
+}
+
+/** Whether a formatted text has any words. */
+export function hasText(html: string): boolean {
+    return html.replace(/<[^>]*>|&nbsp;/g, '').trim() !== '';
+}
+
+/** What the server will ask for before the launch, see App\Http\Requests\Promo\CreatePromoRequest. */
+export function missingForLaunch(form: PromoFormValues, hasField: (field: PromoTypeField) => boolean): string[] {
+    const requirements: [string, boolean][] = [
+        ['вид акции', form.promo_type_id !== null],
+        ['текст кнопки', !hasField('action_button') || form.simple_action_button_id !== null],
+        ['заголовок', form.title.trim() !== ''],
+        ['описание', hasText(form.description)],
+        ['город', form.city_ids.length > 0],
+        ['категория', form.category_ids.length > 0],
+        ['согласие с условиями', form.agree_to_terms],
+    ];
+
+    return requirements.filter(([, isMet]) => !isMet).map(([name]) => name);
 }
 
 /** The first error of the listed fields or of anything inside of them, like "gallery.0.file". */

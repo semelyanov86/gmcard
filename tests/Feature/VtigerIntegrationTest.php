@@ -39,7 +39,7 @@ class VtigerIntegrationTest extends TestCase
     {
         $response = $this->post(route('register'), $this->registrationPayload());
 
-        $response->assertRedirect(route('register'));
+        $response->assertRedirect(route('profile'));
 
         $this->assertDatabaseHas('users', [
             'email' => 'test@example.com',
@@ -73,7 +73,7 @@ class VtigerIntegrationTest extends TestCase
         $crm = new FakeVtigerCrm()->failNext('findContactByEmail', FakeVtigerCrm::timeout());
         $this->app->instance(VtigerCrmInterface::class, $crm);
 
-        $this->post(route('register'), $this->registrationPayload())->assertRedirect(route('register'));
+        $this->post(route('register'), $this->registrationPayload())->assertRedirect(route('profile'));
 
         $user = User::query()->sole();
         $this->assertAuthenticatedAs($user);
@@ -95,7 +95,7 @@ class VtigerIntegrationTest extends TestCase
         Exceptions::fake();
         config(['queue.default' => 'unavailable', 'queue.connections.unavailable' => ['driver' => 'unavailable']]);
 
-        $this->post(route('register'), $this->registrationPayload())->assertRedirect(route('register'));
+        $this->post(route('register'), $this->registrationPayload())->assertRedirect(route('profile'));
 
         $user = User::query()->sole();
         Notification::assertSentToTimes($user, VerifyEmailNotification::class, 1);

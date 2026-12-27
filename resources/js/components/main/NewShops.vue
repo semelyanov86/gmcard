@@ -3,8 +3,8 @@
 <template>
     <div class="mt-6 mb-12 flex w-full flex-col">
         <h3 class="shops-title font-bold text-white">Новые магазины</h3>
-        <div class="flex flex-wrap justify-between">
-            <div class="main_card shop-card mt-11 overflow-hidden rounded-3xl bg-white shadow-md">
+        <div class="mt-11 promo-grid">
+            <div class="shop-card overflow-hidden rounded-3xl bg-white shadow-md">
                 <div class="shop-card-header relative flex items-center justify-center">
                     <img src="/images/png/images/dns.png" alt="Название магазина" />
                     <img src="/images/png/images/shape.png" class="absolute top-4 right-4 h-5 w-5 cursor-pointer hover:opacity-70" alt="Лайк" />
@@ -12,7 +12,7 @@
                 <div class="h-px w-full bg-black opacity-10"></div>
                 <ul class="list-none px-3 py-5 text-center">
                     <li><a href="#" class="shops-text opacity-50">DNS</a></li>
-                    <li><a href="#" class="text-xl font-bold">Кэшбек до 5.0%</a></li>
+                    <li><a href="#" class="text-xl font-bold">Кэшбэк до 5.0%</a></li>
                     <li><a href="#" class="shop-link text-sm">Подробнее</a></li>
                     <li>
                         <a href="#" class="shop-button mt-2 flex w-full items-center justify-center rounded-xl pl-8 text-lg font-bold text-white"
@@ -31,15 +31,15 @@
                     </li>
                 </ul>
             </div>
-            <div class="main_card shop-card mt-11 overflow-hidden rounded-3xl bg-white shadow-md">
+            <div class="shop-card overflow-hidden rounded-3xl bg-white shadow-md">
                 <div class="shop-card-header relative flex items-center justify-center">
                     <img src="/images/png/images/sitilnik.png" alt="Название магазина" />
                     <img src="/images/png/images/shape_1.png" class="absolute top-4 right-4 h-5 w-5 cursor-pointer hover:opacity-70" alt="Лайк" />
                 </div>
                 <div class="h-px w-full bg-black opacity-10"></div>
                 <ul class="list-none px-3 py-5 text-center">
-                    <li><a href="#" class="shops-text opacity-50">Ситильник</a></li>
-                    <li><a href="#" class="text-xl font-bold">Кэшбек до 4.5%</a></li>
+                    <li><a href="#" class="shops-text opacity-50">Ситилинк</a></li>
+                    <li><a href="#" class="text-xl font-bold">Кэшбэк до 4.5%</a></li>
                     <li><a href="#" class="shop-link text-sm">Подробнее</a></li>
                     <li>
                         <a href="#" class="shop-button mt-2 flex w-full items-center justify-center rounded-xl pl-8 text-lg font-bold text-white"
@@ -58,7 +58,7 @@
                     </li>
                 </ul>
             </div>
-            <div class="main_card shop-card mt-11 overflow-hidden rounded-3xl bg-white shadow-md">
+            <div class="shop-card overflow-hidden rounded-3xl bg-white shadow-md">
                 <div class="shop-card-header relative flex items-center justify-center">
                     <img src="/images/png/images/djungli.png" alt="Название магазина" />
                     <img src="/images/png/images/shape.png" class="absolute top-4 right-4 h-5 w-5 cursor-pointer hover:opacity-70" alt="Лайк" />
@@ -66,7 +66,7 @@
                 <div class="h-px w-full bg-black opacity-10"></div>
                 <ul class="list-none px-3 py-5 text-center">
                     <li><a href="#" class="shops-text opacity-50">Джунгли</a></li>
-                    <li><a href="#" class="text-xl font-bold">Кэшбек до 1.5%</a></li>
+                    <li><a href="#" class="text-xl font-bold">Кэшбэк до 1.5%</a></li>
                     <li><a href="#" class="shop-link text-sm">Подробнее</a></li>
                     <li>
                         <a href="#" class="shop-button mt-2 flex w-full items-center justify-center rounded-xl pl-8 text-lg font-bold text-white"
@@ -85,7 +85,7 @@
                     </li>
                 </ul>
             </div>
-            <div class="main_card shop-card mt-11 overflow-hidden rounded-3xl bg-white shadow-md">
+            <div class="shop-card overflow-hidden rounded-3xl bg-white shadow-md">
                 <div class="shop-card-header relative flex items-center justify-center">
                     <img src="/images/png/images/5ka.png" alt="Название магазина" />
                     <img src="/images/png/images/shape.png" class="absolute top-4 right-4 h-5 w-5 cursor-pointer hover:opacity-70" alt="Лайк" />
@@ -93,7 +93,7 @@
                 <div class="h-px w-full bg-black opacity-10"></div>
                 <ul class="list-none px-3 py-5 text-center">
                     <li><a href="#" class="shops-text opacity-50">Пятерочка</a></li>
-                    <li><a href="#" class="text-xl font-bold">Кэшбек до 5.87%</a></li>
+                    <li><a href="#" class="text-xl font-bold">Кэшбэк до 5.87%</a></li>
                     <li><a href="#" class="shop-link text-sm">Подробнее</a></li>
                     <li>
                         <a href="#" class="shop-button mt-2 flex w-full items-center justify-center rounded-xl pl-8 text-lg font-bold text-white"
@@ -131,7 +131,6 @@
 
 .shop-card {
     height: 327px;
-    width: 263px;
 }
 
 .shop-card-header {

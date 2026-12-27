@@ -70,7 +70,7 @@ class CurrentUserPropsTest extends PromoDatabaseTestCase
     public function test_personal_account_gets_its_data_apart_from_the_shared_user(): void
     {
         $user = $this->createActor('a user');
-        $user->forceFill(['age' => 30, 'job' => 'Инженер', 'country' => 'Россия', 'city' => 5, 'balance' => 12345, 'reserved_balance' => 2300])->save();
+        $user->forceFill(['age' => 30, 'birth_date' => null, 'job' => 'Инженер', 'country' => 'Россия', 'city' => 5, 'balance' => 12345, 'reserved_balance' => 2300])->save();
 
         $response = $this->actingAs($user)->get(route('profile'))->assertOk();
 
@@ -83,6 +83,18 @@ class CurrentUserPropsTest extends PromoDatabaseTestCase
             'reservedBalance' => 23,
         ], $response->inertiaProps('profile'));
         $this->assertNull($response->inertiaProps('user'));
+    }
+
+    public function test_age_is_counted_from_the_birth_date_and_zero_is_not_an_age(): void
+    {
+        $this->travelTo('2026-12-27 12:00:00');
+        $user = $this->createActor('a user');
+        $user->forceFill(['age' => 30, 'birth_date' => '1985-12-28'])->save();
+
+        $this->assertSame(40, $this->actingAs($user)->get(route('profile'))->assertOk()->inertiaProps('profile.age'));
+
+        $user->forceFill(['age' => 0, 'birth_date' => null])->save();
+        $this->assertNull($this->get(route('profile'))->assertOk()->inertiaProps('profile.age'));
     }
 
     public function test_settings_get_only_what_their_form_shows(): void
@@ -107,7 +119,7 @@ class CurrentUserPropsTest extends PromoDatabaseTestCase
         Promo::factory()->createOne(['user_id' => $user->id, 'moderation_status' => PromoModerationStatus::DRAFT]);
         $this->actingAs($user);
 
-        $routes = ['main', 'dashboard', 'profile', 'profile.edit', 'password.edit', 'two-factor.settings', 'tarif.plans', 'promos.create'];
+        $routes = ['main', 'profile', 'profile.edit', 'password.edit', 'two-factor.settings', 'tarif.plans', 'promos.create'];
         $urls = [...array_combine($routes, array_map(route(...), $routes)), 'drafts' => route('profile', ['tab' => 'drafts'])];
 
         foreach ($urls as $route => $url) {

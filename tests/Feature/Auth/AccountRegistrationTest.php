@@ -115,7 +115,7 @@ class AccountRegistrationTest extends TestCase
         $user->syncRoles('moderator');
         Auth::logout();
 
-        $this->registerBy($provider)->assertRedirect(route('dashboard', absolute: false));
+        $this->registerBy($provider)->assertRedirect(route('profile', absolute: false));
 
         $this->assertAuthenticatedAs($user);
         $user = User::query()->sole();
@@ -131,7 +131,7 @@ class AccountRegistrationTest extends TestCase
         $emailOwner = User::factory()->create(['email' => self::EMAIL]);
         $linked = User::factory()->create(["{$provider}_id" => "{$provider}-1"]);
 
-        $this->registerBy($provider)->assertRedirect(route('dashboard', absolute: false));
+        $this->registerBy($provider)->assertRedirect(route('profile', absolute: false));
 
         $this->assertAuthenticatedAs($linked);
         $this->assertDatabaseHas('users', ['id' => $emailOwner->getKey(), "{$provider}_id" => null]);
@@ -142,7 +142,7 @@ class AccountRegistrationTest extends TestCase
     {
         $emailOwner = User::factory()->create(['email' => self::EMAIL, "{$provider}_id" => 'another-id']);
 
-        $this->registerBy($provider)->assertRedirect(route('dashboard', absolute: false));
+        $this->registerBy($provider)->assertRedirect(route('profile', absolute: false));
 
         $this->assertAuthenticatedAs($emailOwner);
         $this->assertDatabaseHas('users', ['id' => $emailOwner->getKey(), "{$provider}_id" => 'another-id']);
@@ -179,7 +179,7 @@ class AccountRegistrationTest extends TestCase
     {
         $linked = User::factory()->unverified()->create(['email' => self::EMAIL, "{$provider}_id" => "{$provider}-1"]);
 
-        $this->registerBy($provider)->assertRedirect(route('dashboard', absolute: false));
+        $this->registerBy($provider)->assertRedirect(route('profile', absolute: false));
 
         $this->assertAuthenticatedAs($linked);
     }
@@ -191,7 +191,7 @@ class AccountRegistrationTest extends TestCase
         Queue::fake([SendUserToVtigerJob::class]);
         $this->createCompetitorAfterTheFirstLookup(["{$provider}_id" => "{$provider}-1"]);
 
-        $this->registerBy($provider)->assertRedirect(route('dashboard', absolute: false));
+        $this->registerBy($provider)->assertRedirect(route('profile', absolute: false));
 
         $competitor = User::query()->sole();
         $this->assertAuthenticatedAs($competitor);
@@ -245,7 +245,7 @@ class AccountRegistrationTest extends TestCase
         Notification::fake();
         Queue::fake([SendUserToVtigerJob::class]);
 
-        $this->registerBy($provider, name: str_repeat('Я', 256))->assertRedirect(route('dashboard', absolute: false));
+        $this->registerBy($provider, name: str_repeat('Я', 256))->assertRedirect(route('profile', absolute: false));
 
         $this->assertSame(str_repeat('Я', 255), User::query()->sole()->name);
     }

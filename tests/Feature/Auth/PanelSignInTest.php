@@ -102,7 +102,7 @@ final class PanelSignInTest extends TestCase
         $admin = $this->adminWithSiteCode();
 
         $this->post(route('login'), ['email' => $admin->email, 'password' => 'password'])->assertRedirectToRoute('two-factor.login');
-        $this->enterSiteCode()->assertRedirect(route('dashboard', absolute: false));
+        $this->enterSiteCode()->assertRedirect(route('profile', absolute: false));
 
         $this->get('/admin')->assertOk();
     }

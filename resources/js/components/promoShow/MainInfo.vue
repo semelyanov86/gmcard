@@ -3,6 +3,7 @@ import PromoTypeIcon from '@/components/main/PromoTypeIcon.vue';
 import PromoTypeAccentLine from '@/components/promoShow/PromoTypeAccentLine.vue';
 import PromoTypeActionButton from '@/components/promoShow/PromoTypeActionButton.vue';
 import RichText from '@/components/RichText.vue';
+import { formatRubles } from '@/lib/format';
 import type { PromoPage } from '@/types/promo/PromoPage';
 
 defineProps<{
@@ -33,21 +34,21 @@ const emit = defineEmits<{
             <div class="mt-4 flex min-w-0 items-center gap-2">
                 <PromoTypeIcon v-if="promo.promoTypeIcon" :icon="promo.promoTypeIcon" sizeClass="w-12 h-12" alt="discount" />
                 <img v-else src="/images/png/images/discount.png" class="w-12" alt="discount" />
-                <span class="w-[calc(100%-3.5rem)] min-w-0 text-3xl leading-tight font-bold break-words">
+                <h1 class="w-[calc(100%-3.5rem)] min-w-0 text-3xl leading-tight font-bold wrap-anywhere max-md:text-2xl">
                     {{ promo.name || 'Акция' }}
-                </span>
+                </h1>
             </div>
-            <div class="relative flex w-full min-w-0 flex-col items-start">
+            <div class="relative mt-4 flex w-full min-w-0 flex-col items-start">
                 <PromoTypeAccentLine :promo-type-code="promo.promoTypeCode" class="absolute left-10 h-full" />
-                <h4 class="ml-14 w-[calc(100%-3.5rem)] text-sm font-bold">Дополнительные условия</h4>
+                <h2 class="ml-14 w-[calc(100%-3.5rem)] text-sm font-bold">Дополнительные условия</h2>
                 <RichText v-if="promo.extraConditions" :html="promo.extraConditions" class="ml-14 w-[calc(100%-3.5rem)] text-sm" />
                 <p v-else class="ml-14 w-[calc(100%-3.5rem)] text-sm">Не указаны</p>
-                <h4 class="mt-4 ml-14 w-[calc(100%-3.5rem)] text-sm font-bold">Минимальная сумма</h4>
+                <h2 class="mt-4 ml-14 w-[calc(100%-3.5rem)] text-sm font-bold">Минимальная сумма</h2>
                 <p class="ml-14 w-[calc(100%-3.5rem)] text-sm break-all">
-                    {{ promo.salesOrderFrom ? `${promo.salesOrderFrom} рублей` : 'Не указана' }}
+                    {{ promo.salesOrderFrom ? formatRubles(promo.salesOrderFrom) : 'Не указана' }}
                 </p>
                 <template v-if="promo.schedule">
-                    <h4 class="mt-4 ml-14 w-[calc(100%-3.5rem)] text-sm font-bold">Действует</h4>
+                    <h2 class="mt-4 ml-14 w-[calc(100%-3.5rem)] text-sm font-bold">Действует</h2>
                     <p class="ml-14 w-[calc(100%-3.5rem)] text-sm">{{ promo.schedule }}</p>
                 </template>
             </div>

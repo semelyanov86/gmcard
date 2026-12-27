@@ -18,13 +18,17 @@ class DashboardTest extends TestCase
         $response->assertRedirect(route('login'));
     }
 
-    public function test_authenticated_users_can_visit_the_dashboard(): void
+    public function test_the_old_address_leads_to_the_personal_account_and_keeps_the_message(): void
     {
         /** @var User $user */
         $user = User::factory()->create();
-        $this->actingAs($user);
 
-        $response = $this->get('/dashboard');
-        $response->assertOk();
+        $this->actingAs($user)
+            ->withSession(['success' => 'Готово', '_flash' => ['new' => ['success'], 'old' => []]])
+            ->get(route('dashboard'))
+            ->assertRedirect(route('profile'));
+
+        $this->assertSame('Готово', $this->get(route('profile'))->assertOk()->inertiaProps('flash.success'));
+        $this->assertNull($this->get(route('profile'))->inertiaProps('flash.success'));
     }
 }

@@ -28,7 +28,8 @@ final class ProfileData extends Data
     public static function fromModel(User $user): self
     {
         return new self(
-            age: $user->age,
+            // Zero stands for an age that nobody entered.
+            age: $user->birth_date->age ?? ($user->age ?: null),
             job: $user->job,
             country: $user->country,
             city: $user->city,

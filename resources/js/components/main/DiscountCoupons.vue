@@ -3,8 +3,8 @@
 <template>
     <div class="mt-6 mb-12 flex w-full flex-col">
         <h3 class="text-4xl font-bold text-white">Скидочные купоны</h3>
-        <div class="flex flex-wrap items-center justify-between">
-            <div class="card_promo main_card coupon-card mt-11 overflow-hidden rounded-3xl bg-white shadow-md">
+        <div class="mt-11 promo-grid">
+            <div class="coupon-card overflow-hidden rounded-3xl bg-white shadow-md">
                 <div class="coupon-header relative flex items-center justify-center">
                     <img src="/images/png/images/virchy.png" alt="Название магазина" />
                 </div>
@@ -15,12 +15,12 @@
                             ><img src="/images/png/icons/history.png" class="mr-2 h-5 w-5" alt="Время купона" />Осталось 2 часа</a
                         >
                     </li>
-                    <li class="text-center"><a href="#" class="text-center text-base">Скидка-20% на все продукты серии LUXORY и PREMIUM!</a></li>
+                    <li class="text-center"><a href="#" class="text-center text-base">Скидка-20% на все продукты серии LUXURY и PREMIUM!</a></li>
                 </ul>
                 <ul class="coupon-bg h-full w-full p-2">
                     <li>
-                        <a href="#" class="kupon mt-2 mr-3 ml-3 flex items-center justify-between text-sm"
-                            >Код купона<span class="text-lg leading-0 font-bold uppercase">Prosale2G5112</span></a
+                        <a href="#" class="mx-3 mt-2 flex items-center justify-between gap-3 text-sm"
+                            >Код купона<span class="text-right text-lg leading-tight font-bold wrap-anywhere uppercase">Prosale2G5112</span></a
                         >
                     </li>
                     <li>
@@ -40,7 +40,7 @@
                     </li>
                 </ul>
             </div>
-            <div class="card_promo main_card coupon-card mt-11 overflow-hidden rounded-3xl bg-white shadow-md">
+            <div class="coupon-card overflow-hidden rounded-3xl bg-white shadow-md">
                 <div class="coupon-header relative flex items-center justify-center">
                     <img src="/images/png/images/net.png" alt="Название магазина" />
                 </div>
@@ -55,8 +55,8 @@
                 </ul>
                 <ul class="coupon-bg h-full w-full p-2">
                     <li>
-                        <a href="#" class="kupon mt-2 mr-3 ml-3 flex items-center justify-between text-sm"
-                            >Код купона<span class="text-lg leading-0 font-bold uppercase">MINIC</span></a
+                        <a href="#" class="mx-3 mt-2 flex items-center justify-between gap-3 text-sm"
+                            >Код купона<span class="text-right text-lg leading-tight font-bold wrap-anywhere uppercase">MINIC</span></a
                         >
                     </li>
                     <li>
@@ -76,7 +76,7 @@
                     </li>
                 </ul>
             </div>
-            <div class="card_promo main_card coupon-card mt-11 overflow-hidden rounded-3xl bg-white shadow-md">
+            <div class="coupon-card overflow-hidden rounded-3xl bg-white shadow-md">
                 <div class="coupon-header relative flex items-center justify-center">
                     <img src="/images/png/images/galereya.png" alt="Название магазина" />
                 </div>
@@ -91,8 +91,8 @@
                 </ul>
                 <ul class="coupon-bg h-full w-full p-2">
                     <li>
-                        <a href="#" class="kupon mt-2 mr-3 ml-3 flex items-center justify-between text-sm"
-                            >Код купона<span class="text-lg leading-0 font-bold uppercase">НЕ ТРЕБУЕТСЯ</span></a
+                        <a href="#" class="mx-3 mt-2 flex items-center justify-between gap-3 text-sm"
+                            >Код купона<span class="text-right text-lg leading-tight font-bold wrap-anywhere uppercase">НЕ ТРЕБУЕТСЯ</span></a
                         >
                     </li>
                     <li>
@@ -112,7 +112,7 @@
                     </li>
                 </ul>
             </div>
-            <div class="card_promo main_card coupon-card mt-11 overflow-hidden rounded-3xl bg-white shadow-md">
+            <div class="coupon-card overflow-hidden rounded-3xl bg-white shadow-md">
                 <div class="coupon-header relative flex items-center justify-center">
                     <img src="/images/png/images/lamoda.png" alt="Название магазина" />
                 </div>
@@ -128,8 +128,8 @@
                     </ul>
                     <ul class="coupon-bg h-full w-full p-2">
                         <li>
-                            <a href="#" class="kupon mt-2 mr-3 ml-3 flex items-center justify-between text-sm"
-                                >Код купона<span class="text-lg leading-0 font-bold uppercase">sale75</span></a
+                            <a href="#" class="mx-3 mt-2 flex items-center justify-between gap-3 text-sm"
+                                >Код купона<span class="text-right text-lg leading-tight font-bold wrap-anywhere uppercase">sale75</span></a
                             >
                         </li>
                         <li class="">
@@ -164,15 +164,7 @@
 
 <style scoped>
 .coupon-card {
-    height: 413px;
     min-height: 413px;
-    width: 280px;
-}
-
-@media (min-width: 1024px) {
-    .coupon-card {
-        width: 260px;
-    }
 }
 
 .coupon-header {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PhotoPlace from '@/components/Promo/PhotoPlace.vue';
 import { COVER_HEIGHT, COVER_WIDTH, hasEnoughPixels, MIN_CROP_HEIGHT, MIN_CROP_WIDTH } from '@/lib/coverCrop';
 import { useResizeObserver } from '@vueuse/core';
 import Cropper from 'cropperjs';
@@ -163,25 +164,7 @@ async function handleSave() {
 </script>
 
 <template>
-    <div class="file_upload files_img relative flex h-56 w-56 flex-col items-center justify-center overflow-hidden rounded-2xl bg-yellow-300">
-        <div class="relative z-10 flex h-full w-full flex-col items-center justify-center">
-            <h2 v-if="!photoUrl" class="text-sm font-bold lg:text-base">Обложка (необязательно)</h2>
-            <label v-if="!photoUrl && !isPendingCrop" for="uploadImage" class="text-sm text-gray-400"> Файл не выбран </label>
-            <input
-                type="file"
-                id="uploadImage"
-                accept="image/*"
-                :aria-label="photoUrl ? 'Заменить обложку' : undefined"
-                :class="
-                    photoUrl
-                        ? 'absolute inset-0 z-20 opacity-0 focus:border-none focus:outline-none'
-                        : 'files_inp custom-file-input absolute bottom-10 left-10 focus:border-none focus:outline-none'
-                "
-                @change="handleFileChange"
-            />
-        </div>
-
-        <img v-if="photoUrl" :src="photoUrl" alt="Обложка" class="absolute inset-0 z-0 h-full w-full rounded-2xl object-cover" />
+    <PhotoPlace input-id="uploadImage" label="Обложка (необязательно)" :url="photoUrl" class="bg-yellow-300!" @change="handleFileChange">
         <slot />
 
         <Teleport to="body">
@@ -260,5 +243,5 @@ async function handleSave() {
                 </div>
             </div>
         </Teleport>
-    </div>
+    </PhotoPlace>
 </template>

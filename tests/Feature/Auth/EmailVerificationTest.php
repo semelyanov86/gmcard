@@ -42,8 +42,8 @@ class EmailVerificationTest extends TestCase
 
         Event::assertDispatched(Verified::class);
         $this->assertTrue($user->fresh()?->hasVerifiedEmail());
-        $response->assertRedirect(route('dashboard', [], false));
-        $response->assertSessionHas('success');
+        $response->assertRedirect(route('profile', absolute: false));
+        $this->assertSame(__('auth.email_verified'), $this->get(route('profile'))->assertOk()->inertiaProps('flash.success'));
     }
 
     public function test_email_is_not_verified_with_invalid_hash(): void

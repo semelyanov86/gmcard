@@ -130,6 +130,6 @@ class TwoFactorAuthenticationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('profile', absolute: false));
     }
 }

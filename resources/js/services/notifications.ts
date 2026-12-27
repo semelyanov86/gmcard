@@ -16,25 +16,30 @@ export interface NotificationService {
 
 const toast = useToast();
 
+/** A long message stays until it can be read. */
+function timeToRead(message: string, atLeast: number): number {
+    return Math.max(atLeast, message.length * 70);
+}
+
 export const notify: NotificationService = {
     success(message: string, options?: NotifyOptions) {
         toast.success(options?.title ? `${options.title}: ${message}` : message, {
-            timeout: options?.timeoutMs ?? 3000,
+            timeout: options?.timeoutMs ?? timeToRead(message, 3000),
         });
     },
     error(message: string, options?: NotifyOptions) {
         toast.error(options?.title ? `${options.title}: ${message}` : message, {
-            timeout: options?.timeoutMs ?? 5000,
+            timeout: options?.timeoutMs ?? timeToRead(message, 5000),
         });
     },
     info(message: string, options?: NotifyOptions) {
         toast.info(options?.title ? `${options.title}: ${message}` : message, {
-            timeout: options?.timeoutMs ?? 3000,
+            timeout: options?.timeoutMs ?? timeToRead(message, 3000),
         });
     },
     warning(message: string, options?: NotifyOptions) {
         toast.warning(options?.title ? `${options.title}: ${message}` : message, {
-            timeout: options?.timeoutMs ?? 4000,
+            timeout: options?.timeoutMs ?? timeToRead(message, 4000),
         });
     },
 };

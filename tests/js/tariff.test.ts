@@ -1,5 +1,5 @@
 import { useTariffQuote } from '@/composables/useTariffQuote';
-import { comparisonValue, formatRubles, planLook, planStateOf } from '@/lib/tariffPlans';
+import { comparisonValue, planLook, planStateOf } from '@/lib/tariffPlans';
 import type { TariffPlanModel } from '@/types/tariff/TariffPlanModel';
 import type { TariffRequestModel } from '@/types/tariff/TariffViewerModel';
 import assert from 'node:assert/strict';
@@ -90,7 +90,7 @@ test('the comparison takes the values from the plan and unknown rows from its fe
     });
 
     assert.equal(comparisonValue(plan, 'free_promos_limit'), '5');
-    assert.equal(comparisonValue(plan, 'extra_ad_price'), '1,50 ₽ в день');
+    assert.equal(comparisonValue(plan, 'extra_ad_price'), '1,50\u00A0₽ в день');
     assert.equal(comparisonValue(plan, 'banner_price'), 'не указана');
     assert.equal(comparisonValue(plan, 'cashback_bonus'), '0,5%');
     assert.equal(comparisonValue(plan, 'auto_restart_enabled'), false);
@@ -104,11 +104,6 @@ test('a plan added in the admin panel has a look of its own', () => {
     assert.equal(planLook(createPlan()).isPopular, true);
     assert.equal(planLook(createPlan({ slug: 'business' })).isPopular, false);
     assert.equal(planLook(createPlan({ slug: 'business' })).tagline, null);
-});
-
-test('rubles are shown without needless kopecks', () => {
-    assert.equal(formatRubles(200), '200 ₽');
-    assert.equal(formatRubles(199.5), '199,50 ₽');
 });
 
 test('another period is priced by the server before the request can be sent', async () => {

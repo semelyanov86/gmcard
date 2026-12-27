@@ -7,6 +7,7 @@ namespace App\Http\Requests\Auth;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules;
+use Override;
 
 class RegisteredUserRequest extends FormRequest
 {
@@ -31,5 +32,14 @@ class RegisteredUserRequest extends FormRequest
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
             'code' => ['nullable', 'string', 'max:20'],
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    #[Override]
+    public function attributes(): array
+    {
+        return ['name' => 'Имя'];
     }
 }

@@ -25,7 +25,6 @@ const props = defineProps<{
 </template>
 
 <style scoped>
-/* output.css is not in a layer, so its utilities win over the responsive ones of Tailwind. */
 .saleWrapper {
     display: flex;
     gap: 80px 24px;

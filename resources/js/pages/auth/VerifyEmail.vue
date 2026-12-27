@@ -21,7 +21,8 @@ const submit = () => {
             Новое письмо с подтверждением отправлено на указанный при регистрации email адрес.
         </div>
 
-        <p class="mt-10 w-full text-lg">Пожалуйста, подтвердите свой email адрес, перейдя по ссылке в письме, которое мы только что отправили вам.</p>
+        <h1 class="mt-6 text-center text-2xl font-bold">Подтвердите почту</h1>
+        <p class="mt-3 w-full text-lg">Перейдите по ссылке из письма, которое мы отправили на ваш адрес.</p>
 
         <form @submit.prevent="submit" class="flex w-full flex-col">
             <PrimaryButton type="submit" :disabled="form.processing" :loading="form.processing" class="mt-10">

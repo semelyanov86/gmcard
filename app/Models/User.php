@@ -26,6 +26,7 @@ use App\Casts\MoneyValueObjectCast;
 use App\ValueObjects\MoneyValueObject;
 use App\Notifications\ResetPasswordNotification as CustomResetPasswordNotification;
 use App\Notifications\VerifyEmailNotification as CustomVerifyEmailNotification;
+use Illuminate\Support\Carbon;
 use LogicException;
 use Override;
 
@@ -34,6 +35,7 @@ use Override;
  * @property int|null $bonus_balance All bonuses of the user, see availableBonuses() for what can be spent
  * @property int|null $reserved_balance Kopecks, null until a new user is read from the database
  * @property int|null $reserved_bonuses Null until a new user is read from the database
+ * @property Carbon|null $birth_date
  */
 class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 {

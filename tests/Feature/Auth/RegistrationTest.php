@@ -46,8 +46,8 @@ class RegistrationTest extends TestCase
     {
         $response = $this->post(route('register'), $this->registrationPayload());
 
-        $response->assertRedirect(route('register'));
-        $response->assertSessionHas('status');
+        $response->assertRedirect(route('profile'));
+        $response->assertSessionHas('success', __('auth.verification_email_sent'));
         $this->assertAuthenticated();
     }
 
@@ -55,7 +55,7 @@ class RegistrationTest extends TestCase
     {
         $response = $this->post(route('register'), $this->registrationPayload('PROMO2024'));
 
-        $response->assertRedirect(route('register'));
+        $response->assertRedirect(route('profile'));
 
         $this->assertDatabaseHas('users', [
             'email' => 'test@example.com',
@@ -118,7 +118,7 @@ class RegistrationTest extends TestCase
     {
         $response = $this->post(route('register'), $this->registrationPayload());
 
-        $response->assertRedirect(route('register'));
+        $response->assertRedirect(route('profile'));
         $this->assertAuthenticated();
 
         $this->assertDatabaseHas('users', [
@@ -240,7 +240,7 @@ class RegistrationTest extends TestCase
     {
         $response = $this->post(route('register'), $this->registrationPayload());
 
-        $response->assertRedirect(route('register'));
+        $response->assertRedirect(route('profile'));
         $this->assertAuthenticated();
     }
 
@@ -260,7 +260,7 @@ class RegistrationTest extends TestCase
 
         $response = $this->actingAs($user)->get(route('register'));
 
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('profile', absolute: false));
     }
 
     public function test_authenticated_users_cannot_register(): void
@@ -273,7 +273,7 @@ class RegistrationTest extends TestCase
             'email' => 'another@example.com',
         ]));
 
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('profile', absolute: false));
     }
 
     public function test_registration_credits_bonus_balance(): void

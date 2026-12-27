@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import FilterCitySelect from '@/components/filter/FilterCitySelect.vue';
-import FilterDiscountSelect from '@/components/filter/FilterDiscountSelect.vue';
-import FilterTypeSelect from '@/components/filter/FilterTypeSelect.vue';
+import FilterSelect from '@/components/filter/FilterSelect.vue';
 import { PROMO_LIST_PROPS } from '@/composables/useNextPromos';
 import type { AppPageProps, CityModel, DiscountFilterOptionModel, PromoTypeModel } from '@/types';
 import type { PromoFiltersModel } from '@/types/filter/PromoFiltersModel';
 import { router, usePage } from '@inertiajs/vue3';
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 const props = defineProps<{
     cities: CityModel[];
@@ -21,6 +20,11 @@ const page = usePage<AppPageProps<{ filters?: PromoFiltersModel }>>();
 const city = ref<number | null>(props.filters?.city ?? null);
 const minDiscount = ref<number | null>(props.filters?.min_discount ?? null);
 const promoType = ref<number | null>(props.filters?.promo_type ?? null);
+
+const discountOptions = computed(() =>
+    props.discountFilterOptions.map(({ minPercent }) => ({ value: minPercent, label: `Не менее ${minPercent}%` })),
+);
+const typeOptions = computed(() => props.promoTypes.map(({ id, title }) => ({ value: id, label: title })));
 
 function applyFiltersFromRefs(): void {
     const search = page.props.filters?.search?.trim();
@@ -58,12 +62,12 @@ watch(
 </script>
 
 <template>
-    <div class="filter_block z-31 mb-6 flex h-12 items-center justify-between lg:h-full">
-        <h3 class="text_filter text-2xl font-bold text-white">Фильтровать</h3>
-        <FilterCitySelect v-model="city" :cities="props.cities" />
-        <FilterDiscountSelect v-model="minDiscount" :discount-filter-options="props.discountFilterOptions" />
-        <FilterTypeSelect v-model="promoType" :promo-types="props.promoTypes" />
-    </div>
+    <section class="relative z-31 mb-6 flex items-center justify-between gap-6 max-[1201px]:flex-col max-[1201px]:items-stretch max-[1201px]:gap-3">
+        <h2 class="text-2xl font-bold text-white">Фильтровать</h2>
+        <div class="flex gap-8 max-[1201px]:grid max-[1201px]:grid-cols-3 max-[1201px]:gap-4 max-md:grid-cols-1">
+            <FilterCitySelect v-model="city" :cities="props.cities" />
+            <FilterSelect v-model="minDiscount" label="Скидки" :options="discountOptions" all-label="Любая скидка" placeholder="Выберите скидку" />
+            <FilterSelect v-model="promoType" label="Вид акции" :options="typeOptions" all-label="Все" placeholder="Все" />
+        </div>
+    </section>
 </template>
-
-<style scoped></style>

@@ -47,13 +47,13 @@ const useBonusBalance = defineModel<boolean>('useBonusBalance', { required: true
                             <p v-if="price.expected_bonuses > 0">К оплате: {{ price.payment }}</p>
                             <p>{{ price.explanation }}</p>
                             <p v-if="price.terms">{{ price.terms }}</p>
-                            <p v-if="price.shortage" class="text-red-300">
+                            <p v-if="price.shortage" data-field-error class="text-red-300">
                                 Не хватает {{ price.shortage }}. Акцию можно сохранить как черновик и отправить после пополнения баланса.
                             </p>
                             <p v-else-if="price.note">{{ price.note }}</p>
                         </div>
                     </template>
-                    <p v-if="refusal" class="mt-2 text-sm text-red-300">{{ refusal }}</p>
+                    <p v-if="refusal" data-field-error class="mt-2 text-sm text-red-300">{{ refusal }}</p>
                 </div>
             </div>
         </div>

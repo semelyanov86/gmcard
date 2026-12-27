@@ -53,4 +53,13 @@ class PopUpFormRequest extends FormRequest
             'agree' => ['accepted'],
         ];
     }
+
+    /**
+     * @return array<string, string>
+     */
+    #[Override]
+    public function attributes(): array
+    {
+        return ['name' => 'Имя или название компании'];
+    }
 }

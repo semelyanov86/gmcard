@@ -8,6 +8,7 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import type { DefineComponent } from 'vue';
 import { createApp, h } from 'vue';
 import { ZiggyVue } from 'ziggy-js';
+import PageHead from './components/system/PageHead.vue';
 import { initializeTheme } from './composables/useAppearance';
 
 import { toastOptions } from '@/plugins/toastOptions';
@@ -17,23 +18,11 @@ import 'vue-toastification/dist/index.css';
 
 import { createHead } from '@unhead/vue/client';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
-
-function formatTitle(title: string): string {
-    if (!title) {
-        return appName;
-    }
-
-    // SEO titles already contain the brand name.
-    return title.includes('GM CARD') ? title : `${title} - ${appName}`;
-}
-
 createInertiaApp({
-    title: formatTitle,
     resolve: (name) => resolvePageComponent(`./pages/${name}.vue`, import.meta.glob<DefineComponent>('./pages/**/*.vue')),
     setup({ el, App, props, plugin }) {
         const head = createHead();
-        const app = createApp({ render: () => h(ModalRoot, () => h(App, props)) })
+        const app = createApp({ render: () => h(ModalRoot, () => [h(App, props), h(PageHead)]) })
             .use(plugin)
             .use(head)
             .use(ZiggyVue)

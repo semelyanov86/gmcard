@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { formatRubles, PERIOD_NAMES } from '@/lib/tariffPlans';
+import { formatRubles } from '@/lib/format';
+import { PERIOD_NAMES } from '@/lib/tariffPlans';
 import type { TariffOfferModel, TariffPeriod } from '@/types/tariff/TariffSubscriptionModel';
 import { computed, useId } from 'vue';
 
@@ -38,7 +39,7 @@ const priceWithoutDiscount = computed(() => props.offers.find((offer) => offer.p
                 </span>
             </span>
             <span class="flex items-center gap-2">
-                <s v-if="offer.discount_percent && priceWithoutDiscount" :class="props.isDark ? 'text-tariff-muted' : 'text-slate-400'">
+                <s v-if="offer.discount_percent && priceWithoutDiscount" :class="props.isDark ? 'text-tariff-muted-text' : 'text-slate-400'">
                     {{ formatRubles(priceWithoutDiscount) }}
                 </s>
                 <span>{{ formatRubles(offer.monthly_price) }} в мес.</span>

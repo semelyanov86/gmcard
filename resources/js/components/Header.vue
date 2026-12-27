@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
+import SocialSignIn from '@/components/auth/SocialSignIn.vue';
+import LogoutLink from '@/components/LogoutLink.vue';
 import MobileMenu from '@/components/MobileMenu.vue';
 import CloseIcon from '@/components/primitives/icons/CloseIcon.vue';
 import MenuIcon from '@/components/primitives/icons/MenuIcon.vue';
@@ -13,7 +15,11 @@ import { ref } from 'vue';
 
 defineProps<{ menuItems: MenuData[] }>();
 
-const FUTURE_SERVICES = ['mainface', 'gmcard', 'gmwork'];
+const SERVICES = [
+    { name: 'mainface', isCurrent: false },
+    { name: 'gmcard', isCurrent: true },
+    { name: 'gmwork', isCurrent: false },
+];
 
 const page = usePage<AppPageProps>();
 
@@ -51,16 +57,22 @@ function toggleMobileMenu() {
 </script>
 
 <template>
-    <header id="header" class="bg-brand-dark flex h-[60px] w-full items-center overflow-visible">
+    <header id="header" class="flex h-[60px] w-full items-center overflow-visible bg-brand-dark">
         <div class="relative mx-auto flex w-full max-w-[1140px] items-center justify-between overflow-visible px-4">
-            <div id="header" class="relative flex items-center">
+            <div class="relative flex items-center">
                 <Link href="/">
                     <img src="/images/png/gm-logo-2.png" alt="Логотип" />
                 </Link>
-                <Link :href="route('main')"><h3 class="ml-3 text-xl font-bold text-white hover:border-b-2 hover:border-white">Скидки</h3></Link>
-                <div class="bg-brand-dark-blue height-60 ml-4 w-[1px]"></div>
+                <Link :href="route('main')"><span class="ml-3 text-xl font-bold text-white hover:border-b-2 hover:border-white">Скидки</span></Link>
+                <div class="height-60 ml-4 w-[1px] bg-brand-dark-blue"></div>
                 <div class="relative ml-3 flex items-center">
-                    <button @click="toggleServicesDropdown" class="block text-base text-white hover:opacity-80" type="button">Все сервисы</button>
+                    <button
+                        @click="toggleServicesDropdown"
+                        class="block text-base whitespace-nowrap text-white hover:opacity-80 max-sm:text-sm"
+                        type="button"
+                    >
+                        Все сервисы
+                    </button>
                     <img
                         @click="toggleServicesDropdown"
                         src="/images/png/icons/down.png"
@@ -72,118 +84,96 @@ function toggleMobileMenu() {
                         class="absolute top-9 -left-12 z-50 w-64 overflow-hidden rounded-xl border border-black/10 bg-white shadow-xl"
                     >
                         <ul class="p-2 text-sm text-gray-800">
-                            <li v-for="service in FUTURE_SERVICES" :key="service">
-                                <button
-                                    type="button"
-                                    class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left font-semibold text-gray-400"
-                                    disabled
+                            <li
+                                v-for="service in SERVICES"
+                                :key="service.name"
+                                class="flex w-full items-center justify-between rounded-lg px-3 py-2 font-semibold"
+                                :class="service.isCurrent ? 'bg-hover text-black' : 'text-gray-500'"
+                                :aria-current="service.isCurrent ? 'true' : undefined"
+                            >
+                                <span>{{ service.name }}</span>
+                                <span
+                                    class="rounded-full px-2 py-0.5 text-[11px]"
+                                    :class="service.isCurrent ? 'bg-brand-yellow-dark text-black' : 'bg-gray-100 text-gray-500'"
                                 >
-                                    <span>{{ service }}</span>
-                                    <span class="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-500">
-                                        В процессе разработки
-                                    </span>
-                                </button>
+                                    {{ service.isCurrent ? 'Вы здесь' : 'В разработке' }}
+                                </span>
                             </li>
                         </ul>
                     </div>
                 </div>
             </div>
-            <div class="auth_block relative ml-3 hidden items-center">
-                <UserIcon
-                    id="userAuth3"
-                    @click="openLoginModal(LoginButtonType.Mobile)"
-                    custom-class="h-5 w-5 rounded-lg text-gray-500 focus:ring-2 focus:ring-gray-200 focus:outline-none dark:text-gray-400 dark:hover:bg-gray-700 dark:focus:ring-gray-600"
-                />
+            <div class="relative ml-3 flex items-center md:hidden">
+                <Link v-if="page.props.auth.user" :href="route('profile')" class="rounded-lg p-2 text-gray-300" aria-label="Личный кабинет">
+                    <UserIcon custom-class="h-6 w-6" />
+                </Link>
+                <button v-else type="button" class="rounded-lg p-2 text-gray-300" aria-label="Войти" @click="openLoginModal(LoginButtonType.Mobile)">
+                    <UserIcon custom-class="h-6 w-6" />
+                </button>
                 <TriangleUpIcon
-                    id="mobileBTN"
-                    :class="loginModalOpen && clickedButton === LoginButtonType.Mobile ? '' : 'hidden'"
+                    v-show="loginModalOpen && clickedButton === LoginButtonType.Mobile"
                     custom-class="absolute right-12 -bottom-4 h-4 w-4 text-white"
                 />
                 <button
-                    id="open_menu"
                     @click="toggleMobileMenu"
                     type="button"
-                    class="ml-1 inline-flex items-center rounded-lg p-2 text-sm text-gray-500 focus:ring-2 focus:ring-gray-200 focus:outline-none dark:text-gray-400 dark:hover:bg-gray-700 dark:focus:ring-gray-600"
+                    class="ml-1 inline-flex items-center rounded-lg p-2 text-gray-300"
                     aria-controls="mobile-menu"
                     :aria-expanded="mobileMenuOpen"
+                    aria-label="Меню сайта"
                 >
-                    <span class="sr-only">Меню сайта</span>
                     <MenuIcon custom-class="h-6 w-6" />
                 </button>
             </div>
-            <ul id="header" class="relative flex list-none items-center overflow-visible md:hidden">
-                <li class="relative z-20 w-fit shrink-0">
-                    <div class="relative w-fit">
-                        <div
-                            class="w-fit rounded-md bg-brand-yellow-dark px-3 py-2 focus-within:ring-2 focus-within:ring-brand-yellow-dark hover:opacity-100"
-                        >
-                            <Link
-                                v-if="page.props.auth.user"
-                                :href="route('promos.create')"
-                                class="header-promo-launch-link cursor-pointer text-black"
-                                >Запустить акцию</Link
-                            >
-                            <a
-                                v-else
-                                id="userAuth1"
-                                href="#"
-                                class="header-promo-launch-link cursor-pointer text-black"
-                                @click.prevent="openLoginModal(LoginButtonType.Start)"
-                                >Запустить акцию</a
-                            >
-                        </div>
-                        <TriangleUpIcon
-                            v-show="loginModalOpen && clickedButton === LoginButtonType.Start"
-                            id="startBTN"
-                            custom-class="absolute right-14 -bottom-8 h-7 w-6 text-white"
-                        />
-                    </div>
-                    <div class="promo-placement-popover" aria-hidden="true">
-                        <div class="promo-placement-popover__caret" />
-                        <div class="w-full rounded-2xl bg-red-600 px-2 py-2 text-center text-sm font-semibold whitespace-nowrap text-white shadow-sm">
-                            Размещение 0&nbsp;₽
-                        </div>
-                    </div>
+            <ul class="relative flex list-none items-center overflow-visible max-md:hidden">
+                <li
+                    v-if="!page.props.auth.user"
+                    class="mr-3 rounded-lg bg-red-600 px-2 py-1 text-sm font-semibold whitespace-nowrap text-white max-lg:hidden"
+                >
+                    Размещение 0&nbsp;₽
                 </li>
-                <div class="bg-brand-dark-blue height-60 ml-4 w-[1px]"></div>
-                <li v-if="!page.props.auth.user" class="relative">
-                    <a
-                        @click.prevent="openLoginModal(LoginButtonType.Login)"
-                        href="#"
-                        class="ml-4 text-base text-white hover:border-b-2 hover:border-white"
-                        id="userAuth2"
-                        >Вход</a
-                    >
-                    <TriangleUpIcon
-                        v-show="loginModalOpen && clickedButton === LoginButtonType.Login"
-                        id="loginBTN"
-                        custom-class="absolute right-0 -bottom-10 h-7 w-6 text-white"
-                    />
-                </li>
-                <li v-if="!page.props.auth.user">
+                <li>
                     <Link
-                        :href="route('register')"
-                        class="hover: bg-brand-blue-dark focus:ring-brand-blue-dark ml-3 rounded-md px-3 py-2 text-base text-white focus:ring-1"
-                        >Регистрация</Link
+                        :href="route('promos.create')"
+                        class="block rounded-md bg-brand-yellow-dark px-3 py-2 text-black hover:text-brand-orange focus:ring-2 focus:ring-brand-yellow-dark"
+                        >Запустить акцию</Link
                     >
                 </li>
-                <div v-if="!page.props.auth.user" class="bg-brand-dark-blue height-60 ml-2 w-[1px]"></div>
-                <li v-if="page.props.auth.user">
-                    <Link :href="route('profile')" class="bg-brand-dark-navy ml-3 block rounded-md px-2 py-2">
-                        <img src="/images/png/icons/reg.png" alt="Профиль" />
-                    </Link>
-                </li>
-                <li v-else class="bg-brand-dark-navy ml-3 rounded-md px-2 py-2">
-                    <a href="#" @click.prevent="openLoginModal(LoginButtonType.Login)">
-                        <img src="/images/png/icons/reg.png" alt="Войти" />
-                    </a>
-                </li>
+                <li class="height-60 ml-4 w-[1px] bg-brand-dark-blue" aria-hidden="true"></li>
+                <template v-if="page.props.auth.user">
+                    <li>
+                        <Link :href="route('profile')" class="ml-3 block rounded-md bg-brand-dark-navy px-2 py-2">
+                            <img src="/images/png/icons/reg.png" alt="Личный кабинет" />
+                        </Link>
+                    </li>
+                    <li>
+                        <LogoutLink class="ml-4 text-base text-white hover:underline" />
+                    </li>
+                </template>
+                <template v-else>
+                    <li class="relative">
+                        <button type="button" class="ml-4 text-base text-white hover:underline" @click="openLoginModal(LoginButtonType.Login)">
+                            Вход
+                        </button>
+                        <TriangleUpIcon
+                            v-show="loginModalOpen && clickedButton === LoginButtonType.Login"
+                            custom-class="absolute right-0 -bottom-10 h-7 w-6 text-white"
+                        />
+                    </li>
+                    <li>
+                        <Link
+                            :href="route('register')"
+                            class="ml-3 block rounded-md bg-brand-blue-dark px-3 py-2 text-base text-white focus:ring-1 focus:ring-brand-blue-dark"
+                            >Регистрация</Link
+                        >
+                    </li>
+                </template>
             </ul>
             <div v-show="loginModalOpen" @click="closeLoginModal" class="fixed inset-0 z-40"></div>
             <div
                 v-show="loginModalOpen"
                 id="userDropdown"
-                class="width-350 absolute top-16 right-4 z-50 rounded-lg bg-white shadow-md md:top-70 md:right-10"
+                class="absolute top-16 right-4 z-50 w-[350px] max-w-[calc(100%-2rem)] rounded-lg bg-white shadow-md md:top-[70px] md:right-10"
             >
                 <div class="relative p-5">
                     <CloseIcon
@@ -202,7 +192,7 @@ function toggleMobileMenu() {
                                 id="header-login-email"
                                 name="email"
                                 v-model="loginForm.email"
-                                class="focus:ring-brand-blue rounded-sm border-gray-300 outline-none focus:ring-1"
+                                class="rounded-sm border-gray-300 outline-none focus:ring-1 focus:ring-brand-blue"
                                 type="email"
                                 required
                                 autocomplete="username"
@@ -218,7 +208,7 @@ function toggleMobileMenu() {
                                     name="password"
                                     v-model="loginForm.password"
                                     minlength="8"
-                                    class="focus:ring-brand-blue w-full rounded-sm border-gray-300 pr-24 outline-none focus:ring-1"
+                                    class="w-full rounded-sm border-gray-300 pr-24 outline-none focus:ring-1 focus:ring-brand-blue"
                                     :type="isPasswordShown ? 'text' : 'password'"
                                     required
                                     autocomplete="current-password"
@@ -238,29 +228,22 @@ function toggleMobileMenu() {
                             <button
                                 type="submit"
                                 :disabled="loginForm.processing"
-                                class="bg-brand-blue-darker focus:bg-brand-gray focus:ring-brand-gray rounded-md px-16 py-3 text-base font-bold text-white focus:ring-2 disabled:opacity-50"
+                                class="rounded-md bg-brand-blue-darker px-16 py-3 text-base font-bold text-white focus:bg-brand-gray-medium focus:ring-2 focus:ring-brand-gray disabled:opacity-50"
                             >
                                 Войти
                             </button>
-                            <a :href="route('password.request')" class="text-brand-gray hover:border-b-brand-gray hover:border-b-2">Забыли пароль?</a>
+                            <a :href="route('password.request')" class="text-brand-gray hover:border-b-2 hover:border-b-brand-gray">Забыли пароль?</a>
                         </div>
                     </form>
                     <div class="my-3">
                         <div class="ml-3 flex items-center">
-                            <span class="text-brand-gray w-full text-base">Войти через</span>
-                            <div class="bg-brand-gray height-1 width-200 opacity-50"></div>
+                            <span class="w-full text-base text-brand-gray">Войти через</span>
+                            <div class="height-1 width-200 bg-brand-gray-medium opacity-50"></div>
                         </div>
-                        <div class="mt-2 flex items-center gap-4">
-                            <a :href="route('auth.google.redirect')">
-                                <img src="/images/svg/social/google_c.svg" alt="Войти через Google" class="h-8 w-8" />
-                            </a>
-                            <a :href="route('auth.yandex.redirect')">
-                                <img src="/images/svg/social/logo_yandex.png" alt="Войти через Яндекс" class="h-9 w-9 object-contain" />
-                            </a>
-                        </div>
+                        <SocialSignIn class="mt-2" />
                     </div>
                 </div>
-                <div class="bg-brand-light-bg flex w-full items-center justify-between px-4 py-4">
+                <div class="flex w-full items-center justify-between bg-brand-light-bg px-4 py-4">
                     <span class="text-lg font-bold">Еще не в GM?</span>
                     <Link :href="route('register')" class="rounded-md bg-white px-12 py-3 text-base font-bold text-black shadow-lg hover:shadow-sm"
                         >Регистрация</Link
@@ -271,93 +254,3 @@ function toggleMobileMenu() {
     </header>
     <MobileMenu v-show="mobileMenuOpen" id="mobile-menu" :menu-items="menuItems" @select="mobileMenuOpen = false" />
 </template>
-
-<style scoped>
-.promo-placement-popover {
-    pointer-events: none;
-    position: absolute;
-    top: 100%;
-    left: 50%;
-    z-index: 20;
-    margin-top: 0.25rem;
-    display: flex;
-    min-width: calc(100% + 1.25rem);
-    flex-direction: column;
-    align-items: center;
-    opacity: 0;
-    visibility: hidden;
-    animation: promo-placement-popover-cycle 7s linear infinite;
-}
-
-@keyframes promo-placement-popover-cycle {
-    0%,
-    28.57% {
-        opacity: 0;
-        visibility: hidden;
-        transform: translateX(-50%);
-    }
-
-    28.58% {
-        opacity: 0;
-        visibility: visible;
-        transform: translateX(-50%);
-    }
-
-    35.71%,
-    82% {
-        opacity: 1;
-        visibility: visible;
-        transform: translateX(-50%);
-    }
-
-    86% {
-        opacity: 1;
-        visibility: visible;
-        transform: translateX(-50%) translateX(-4px);
-    }
-
-    90% {
-        opacity: 1;
-        visibility: visible;
-        transform: translateX(-50%) translateX(4px);
-    }
-
-    94% {
-        opacity: 1;
-        visibility: visible;
-        transform: translateX(-50%) translateX(-3px);
-    }
-
-    96% {
-        opacity: 1;
-        visibility: visible;
-        transform: translateX(-50%);
-    }
-
-    99.99% {
-        opacity: 0;
-        visibility: visible;
-        transform: translateX(-50%);
-    }
-
-    100% {
-        opacity: 0;
-        visibility: hidden;
-        transform: translateX(-50%);
-    }
-}
-
-.promo-placement-popover__caret {
-    width: 0;
-    height: 0;
-    border-left: 6px solid transparent;
-    border-right: 6px solid transparent;
-    border-bottom: 7px solid rgb(220 38 38);
-}
-</style>
-
-<style>
-a.header-promo-launch-link:hover {
-    color: #983301 !important;
-}
-</style>

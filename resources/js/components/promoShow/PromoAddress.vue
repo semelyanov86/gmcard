@@ -31,7 +31,7 @@ defineExpose({ show });
 <template>
     <div class="mt-8 rounded-3xl border bg-white py-4 shadow-2xl">
         <div class="p-4">
-            <h3 ref="heading" tabindex="-1" class="scroll-mt-4 text-2xl font-bold text-black/90 outline-none">Контакты</h3>
+            <h2 ref="heading" tabindex="-1" class="scroll-mt-4 text-2xl font-bold text-black/90 outline-none">Контакты</h2>
 
             <template v-if="props.addresses?.length">
                 <div v-for="(address, index) in props.addresses" :key="index" class="border-b border-black/20 last:border-b-0">

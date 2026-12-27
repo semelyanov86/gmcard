@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
+import { useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
 import PrimaryButton from '@/components/primitives/PrimaryButton.vue';
@@ -29,10 +29,9 @@ const submit = () => {
 
 <template>
     <AuthCustomLayout>
-        <Head title="Two-Factor Authentication" />
-
         <div class="w-full">
-            <p class="mt-5 w-full text-center text-lg">
+            <h1 class="mt-6 text-center text-2xl font-bold">Код для входа</h1>
+            <p class="mt-3 w-full text-center text-lg">
                 <template v-if="!recovery"> Введите 6-значный код из приложения </template>
 
                 <template v-else> Введите один из кодов восстановления </template>

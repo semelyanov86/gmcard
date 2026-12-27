@@ -7,11 +7,15 @@ import PromoForm from '@/components/Promo/PromoForm.vue';
 import SideNavigation from '@/components/Promo/SideNavigation.vue';
 import { editedPromoValues } from '@/lib/promoForm';
 import { galleryChanges } from '@/lib/promoGallery';
+import { showFlashOnce } from '@/services/notifications';
+import type { AppPageProps } from '@/types';
 import type { EditedPromo, PromoFormPageProps, PromoFormTarget, PromoFormTexts } from '@/types/promo/PromoForm';
-import { computed } from 'vue';
-import '../../../css/internal/output.css';
+import { usePage } from '@inertiajs/vue3';
+import { computed, nextTick, onMounted } from 'vue';
 
 const props = defineProps<PromoFormPageProps & { promo: EditedPromo }>();
+
+const page = usePage<AppPageProps>();
 
 /** The props change after a validation error, the opened form does not. */
 const initialValues = editedPromoValues(props.promo);
@@ -39,19 +43,21 @@ const texts = computed<PromoFormTexts>(() => ({
         ? { launch: 'Запустить акцию', launchFailure: 'Не удалось запустить акцию' }
         : { launch: 'Сохранить изменения', launchFailure: 'Не удалось сохранить акцию' }),
 }));
+
+/** A copied promo opens here with a message. The toasts of a loaded page are ready one tick later than the page itself. */
+onMounted(() => nextTick(() => showFlashOnce(page.props.flash)));
 </script>
 
 <template>
     <Header :menu-items="navbarMenu" />
     <section id="section-1" class="body h-full max-w-full overflow-hidden pb-9">
-        <div class="mx-auto max-w-6xl 2xl:w-full 2xl:px-4">
+        <div class="mx-auto max-w-6xl max-[1201px]:w-full max-[1201px]:px-4">
             <NavBar :menu-items="navbarMenu" />
             <CategoriesMenu :categories="categories" />
             <div class="h-px w-full bg-white opacity-10"></div>
-            <div class="myBlocks mt-12 flex h-full w-full gap-10">
-                <SideNavigation mode="mobile" :menu-items="sidebarMenu" />
+            <div class="mt-12 flex h-full w-full gap-10 max-lg:flex-col max-lg:gap-5">
                 <PromoForm :initial-values="initialValues" :options="props" :target="target" :texts="texts" :fixed-placement="fixedPlacement" />
-                <SideNavigation mode="desktop" :menu-items="sidebarMenu" />
+                <SideNavigation :menu-items="sidebarMenu" />
             </div>
         </div>
     </section>

@@ -268,14 +268,14 @@ class TariffPlanAdminTest extends TestCase
         $this->createPlan(['slug' => 'free']);
         $this->seed(PlanFeaturesSeeder::class);
         $links = $this->storedLinks($plan);
-        $removed = $this->feature('pro_premium_badge');
+        $removed = $this->feature('pro_lower_extra_ad_price');
         $added = $this->feature('editable_badge');
         $kept = PlanFeature::query()
             ->whereIn('system_name', [
                 'pro_more_capabilities',
                 'pro_free_promo_creation',
                 'pro_increased_cashback',
-                'pro_lower_withdraw_fee',
+                'pro_auto_restart_and_bump',
                 'pro_more_features_below',
             ])
             ->get();

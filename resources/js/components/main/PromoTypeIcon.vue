@@ -21,5 +21,5 @@ const cssClass = computed(() => props.sizeClass || 'h-16 w-16');
 </script>
 
 <template>
-    <img v-if="src" :src="src" :class="cssClass" :alt="alt || 'Тип промо'" />
+    <img v-if="src" :src="src" :class="cssClass" :alt="alt ?? 'Тип акции'" />
 </template>

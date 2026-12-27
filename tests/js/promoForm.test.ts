@@ -1,5 +1,5 @@
 import { usePromoForm } from '@/composables/usePromoForm';
-import { editedPromoValues, firstErrorOf, newPromoValues } from '@/lib/promoForm';
+import { editedPromoValues, firstErrorOf, missingForLaunch, newPromoValues } from '@/lib/promoForm';
 import type { PromoTypeModel } from '@/types';
 import type { EditedPromo } from '@/types/promo/PromoForm';
 import assert from 'node:assert/strict';
@@ -33,8 +33,9 @@ afterEach(() => {
     toasts.length = 0;
 });
 
-function openForm(initialValues = newPromoValues(promoTypes, '<p>Описание</p>')) {
+function openForm(initialValues = { ...newPromoValues(promoTypes), description: '<p>Описание</p>' }) {
     const onSaved = mock.fn();
+    const onRefused = mock.fn();
     const promoForm = scope.run(() =>
         usePromoForm({
             initialValues,
@@ -47,14 +48,15 @@ function openForm(initialValues = newPromoValues(promoTypes, '<p>Описани�
             },
             launchFailure: () => 'Не удалось запустить акцию',
             onSaved,
+            onRefused,
         }),
     )!;
 
-    return { ...promoForm, onSaved };
+    return { ...promoForm, onSaved, onRefused };
 }
 
 test('one form saves a draft, is refused, is corrected and launches the promo', async () => {
-    const { form, quote, saveDraft, launch, onSaved } = openForm();
+    const { form, quote, saveDraft, launch, onSaved, onRefused } = openForm();
     await questions[0].answer({ total: '30,00 ₽', expected_money: 3000 });
     form.title = 'Черновик';
 
@@ -74,6 +76,7 @@ test('one form saves a draft, is refused, is corrected and launches the promo', 
     assert.equal(form.agree_to_terms, true);
     assert.deepEqual(toasts, ['Черновик обновлён', 'Не удалось запустить акцию: Введите заголовок.']);
     assert.equal(onSaved.mock.callCount(), 1);
+    assert.equal(onRefused.mock.callCount(), 1);
 
     await questions[1].answer({ total: '30,00 ₽', expected_money: 3000 });
     assert.equal(quote.canBeOrdered.value, true);
@@ -215,12 +218,30 @@ test('a changed price is shown with the reason of the refusal', async () => {
 });
 
 test('a new promo starts with the simple type and without the consent', () => {
-    const values = newPromoValues(promoTypes, '<p>Пример</p>');
+    const values = newPromoValues(promoTypes);
 
     assert.equal(values.promo_type_id, SIMPLE);
-    assert.equal(values.description, '<p>Пример</p>');
+    assert.equal(values.description, '');
     assert.equal(values.agree_to_terms, false);
-    assert.equal(newPromoValues([promoTypes[2]], '').promo_type_id, CASHBACK);
+    assert.equal(newPromoValues([promoTypes[2]]).promo_type_id, CASHBACK);
+});
+
+test('the owner sees what the launch still needs', () => {
+    const { form, hasField } = openForm(newPromoValues(promoTypes));
+    form.description = '<p>&nbsp;</p>';
+
+    assert.deepEqual(missingForLaunch(form, hasField), [
+        'текст кнопки',
+        'заголовок',
+        'описание',
+        'город',
+        'категория',
+        'согласие с условиями',
+    ]);
+
+    form.promo_type_id = GIFT;
+    Object.assign(form, { title: 'Подарок', description: '<p>Подарок</p>', city_ids: [1], category_ids: ['3'], agree_to_terms: true });
+    assert.deepEqual(missingForLaunch(form, hasField), []);
 });
 
 test('an edited promo keeps what is stored, but not the consent', () => {
@@ -229,7 +250,8 @@ test('an edited promo keeps what is stored, but not the consent', () => {
         { id: 5, path: 'promos/second.jpg' },
     ];
     const stored = {
-        ...newPromoValues(promoTypes, '<p>Сохранено</p>'),
+        ...newPromoValues(promoTypes),
+        description: '<p>Сохранено</p>',
         title: 'Сохранённая акция',
         cashback: { amount: 7, currency: '%' },
         category_ids: ['3'],

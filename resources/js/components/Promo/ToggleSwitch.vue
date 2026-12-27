@@ -14,7 +14,7 @@ defineEmits<{
 </script>
 
 <template>
-    <label class="toggle-switch relative inline-flex items-center" :class="disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'">
+    <label class="toggle-switch relative inline-flex shrink-0 items-center" :class="disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'">
         <input
             type="checkbox"
             :checked="modelValue"

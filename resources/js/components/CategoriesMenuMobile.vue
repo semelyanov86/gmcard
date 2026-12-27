@@ -34,19 +34,19 @@ function mainCategoryVisualIndex(category: CategoryModel, fallbackIndex: number)
 </script>
 
 <template>
-    <div class="mobile_scroll -mx-2 hidden items-end justify-between px-4 lg:px-0">
+    <div class="flex [scrollbar-width:none] items-end gap-1 overflow-x-auto py-4 lg:hidden">
         <Link
             v-for="(category, index) in mainCategories"
             :key="`mobile-${category.id || category.name}`"
             :href="route('categories.promos', category.id)"
             :class="[
                 `mains${mainCategoryVisualIndex(category, index + 1)}`,
-                'icons_block relative mx-2 flex w-[120px] min-w-[100px] flex-shrink-0 cursor-pointer flex-col items-center no-underline',
+                'relative flex w-[112px] shrink-0 cursor-pointer flex-col items-center no-underline',
             ]"
         >
             <div class="relative flex w-full flex-col items-center justify-center">
                 <div :class="`image-${mainCategoryVisualIndex(category, index + 1)}`" class="h-13 w-13 rounded-lg px-4 py-3" />
-                <p class="category-name mt-2 line-clamp-3 w-full px-1 text-center font-bold break-words text-white lg:text-sm">
+                <p class="category-name mt-2 line-clamp-3 w-full px-1 text-center text-sm font-bold break-words text-white">
                     {{ category.name }}
                 </p>
             </div>

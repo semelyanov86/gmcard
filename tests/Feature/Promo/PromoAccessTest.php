@@ -45,6 +45,7 @@ class PromoAccessTest extends PromoDatabaseTestCase
     public static function moderationOperations(): array
     {
         return [
+            'see' => ['GET', 'moderation.promos.show', [], PromoState::MODERATION],
             'reject form' => ['GET', 'moderation.promos.reject-form', [], PromoState::MODERATION],
             'reject' => ['POST', 'moderation.promos.reject', ['rejection_reason' => 'Неверное описание акции', 'revision' => 1], PromoState::REJECTED],
             'approve' => ['POST', 'moderation.promos.approve', ['revision' => 1], PromoState::ACTIVE],

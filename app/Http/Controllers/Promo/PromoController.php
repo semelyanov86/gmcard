@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Promo;
 use App\Actions\Category\GetCategoriesAction;
 use App\Actions\City\GetCitiesAction;
 use App\Actions\Menu\GetMenuItemsAction;
+use App\Actions\Menu\GetSiteLayoutPropsAction;
 use App\Actions\Promo\CompletePromoAction;
 use App\Actions\Promo\DeletePromoAction;
 use App\Actions\Promo\DuplicatePromoAction;
@@ -21,14 +22,13 @@ use App\Enums\ProfileTab;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Promo\UpdatePromoRequest;
 use App\Models\Promo;
-use App\Settings\GeneralSettings;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class PromoController extends Controller
 {
-    public function edit(Promo $promo, GeneralSettings $settings): Response
+    public function edit(Promo $promo): Response
     {
         $user = auth()->user();
         assert($user !== null);
@@ -36,16 +36,12 @@ class PromoController extends Controller
         $form = PromoFormData::fromPromo($promo);
 
         return Inertia::render('Promo/EditPromo', [
-            'contact' => [
-                'email' => $settings->email,
-                'phone' => $settings->phone,
-            ],
+            ...GetSiteLayoutPropsAction::run(),
             'categories' => GetCategoriesAction::run(),
             'cities' => GetCitiesAction::run(),
             'promoTypes' => GetPromoTypesAction::run($form->promoTypeId),
             'weekdays' => config('promo.weekdays'),
             'socialNetworks' => config('promo.social_networks'),
-            'navbarMenu' => GetMenuItemsAction::run(MenuType::NAVBAR),
             'sidebarMenu' => GetMenuItemsAction::run(MenuType::PROMO_SIDEBAR),
             'promo' => $form,
             'simpleActionButtons' => GetPromoActionButtonsAction::run($form->simpleActionButtonId),

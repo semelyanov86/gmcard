@@ -29,6 +29,15 @@ final class ProfileUpdateRequest extends FormRequest
         ];
     }
 
+    /**
+     * @return array<string, string>
+     */
+    #[Override]
+    public function attributes(): array
+    {
+        return ['name' => 'Имя'];
+    }
+
     #[Override]
     protected function prepareForValidation(): void
     {

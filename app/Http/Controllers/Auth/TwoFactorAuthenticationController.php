@@ -85,7 +85,7 @@ class TwoFactorAuthenticationController extends Controller
         $challenge->complete($user);
 
         // The page the person came for may belong to the admin panel, which Inertia cannot open.
-        return Inertia::location(redirect()->intended(route('dashboard', absolute: false)));
+        return Inertia::location(redirect()->intended(route('profile', absolute: false)));
     }
 
     protected function validRecoveryCode(User $user, string $code): bool
