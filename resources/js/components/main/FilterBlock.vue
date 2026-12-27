@@ -2,6 +2,7 @@
 import FilterCitySelect from '@/components/filter/FilterCitySelect.vue';
 import FilterDiscountSelect from '@/components/filter/FilterDiscountSelect.vue';
 import FilterTypeSelect from '@/components/filter/FilterTypeSelect.vue';
+import { PROMO_LIST_PROPS } from '@/composables/useNextPromos';
 import type { AppPageProps, CityModel, DiscountFilterOptionModel, PromoTypeModel } from '@/types';
 import type { PromoFiltersModel } from '@/types/filter/PromoFiltersModel';
 import { router, usePage } from '@inertiajs/vue3';
@@ -35,7 +36,7 @@ function applyFiltersFromRefs(): void {
             preserveState: true,
             preserveScroll: true,
             replace: true,
-            only: ['promos', 'filters'],
+            only: [...PROMO_LIST_PROPS, 'filters'],
         },
     );
 }

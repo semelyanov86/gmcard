@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import SearchIcon from '@/components/primitives/icons/SearchIcon.vue';
+import { PROMO_LIST_PROPS } from '@/composables/useNextPromos';
 import type { MenuData } from '@/types';
 import type { PromoFiltersModel } from '@/types/filter/PromoFiltersModel';
 import { router } from '@inertiajs/vue3';
@@ -43,7 +44,7 @@ function submitSearch(): void {
             preserveState: true,
             preserveScroll: true,
             replace: true,
-            only: ['promos', 'filters'],
+            only: [...PROMO_LIST_PROPS, 'filters'],
         },
     );
 }

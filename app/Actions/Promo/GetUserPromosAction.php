@@ -5,30 +5,28 @@ declare(strict_types=1);
 namespace App\Actions\Promo;
 
 use App\Data\PromoListItemData;
+use App\Data\PromoPageData;
+use App\Enums\ProfileTab;
 use App\Models\User;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * The promos of one user by the tabs of the personal account. The requests of all users that wait for a moderator
+ * The promos of one user in a tab of the personal account. The requests of all users that wait for a moderator
  * are in GetPendingPromosAction.
  *
- * @method static array<string, PromoListItemData[]> run(User $user)
+ * @method static PromoPageData run(User $user, ProfileTab $tab, ?string $cursor = null)
  */
 final readonly class GetUserPromosAction
 {
     use AsAction;
 
     /**
-     * @return array<string, PromoListItemData[]>
+     * @param  ProfileTab  $tab  One of ProfileTab::OWN_PROMOS
      */
-    public function handle(User $user): array
+    public function handle(User $user, ProfileTab $tab, ?string $cursor = null): PromoPageData
     {
-        return [
-            'activePromos' => PromoListItemData::fromPromos($user->placedPromos()->get()),
-            'completedPromos' => PromoListItemData::fromPromos($user->completedPromos()->get()),
-            'draftPromos' => PromoListItemData::fromPromos($user->draftPromos()->get()),
-            'pendingPromos' => PromoListItemData::fromPromos($user->pendingPromos()->get()),
-            'rejectedPromos' => PromoListItemData::fromPromos($user->rejectedPromos()->get()),
-        ];
+        $promos = $user->promosOfTab($tab)->newestFirst();
+
+        return PaginatePromosAction::run($promos, $cursor, PromoListItemData::fromPromos(...));
     }
 }

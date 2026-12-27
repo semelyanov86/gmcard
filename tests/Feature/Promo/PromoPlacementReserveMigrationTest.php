@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Promo;
 
+use App\Enums\ProfileTab;
 use App\Enums\Promo\PromoPlacementStatus;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\Promo;
@@ -141,6 +142,7 @@ class PromoPlacementReserveMigrationTest extends TestCase
         foreach ([
             route('main'),
             route('profile'),
+            ...array_map(static fn (ProfileTab $tab): string => route('profile', ['tab' => $tab]), ProfileTab::cases()),
             route('promos.create'),
             route('promos.edit', $promo),
             UserResource::getUrl('edit', ['record' => $this->owner]),

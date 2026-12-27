@@ -14,8 +14,9 @@ import PendingPromos from '@/components/Profile/PendingPromos.vue';
 import ProfileSidebar from '@/components/Profile/ProfileSidebar.vue';
 import RejectedPromos from '@/components/Profile/RejectedPromos.vue';
 import FlashToaster from '@/components/system/FlashToaster.vue';
-import type { AppPageProps, CategoryModel, CityModel, ContactModel, MenuData, ProfileModel } from '@/types';
+import type { AppPageProps, CategoryModel, ContactModel, MenuData, ProfileModel } from '@/types';
 import { ProfileTab } from '@/types/enums/profile';
+import type { ProfilePromo } from '@/types/promo/ProfilePromo';
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import '../../../css/internal/output.css';
@@ -26,25 +27,24 @@ const props = defineProps<{
     contact: ContactModel;
     categories?: CategoryModel[];
     navbarMenu: MenuData[];
-    /** This and the pending promos are absent for the seconds of a deploy when the new assets are served by the previous PHP code */
     profile?: ProfileModel;
-    cities?: CityModel[];
-    activePromos: any[];
-    completedPromos: any[];
-    draftPromos: any[];
-    pendingPromos?: any[];
-    rejectedPromos: any[];
-    moderationPromos: any[];
+    cityName?: string | null;
+    /** This and the next ones are absent for the seconds of a deploy when the new assets are served by the previous PHP code */
+    tab?: ProfileTab;
+    tabCounts?: Partial<Record<ProfileTab, number>>;
+    /** Only of the open tab */
+    promos?: ProfilePromo[];
 }>();
 
-const activeTab = ref(ProfileTab.Profile);
+const activeTab = computed(() => props.tab ?? ProfileTab.Profile);
+const promos = computed(() => props.promos ?? []);
 const isAdminModalOpen = ref(false);
-const selectedRejectedPromo = ref<any>(null);
+const selectedRejectedPromo = ref<ProfilePromo | null>(null);
 
 const currentUser = computed(() => page.props.auth.user);
 const canModerate = computed(() => currentUser.value?.can?.moderatePromos ?? false);
 
-const openAdminModal = (promo: any) => {
+const openAdminModal = (promo: ProfilePromo) => {
     selectedRejectedPromo.value = promo;
     isAdminModalOpen.value = true;
 };
@@ -56,16 +56,6 @@ const closeAdminModal = () => {
 
 const selectedRejectionReason = computed(() => selectedRejectedPromo.value?.rejectionReason ?? null);
 const selectedRejectionMessage = computed(() => selectedRejectedPromo.value?.rejectionMessage ?? null);
-
-const cityLabel = computed(() => {
-    const id = props.profile?.city;
-    if (id == null) {
-        return null;
-    }
-    const list = props.cities ?? [];
-    const found = list.find((c) => c.id === id);
-    return found?.name ?? null;
-});
 </script>
 
 <template>
@@ -131,7 +121,7 @@ const cityLabel = computed(() => {
                                         </li>
                                         <li>
                                             <span>Место проживания:</span>
-                                            <span class="text-primary">{{ cityLabel || 'Не указано' }}</span>
+                                            <span class="text-primary">{{ props.cityName || 'Не указано' }}</span>
                                         </li>
                                         <li>
                                             <span>Страна:</span>
@@ -174,16 +164,12 @@ const cityLabel = computed(() => {
                     </div>
                     <div></div>
                 </div>
-                <ModerationPromos v-if="canModerate && activeTab === ProfileTab.Moderation" :promos="props.moderationPromos" />
-                <ActivePromos v-show="activeTab === ProfileTab.Active" :promos="props.activePromos" />
-                <CompletedPromos v-show="activeTab === ProfileTab.Completed" :promos="props.completedPromos" />
-                <PendingPromos v-show="activeTab === ProfileTab.Pending" :promos="props.pendingPromos ?? []" />
-                <DraftPromos v-show="activeTab === ProfileTab.Drafts" :promos="props.draftPromos" />
-                <RejectedPromos
-                    v-show="activeTab === ProfileTab.Rejected"
-                    :promos="props.rejectedPromos"
-                    @show-admin-message="(promo) => openAdminModal(promo)"
-                />
+                <ModerationPromos v-if="activeTab === ProfileTab.Moderation" :promos="promos" />
+                <ActivePromos v-if="activeTab === ProfileTab.Active" :promos="promos" />
+                <CompletedPromos v-if="activeTab === ProfileTab.Completed" :promos="promos" />
+                <PendingPromos v-if="activeTab === ProfileTab.Pending" :promos="promos" />
+                <DraftPromos v-if="activeTab === ProfileTab.Drafts" :promos="promos" />
+                <RejectedPromos v-if="activeTab === ProfileTab.Rejected" :promos="promos" @show-admin-message="(promo) => openAdminModal(promo)" />
                 <ModalWindow :is-open="isAdminModalOpen" title="Сообщение от администрации" @close="closeAdminModal">
                     <AdminMessageContent :rejection-reason="selectedRejectionReason" :rejection-message="selectedRejectionMessage" />
                     <div class="flex items-center justify-center">
@@ -196,7 +182,7 @@ const cityLabel = computed(() => {
                         </button>
                     </div>
                 </ModalWindow>
-                <ProfileSidebar v-model="activeTab" :can-moderate="canModerate" />
+                <ProfileSidebar :active-tab="activeTab" :counts="props.tabCounts" :can-moderate="canModerate" />
             </div>
         </div>
     </section>

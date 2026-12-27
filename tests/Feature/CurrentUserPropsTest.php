@@ -57,12 +57,13 @@ class CurrentUserPropsTest extends PromoDatabaseTestCase
         /** @var Promo $foreign */
         $foreign = Promo::factory()->pending()->create();
 
-        $response = $this->actingAs($user)->get(route('profile'))->assertOk();
+        $personal = $this->actingAs($user)->get(route('profile', ['tab' => 'pending']))->assertOk();
+        $queue = $this->get(route('profile', ['tab' => 'moderation']))->assertOk();
 
-        $this->assertSame([$own->id], $this->listedIds($response->inertiaProps('pendingPromos')));
+        $this->assertSame([$own->id], $this->listedIds($personal->inertiaProps('promos')));
         $this->assertSame(
             in_array($actor, self::MODERATORS, true) ? [$foreign->id, $own->id] : [],
-            $this->listedIds($response->inertiaProps('moderationPromos')),
+            $this->listedIds($queue->inertiaProps('promos')),
         );
     }
 
@@ -106,8 +107,11 @@ class CurrentUserPropsTest extends PromoDatabaseTestCase
         Promo::factory()->createOne(['user_id' => $user->id, 'moderation_status' => PromoModerationStatus::DRAFT]);
         $this->actingAs($user);
 
-        foreach (['main', 'dashboard', 'profile', 'profile.edit', 'password.edit', 'two-factor.settings', 'tarif.plans', 'promos.create'] as $route) {
-            $content = (string) $this->get(route($route))->assertOk()->getContent();
+        $routes = ['main', 'dashboard', 'profile', 'profile.edit', 'password.edit', 'two-factor.settings', 'tarif.plans', 'promos.create'];
+        $urls = [...array_combine($routes, array_map(route(...), $routes)), 'drafts' => route('profile', ['tab' => 'drafts'])];
+
+        foreach ($urls as $route => $url) {
+            $content = (string) $this->get($url)->assertOk()->getContent();
 
             foreach (self::SECRETS as $field => $value) {
                 $this->assertStringNotContainsString($field, $content, "{$route}: {$field}");

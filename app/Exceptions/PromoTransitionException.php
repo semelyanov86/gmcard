@@ -8,6 +8,7 @@ use Illuminate\Contracts\Debug\ShouldntReport;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -46,12 +47,17 @@ final class PromoTransitionException extends RuntimeException implements Shouldn
     }
 
     /**
-     * The profile shows the current lists together with the message.
+     * The profile shows the current lists together with the message. Its open tab stays open.
      */
     public function render(Request $request): RedirectResponse|JsonResponse
     {
-        return $request->expectsJson()
-            ? response()->json(['message' => $this->getMessage()], JsonResponse::HTTP_CONFLICT)
-            : to_route('profile')->with('error', $this->getMessage());
+        if ($request->expectsJson()) {
+            return response()->json(['message' => $this->getMessage()], JsonResponse::HTTP_CONFLICT);
+        }
+
+        $previous = url()->previous();
+        $isInProfile = Str::before($previous, '?') === route('profile');
+
+        return redirect()->to($isInProfile ? $previous : route('profile'))->with('error', $this->getMessage());
     }
 }

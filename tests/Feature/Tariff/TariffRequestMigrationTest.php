@@ -76,13 +76,15 @@ class TariffRequestMigrationTest extends TestCase
      */
     public function test_pages_and_promos_work_before_the_migrations(): void
     {
+        // The lists read these columns, which the previous release has already added.
+        Artisan::call('migrate', ['--path' => self::MIGRATIONS['--path'][0], '--force' => true]);
         $promo = Promo::factory()->active()->createOne(['user_id' => $this->owner->id, 'show_on_home' => true, 'restart_after_finish_days' => 7]);
 
         $this->get(route('main'))->assertOk();
         $this->actingAs($this->owner)->get(route('tarif.plans'))->assertOk()->assertInertia(
             static fn ($page) => $page->where('viewer', ['has_plan' => true, 'request' => null])
         );
-        $this->get(route('profile'))->assertOk();
+        $this->get(route('profile', ['tab' => 'active']))->assertOk();
         $this->post(route('promos.complete', $promo))->assertSessionHas('success');
 
         $this->assertFalse($promo->refresh()->available_till?->isFuture());
@@ -117,11 +119,10 @@ class TariffRequestMigrationTest extends TestCase
     }
 
     /**
-     * The other tests of this process have already seen the new column and the new table.
+     * The other tests of this process have already seen the new table.
      */
     private function forgetWhatExists(): void
     {
-        new ReflectionProperty(Promo::class, 'canBeRaised')->setValue(null, false);
         new ReflectionProperty(TariffRequest::class, 'isTableReady')->setValue(null, false);
     }
 }

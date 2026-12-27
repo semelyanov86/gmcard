@@ -196,7 +196,7 @@ class PromoControllerTest extends PromoDatabaseTestCase
 
         $response = $this->actingAs($user)->post(route('promos.complete', $promo));
 
-        $response->assertRedirect(route('profile'));
+        $response->assertRedirect(route('profile', ['tab' => 'active']));
         $response->assertSessionHas('success', 'Акция завершена');
 
         $promo->refresh();

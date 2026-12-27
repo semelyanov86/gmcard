@@ -18,6 +18,7 @@ use Override;
  * @property int $id
  * @property string $code Links the row with App\Enums\PromoType, any other code is a type without own fields
  * @property string $name
+ * @property string|null $icon Path on the public disk
  */
 class PromoType extends Model
 {
@@ -83,6 +84,11 @@ class PromoType extends Model
     public function hasField(PromoTypeField $field): bool
     {
         return $this->systemType()?->hasField($field) ?? false;
+    }
+
+    public function iconUrl(): ?string
+    {
+        return $this->icon === null ? null : '/storage/' . mb_ltrim($this->icon, '/');
     }
 
     /**

@@ -11,14 +11,14 @@ import ShopPopular from '@/components/main/ShopPopular.vue';
 import FlashToaster from '@/components/system/FlashToaster.vue';
 import type { CategoryModel, CityModel, ContactModel, DiscountFilterOptionModel, MenuData, PromoTypeModel } from '@/types';
 import type { PromoFiltersModel } from '@/types/filter/PromoFiltersModel';
-import type { ProfilePromo } from '@/types/promo/ProfilePromo';
+import type { PromoCardModel } from '@/types/promo/PromoCardModel';
 import '../../css/internal/output.css';
 
 const props = defineProps<{
     categories: CategoryModel[];
     navbarMenu: MenuData[];
     contact: ContactModel;
-    promos?: ProfilePromo[];
+    promos?: PromoCardModel[];
     cities: CityModel[];
     discountFilterOptions: DiscountFilterOptionModel[];
     promoTypes: PromoTypeModel[];

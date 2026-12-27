@@ -21,13 +21,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use App\Actions\Promo\DeleteUnusedPromoPhotosAction;
 use App\Enums\PromoType as PromoTypeEnum;
 use App\Enums\Promo\PromoModerationStatus;
 use App\Enums\Promo\PromoRestartSkipReason;
 use App\Enums\Promo\PromoState;
+use App\Http\Requests\Promo\PromoFilterRequest;
 use Override;
 
 /**
@@ -70,6 +70,8 @@ use Override;
  * @property-read PromoActionButton|null $simpleActionButton
  * @property-read PromoType|null $promoType
  * @property-read PromoPlacement|null $placement
+ *
+ * @phpstan-import-type PromoFilters from PromoFilterRequest
  */
 class Promo extends Model
 {
@@ -86,9 +88,6 @@ class Promo extends Model
 
     /** The previous release counted the end some moments before the row was saved. */
     private const int SAVING_SECONDS = 10;
-
-    /** Whether the column of the raises exists. Once it does, it is not asked again. */
-    private static bool $canBeRaised = false;
 
     /**
      * The content of the promo. The owner, the cover, the placement and the moderation are written only by the actions
@@ -258,6 +257,14 @@ class Promo extends Model
         }
 
         return collect([$this->photos()->make(['path' => $this->img]), ...$photos]);
+    }
+
+    /**
+     * The photo of a card. Old promos may have photos and no cover, then it is the first photo.
+     */
+    public function coverPath(): ?string
+    {
+        return blank($this->img) ? $this->photos->first()?->path : $this->img;
     }
 
     /**
@@ -577,22 +584,54 @@ class Promo extends Model
     }
 
     /**
-     * New and raised promos go first.
+     * Waits for a moderator.
      *
-     * A deploy replaces the code before it migrates the database, and the public pages must not fail for these
-     * minutes. The check of the column can be removed in the next release.
+     * @param  Builder<$this>  $query
+     */
+    #[Scope]
+    protected function pending(Builder $query): void
+    {
+        $query->where('moderation_status', PromoModerationStatus::PENDING);
+    }
+
+    /**
+     * The filters of the public lists, an empty one is not applied.
+     *
+     * @param  Builder<$this>  $query
+     * @param  PromoFilters  $filters
+     */
+    #[Scope]
+    protected function matching(Builder $query, array $filters): void
+    {
+        $query
+            ->when($filters['promo_type'] ?? null, static fn (Builder $query, int $typeId): Builder => $query->ofType($typeId))
+            ->when($filters['city'] ?? null, static fn (Builder $query, int $cityId): Builder => $query
+                ->whereHas('cities', static fn (Builder $query): Builder => $query->where('cities.id', $cityId)))
+            ->when($filters['search'] ?? null, static fn (Builder $query, string $search): Builder => $query
+                ->where('name', 'like', '%' . addcslashes($search, '%_\\') . '%'))
+            ->when($filters['min_discount'] ?? null, static fn (Builder $query, int $discount): Builder => $query
+                ->where('discount_currency', 'PCT')
+                ->where('discount_amount', '>=', $discount));
+    }
+
+    /**
+     * New and raised promos go first.
      *
      * @param  Builder<$this>  $query
      */
     #[Scope]
     protected function inCatalogOrder(Builder $query): void
     {
-        self::$canBeRaised = self::$canBeRaised || Schema::hasColumn('promos', 'raised_at');
+        $this->orderByMoment($query, 'COALESCE(raised_at, created_at)');
+    }
 
-        $query
-            ->when(self::$canBeRaised, static fn (Builder $query): Builder => $query->orderByRaw('COALESCE(raised_at, created_at) DESC'))
-            ->latest()
-            ->latest('id');
+    /**
+     * @param  Builder<$this>  $query
+     */
+    #[Scope]
+    protected function newestFirst(Builder $query): void
+    {
+        $this->orderByMoment($query, 'created_at');
     }
 
     #[Override]
@@ -628,6 +667,22 @@ class Promo extends Model
             'discount_amount' => 'decimal:2',
             'discount_currency' => 'string',
         ];
+    }
+
+    /**
+     * Promos of the same moment go by their ids, so the order never changes between requests. A cursor continues the
+     * list from the selected "listed_at" and the id, see HasPromoCursor::cursorRules().
+     *
+     * @param  Builder<$this>  $query
+     * @param  literal-string  $moment
+     */
+    private function orderByMoment(Builder $query, string $moment): void
+    {
+        if ($query->getQuery()->columns === null) {
+            $query->select('promos.*');
+        }
+
+        $query->selectRaw("{$moment} AS listed_at")->latest('listed_at')->orderByDesc('id');
     }
 
     /**

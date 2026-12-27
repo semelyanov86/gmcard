@@ -86,9 +86,9 @@ class PromoAdminTypeTest extends PromoDatabaseTestCase
 
         $promo = Promo::query()->sole();
         $this->assertDatabaseHas('promos', ['id' => $promo->id, 'type' => $type->label()]);
-        $profile = $this->actingAs($owner)->get(route('profile'))->assertOk();
-        $this->assertSame($type->label(), $profile->inertiaProps('draftPromos.0.type'));
-        $this->assertSame("/storage/promo-types/{$type->value}.png", $profile->inertiaProps('draftPromos.0.promoTypeIcon'));
+        $profile = $this->actingAs($owner)->get(route('profile', ['tab' => 'drafts']))->assertOk();
+        $this->assertSame($type->label(), $profile->inertiaProps('promos.0.type'));
+        $this->assertSame("/storage/promo-types/{$type->value}.png", $profile->inertiaProps('promos.0.promoTypeIcon'));
         $form = $this->get(route('promos.edit', $promo))->assertOk();
         $this->assertSame($this->type($type)->id, $form->inertiaProps('promo.promo_type_id'));
     }
@@ -100,8 +100,8 @@ class PromoAdminTypeTest extends PromoDatabaseTestCase
 
         $this->create($owner, $type->id)->assertHasNoFormErrors();
 
-        $profile = $this->actingAs($owner)->get(route('profile'))->assertOk();
-        $this->assertSame('Розыгрыш', $profile->inertiaProps('draftPromos.0.type'));
+        $profile = $this->actingAs($owner)->get(route('profile', ['tab' => 'drafts']))->assertOk();
+        $this->assertSame('Розыгрыш', $profile->inertiaProps('promos.0.type'));
         $this->get(route('promos.edit', Promo::query()->sole()))->assertOk();
     }
 

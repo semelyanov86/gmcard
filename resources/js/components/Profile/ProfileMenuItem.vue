@@ -1,27 +1,25 @@
 <script setup lang="ts">
+import ProfileTabLink from '@/components/Profile/ProfileTabLink.vue';
+import type { ProfileTab } from '@/types/enums/profile';
+
 interface Props {
+    tab: ProfileTab;
     label: string;
     isActive: boolean;
+    count?: number;
 }
 
-defineProps<Props>();
-
-const emit = defineEmits<{
-    (e: 'click'): void;
-}>();
+const props = defineProps<Props>();
 </script>
 
 <template>
-    <div class="bg-divider h-[1px] w-full"></div>
-    <p
-        @click="emit('click')"
+    <ProfileTabLink
+        v-bind="props"
         :class="[
-            'mx-4 my-2 cursor-pointer px-4 py-2',
+            'mx-4 my-2 px-4 py-2 hover:no-underline',
             isActive
-                ? 'rounded-lg bg-secondary text-white hover:no-underline'
+                ? 'rounded-lg bg-secondary text-white'
                 : 'text-primary underline hover:rounded-lg hover:bg-secondary hover:text-white hover:no-underline',
         ]"
-    >
-        {{ label }}
-    </p>
+    />
 </template>

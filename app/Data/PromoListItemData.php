@@ -4,16 +4,23 @@ declare(strict_types=1);
 
 namespace App\Data;
 
-use App\Actions\Promo\LoadPromoTypesAction;
+use App\Actions\Promo\LoadPromoCardsAction;
 use App\Models\Promo;
 use App\Services\Content\RichText;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Str;
 use Spatie\LaravelData\Data;
 
+/**
+ * A promo in the personal account, for its owner and for a moderator.
+ */
 final class PromoListItemData extends Data
 {
+    /** The card shows two lines. */
+    private const int DESCRIPTION_LENGTH = 160;
+
     /**
-     * @param  string  $description  Text without formatting
+     * @param  string  $description  Beginning of the text without formatting
      * @param  string  $status  See App\Enums\Promo\PromoState
      * @param  string|null  $availableTill  End of the placement, null until it has a start
      * @param  string|null  $restartNote  Why the promo was not started again by itself
@@ -25,21 +32,14 @@ final class PromoListItemData extends Data
         public string $description,
         public ?string $img,
         public string $status,
-        public ?int $salesOrderFrom,
-        public ?string $extraConditions,
         public ?string $type,
-        public ?string $discount,
-        public ?int $promoTypeId,
         public ?string $promoTypeIcon,
         public ?string $startedAt,
         public ?string $availableTill,
         public int $revision,
-        public ?string $code,
         public ?string $rejectionReason = null,
         public ?string $rejectionMessage = null,
         public ?string $restartNote = null,
-        /** @var list<string>|null */
-        public ?array $photos = null,
     ) {}
 
     /**
@@ -50,47 +50,27 @@ final class PromoListItemData extends Data
      */
     public static function fromPromos(Collection $promos): array
     {
-        LoadPromoTypesAction::run($promos);
-        $promos->loadMissing('photos');
+        LoadPromoCardsAction::run($promos);
 
         return array_values(array_map(self::fromPromo(...), $promos->all()));
     }
 
     private static function fromPromo(Promo $promo): self
     {
-        /** @var list<string> $photoPaths */
-        $photoPaths = $promo->photos
-            ->pluck('path')
-            ->filter()
-            ->values()
-            ->all();
-
-        /** @var list<string>|null $photos */
-        $photos = $photoPaths === [] ? null : $photoPaths;
-
-        $iconPath = $promo->promoType?->icon;
-        $promoTypeIcon = $iconPath !== null ? '/storage/' . mb_ltrim($iconPath, '/') : null;
-
         return new self(
             id: $promo->id,
             name: $promo->name,
-            description: resolve(RichText::class)->toPlainText($promo->description),
-            img: $promo->img,
+            description: Str::limit(resolve(RichText::class)->toPlainText($promo->description), self::DESCRIPTION_LENGTH, '…'),
+            img: $promo->coverPath(),
             status: $promo->state()->value,
-            salesOrderFrom: $promo->sales_order_from ? (int) round($promo->sales_order_from->toFloat()) : null,
-            extraConditions: $promo->extra_conditions,
             type: $promo->typeName(),
-            discount: $promo->discount,
-            promoTypeId: $promo->promoType?->id,
-            promoTypeIcon: $promoTypeIcon,
+            promoTypeIcon: $promo->promoType?->iconUrl(),
             startedAt: $promo->started_at?->toIso8601String(),
             availableTill: $promo->started_at === null ? null : $promo->available_till?->toIso8601String(),
             revision: $promo->moderationRevision(),
-            code: $promo->code,
             rejectionReason: $promo->rejection_reason,
             rejectionMessage: $promo->rejection_message,
             restartNote: $promo->restartSkipReason()?->message(),
-            photos: $photos,
         );
     }
 }

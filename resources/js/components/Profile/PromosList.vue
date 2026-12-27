@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PromoActions from '@/components/Profile/PromoActions.vue';
 import PromoCard from '@/components/Profile/PromoCard.vue';
+import NextPromosButton from '@/components/Promo/NextPromosButton.vue';
 import { ProfilePromo } from '@/types/promo/ProfilePromo';
 
 interface ActionsConfig {
@@ -58,5 +59,7 @@ const props = withDefaults(defineProps<Props>(), {
                 />
             </div>
         </div>
+
+        <NextPromosButton />
     </div>
 </template>
