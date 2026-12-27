@@ -250,7 +250,7 @@ button.btn.btn-primary {
     color: #7c7c7c;
     min-height: 245px;
 }
-.block-1 {
+.landing-block-1 {
     text-align: center;
     position: relative;
     z-index: 2;
@@ -264,7 +264,7 @@ h4.title-1 {
     padding: 2px 0;
 }
 
-.block-2 {
+.landing-block-2 {
     margin-top: 153px;
     position: relative;
     z-index: 3;
@@ -312,7 +312,7 @@ ul.list-1 .item-text {
     margin-top: 4px;
 }
 
-.block-2:after {
+.landing-block-2:after {
     position: absolute;
     bottom: 6px;
     right: -81px;
@@ -576,7 +576,7 @@ h3.title-3 {
     padding-left: 14px;
 }
 
-.block-4 {
+.landing-block-4 {
     background-color: #f5f6f0;
     margin-top: 40px;
     border-radius: 35px;
@@ -585,21 +585,21 @@ h3.title-3 {
     margin-bottom: 150px;
 }
 
-.block-4 .block-content {
+.landing-block-4 .block-content {
     width: 500px;
     margin-left: 640px;
     padding: 72px 0px;
     padding-bottom: 56px;
 }
 
-.block-4 .block-content h3 {
+.landing-block-4 .block-content h3 {
     font-size: 45px;
     font-weight: bold;
     padding: 0 12px;
     color: #000;
 }
 
-.block-4 .block-content p {
+.landing-block-4 .block-content p {
     font-size: 19px;
     padding: 17px 11px;
     letter-spacing: -0.5px;
@@ -608,11 +608,11 @@ h3.title-3 {
     color: #000;
 }
 
-.block-4 .block-content p a {
+.landing-block-4 .block-content p a {
     color: #006a95;
 }
 
-.block-4:after {
+.landing-block-4:after {
     position: absolute;
     bottom: -8px;
     left: 95px;
@@ -641,7 +641,7 @@ h3.title-4 {
     color: #000100;
 }
 
-.block-5 {
+.landing-block-5 {
     padding-bottom: 140px;
     position: relative;
 }
@@ -790,7 +790,7 @@ a.footer-link-1:hover {
     padding: 8px 0;
 }
 
-.block-6 {
+.landing-block-6 {
     margin-top: 25px;
 }
 
@@ -824,7 +824,7 @@ a.footer-link-1:hover {
     border-left: 0;
 }
 
-.block-6 .btn-outline.btn-flag.btn-select {
+.landing-block-6 .btn-outline.btn-flag.btn-select {
     width: 150px;
     opacity: 0.7;
     padding: 9px;
@@ -913,7 +913,7 @@ a.footer-link-1:hover {
 
 @media (min-width: 991px) and (max-width: 1024px) {
     .header-card:after,
-    .block-2:after {
+    .landing-block-2:after {
         display: none;
     }
 
@@ -969,7 +969,7 @@ a.footer-link-1:hover {
     }
 
     .header-card:after,
-    .block-2:after {
+    .landing-block-2:after {
         display: none;
     }
 
@@ -1039,11 +1039,11 @@ a.footer-link-1:hover {
         text-align: center;
     }
 
-    .block-4:after {
+    .landing-block-4:after {
         display: none;
     }
 
-    .block-4 .block-content {
+    .landing-block-4 .block-content {
         margin-left: 0;
         margin: 0 auto;
         width: 100%;
@@ -1136,7 +1136,7 @@ a.footer-link-1:hover {
         border: none;
     }
 
-    .block-6 .btn-outline.btn-flag.btn-select {
+    .landing-block-6 .btn-outline.btn-flag.btn-select {
         width: 100%;
     }
 }
@@ -1156,7 +1156,7 @@ a.footer-link-1:hover {
         padding-top: 10px;
     }
 
-    .block-5 {
+    .landing-block-5 {
         margin-bottom: -65px;
     }
 
@@ -1186,11 +1186,11 @@ a.footer-link-1:hover {
         text-align: center;
     }
 
-    .block-4:after {
+    .landing-block-4:after {
         display: none;
     }
 
-    .block-4 .block-content {
+    .landing-block-4 .block-content {
         margin-left: 0;
         margin: 0 auto;
         width: 100%;
@@ -1242,7 +1242,7 @@ a.footer-link-1:hover {
         display: none;
     }
 
-    .block-4:after {
+    .landing-block-4:after {
         display: none;
     }
 
@@ -1254,19 +1254,19 @@ a.footer-link-1:hover {
         left: -480px;
     }
 
-    .block-4 .block-content {
+    .landing-block-4 .block-content {
         margin-left: 0;
         margin: 0 auto;
         width: 100%;
         padding: 25px;
     }
 
-    .block-4 .block-content h3 {
+    .landing-block-4 .block-content h3 {
         font-size: 8vw;
         line-height: initial;
     }
 
-    .block-4 .block-content p {
+    .landing-block-4 .block-content p {
         font-size: 5vw;
         line-height: initial;
     }

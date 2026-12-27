@@ -101,7 +101,7 @@ const { seoTitle } = useSchema(props.meta, 'landing');
             <div class="header-slider" v-if="slides && slides.length">
                 <ItemSlider :slides="slides" />
             </div>
-            <div class="block-1">
+            <div class="landing-block-1">
                 <button class="btn btn-primary" @click="openPopUp">Стать нашим партнером!</button>
                 <div class="text-3">Убедитесь сами</div>
             </div>
@@ -109,7 +109,7 @@ const { seoTitle } = useSchema(props.meta, 'landing');
     </section>
     <section class="section-2">
         <div class="container">
-            <div class="block-2">
+            <div class="landing-block-2">
                 <h4 class="title-1">Как это работает</h4>
                 <ul class="list-1">
                     <li class="list-item">
@@ -151,7 +151,7 @@ const { seoTitle } = useSchema(props.meta, 'landing');
     </section>
     <section class="section-4">
         <div class="container">
-            <div class="block-3">
+            <div class="landing-block-3">
                 <h3 class="title-3">Это не все! <br />У нас есть подарок!</h3>
                 <div class="cost-card">
                     <div class="card-content">
@@ -176,7 +176,7 @@ const { seoTitle } = useSchema(props.meta, 'landing');
                 </div>
             </div>
             <hr />
-            <div class="block-4">
+            <div class="landing-block-4">
                 <div class="block-content">
                     <h3>А еще реферальная программа</h3>
                     <p>Делитесь с другими своей реферальной ссылкой и получайте до 500 руб., за каждого, кто зарегистрировался в GM.</p>
@@ -187,7 +187,7 @@ const { seoTitle } = useSchema(props.meta, 'landing');
     </section>
     <section class="section-5">
         <div class="container">
-            <div class="block-5">
+            <div class="landing-block-5">
                 <h3 class="title-4">Сделайте первый<br />шаг к своим новым<br />продажам</h3>
                 <p class="text-7">Создайте всего 1 аккаунт чтобы получить доступ ко всем нашим сервисам. Просто попробуйте</p>
                 <p class="text-8 underline-1">– это бесплатно!</p>
