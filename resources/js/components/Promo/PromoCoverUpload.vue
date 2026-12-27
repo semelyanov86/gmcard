@@ -165,7 +165,7 @@ async function handleSave() {
 <template>
     <div class="file_upload files_img relative flex h-56 w-56 flex-col items-center justify-center overflow-hidden rounded-2xl bg-yellow-300">
         <div class="relative z-10 flex h-full w-full flex-col items-center justify-center">
-            <h2 v-if="!photoUrl" class="text-sm font-bold lg:text-base">Обложка (обязательно)</h2>
+            <h2 v-if="!photoUrl" class="text-sm font-bold lg:text-base">Обложка (необязательно)</h2>
             <label v-if="!photoUrl && !isPendingCrop" for="uploadImage" class="text-sm text-gray-400"> Файл не выбран </label>
             <input
                 type="file"

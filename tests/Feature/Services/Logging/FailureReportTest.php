@@ -98,7 +98,7 @@ class FailureReportTest extends PromoDatabaseTestCase
             ->andThrow(VtigerCrmException::failedToCreateLead(self::EMAIL, new WSException('МАРКЕР-ОТВЕТ', 'FAILED_SENDING_REQUEST', $answer))));
 
         $this->post('/submit-form', ['name' => 'МАРКЕР-ИМЯ', 'email' => self::EMAIL, 'phone' => self::PHONE, 'agree' => true])
-            ->assertInternalServerError();
+            ->assertSessionHasErrors('crm');
 
         $record = $this->loggedOnce();
         $this->assertStringContainsString('Failed to create lead in Vtiger CRM', $record);

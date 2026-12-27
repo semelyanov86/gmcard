@@ -21,6 +21,7 @@ class AuthenticatedSessionController extends Controller
             'initialTab' => 'login',
             'canResetPassword' => Route::has('password.request'),
             'status' => $request->session()->get('status'),
+            'error' => $request->session()->get('error'),
         ]);
     }
 

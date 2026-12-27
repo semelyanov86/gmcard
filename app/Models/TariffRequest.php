@@ -12,7 +12,6 @@ use Database\Factories\TariffRequestFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\Schema;
 use Override;
 
 /**
@@ -40,8 +39,6 @@ class TariffRequest extends Model
     /** @use HasFactory<TariffRequestFactory> */
     use HasFactory;
 
-    private static bool $isTableReady = false;
-
     protected $fillable = [
         'user_id',
         'tariff_plan_id',
@@ -57,15 +54,6 @@ class TariffRequest extends Model
         'processed_at',
         'rejection_reason',
     ];
-
-    /**
-     * A deploy replaces the code before it migrates the database, and the site must not fail for these minutes. The
-     * table of the promo codes is created before this one. The check can be removed in the next release.
-     */
-    public static function isTableReady(): bool
-    {
-        return self::$isTableReady = self::$isTableReady || Schema::hasTable('tariff_requests');
-    }
 
     /**
      * @return BelongsTo<User, $this>

@@ -6,6 +6,7 @@ import InstagramIcon from '@/components/primitives/icons/InstagramIcon.vue';
 import TelegramIcon from '@/components/primitives/icons/TelegramIcon.vue';
 import VkFooterIcon from '@/components/primitives/icons/VkFooterIcon.vue';
 import AdaptiveImage from '@/components/ui/AdaptiveImage.vue';
+import { Link } from '@inertiajs/vue3';
 import { initTooltips } from 'flowbite/lib/esm/components/tooltip';
 import { onMounted } from 'vue';
 import '../../css/internal/landingBusiness.css';
@@ -13,8 +14,6 @@ import '../../css/internal/landingBusiness.css';
 const props = defineProps<{
     contact: { email: string };
 }>();
-
-const SECTIONS = ['Все магазины', 'Все промокоды', 'Все скидки', 'Все конкурсы', 'О нас', 'Помощь', 'Контакты'];
 
 const APP_STORES = [
     { image: 'app-store', label: 'Скачать в App Store' },
@@ -37,26 +36,27 @@ onMounted(() => initTooltips());
             <div class="relative mx-auto w-full max-w-[1140px] py-9 2xl:w-full 2xl:px-4">
                 <AdaptiveImage image-path="hand-footer" image-class="hand absolute -bottom-2 -left-20 z-10" alt="Телефон" />
                 <ul class="footer_navBlock relative z-20 flex flex-wrap items-center justify-between">
-                    <li v-for="section in SECTIONS" :key="section">
-                        <a href="#" class="footer_nav text-sm font-bold text-white uppercase hover:border-b-2 hover:border-b-white">{{ section }}</a>
+                    <li>
+                        <Link :href="route('help')" class="footer_nav text-sm font-bold text-white uppercase hover:border-b-2 hover:border-b-white">
+                            Помощь
+                        </Link>
                     </li>
                 </ul>
                 <div class="my-10 h-[1px] w-full bg-white opacity-10"></div>
                 <div class="footer_block relative z-20 flex justify-between">
                     <ul class="footer_upBlock flex w-[143px] list-none flex-col gap-3">
-                        <li><a href="#" class="text-lg font-bold text-white opacity-60">Больше скидок</a></li>
-                        <li><a href="#" class="text-[15px] text-white">В нашем мобильном приложении</a></li>
+                        <li class="text-lg font-bold text-white opacity-60">Больше скидок</li>
+                        <li class="text-[15px] text-white">В нашем мобильном приложении</li>
                         <li class="upBlock_phones flex flex-col gap-3">
                             <ul class="flex flex-col gap-3">
                                 <li v-for="store in APP_STORES" :key="store.image">
-                                    <a href="#"
-                                        ><AdaptiveImage
-                                            :image-path="store.image"
-                                            image-class="h-[54px] w-[143px] hover:opacity-80"
-                                            :alt="store.label"
-                                            data-tooltip-target="tooltip-app"
-                                            type="button"
-                                    /></a>
+                                    <AdaptiveImage
+                                        :image-path="store.image"
+                                        image-class="h-[54px] w-[143px] hover:opacity-80"
+                                        :alt="store.label"
+                                        data-tooltip-target="tooltip-app"
+                                        type="button"
+                                    />
                                 </li>
                             </ul>
                         </li>
@@ -73,17 +73,14 @@ onMounted(() => initTooltips());
                         <li class="mt-[15px] flex flex-wrap items-center gap-3">
                             <ul class="flex flex-wrap items-center gap-3">
                                 <li v-for="network in SOCIAL_NETWORKS" :key="network.name">
-                                    <a
-                                        href=""
+                                    <span
                                         class="flex h-[48px] items-center justify-center rounded-lg text-[16px] text-white ring-[1px] ring-white/50 hover:ring-white"
                                         :class="network.isNameHidden ? 'w-[48px]' : 'w-[147px]'"
-                                        :aria-label="network.name"
                                         data-tooltip-target="tooltip-social"
-                                        type="button"
                                     >
                                         <component :is="network.icon" :custom-class="network.iconClass" />
-                                        <template v-if="!network.isNameHidden">{{ network.name }}</template>
-                                    </a>
+                                        <span :class="{ 'sr-only': network.isNameHidden }">{{ network.name }}</span>
+                                    </span>
                                 </li>
                             </ul>
                         </li>
@@ -438,11 +435,11 @@ onMounted(() => initTooltips());
                     </div>
                     <ul class="partner_link flex items-center">
                         <li class="relative z-10 font-bold text-brand-yellow-darker hover:opacity-80">
-                            <a class="text-brand-yellow-darker" href="#">+ Партнерская программа</a>
+                            <Link class="text-brand-yellow-darker" :href="route('business.landing')">+ Партнерская программа</Link>
                         </li>
                         <li class="mx-5 h-[30px] w-[1px] bg-white opacity-10"></li>
                         <li class="font-bold text-brand-yellow-darker hover:opacity-80">
-                            <a class="text-brand-yellow-darker" href="#">+ Добавить магазин</a>
+                            <Link class="text-brand-yellow-darker" :href="route('business.landing')">+ Добавить магазин</Link>
                         </li>
                     </ul>
                     <div

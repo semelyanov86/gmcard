@@ -16,7 +16,7 @@ use Override;
 
 /**
  * @property MoneyValueObject $price Subscription for a month
- * @property MoneyValueObject|null $yearly_monthly_price Read it through yearlyMonthlyPrice()
+ * @property MoneyValueObject|null $yearly_monthly_price Price of one month when the plan is paid for a year, null without yearly payment
  * @property MoneyValueObject $extra_ad_price One day of a promo above the free limit
  * @property MoneyValueObject|null $banner_price One day of a promo in the banner
  */
@@ -83,22 +83,11 @@ class TariffPlan extends Model
     }
 
     /**
-     * Price of one month when the plan is paid for a year, null without yearly payment.
-     *
-     * A deploy replaces the code before it migrates the database, so the column may be
-     * missing for some minutes and strict attribute access would fail.
-     */
-    public function yearlyMonthlyPrice(): ?MoneyValueObject
-    {
-        return isset($this->getAttributes()['yearly_monthly_price']) ? $this->yearly_monthly_price : null;
-    }
-
-    /**
      * Price of one month in kopecks, null when the plan is free or is not sold for this period.
      */
     public function monthlyPriceFor(TariffPeriod $period): ?int
     {
-        $price = $period === TariffPeriod::YEAR ? $this->yearlyMonthlyPrice() : $this->price;
+        $price = $period === TariffPeriod::YEAR ? $this->yearly_monthly_price : $this->price;
 
         return $this->isFree() || $price === null || $price->toCents() <= 0 ? null : $price->toCents();
     }

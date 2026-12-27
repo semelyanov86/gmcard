@@ -55,6 +55,7 @@ const emit = defineEmits<{
         <div v-if="!isOver" class="w-full px-3">
             <PromoTypeActionButton
                 :promo-type-code="promo.promoTypeCode"
+                :offers-promo-code="promo.offersPromoCode"
                 :custom-label="promo.simpleActionButtonTitle"
                 :site-url="promo.siteUrl"
                 :has-contacts="promo.addresses.length > 0"

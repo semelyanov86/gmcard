@@ -4,32 +4,24 @@ import PasswordToggleIcon from '@/components/PasswordToggleIcon.vue';
 import PrimaryButton from '@/components/primitives/PrimaryButton.vue';
 import RequiredFieldHint from '@/components/RequiredFieldHint.vue';
 import TextLink from '@/components/TextLink.vue';
-import { useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { useLoginForm } from '@/composables/useLoginForm';
 
 defineProps<{
     status?: string;
+    error?: string | null;
     canResetPassword?: boolean;
 }>();
 
-const loginForm = useForm({
-    email: '',
-    password: '',
-});
-
-const showLoginPassword = ref(false);
-
-const submitLogin = () => {
-    loginForm.post(route('login'), {
-        onFinish: () => loginForm.reset('password'),
-    });
-};
+const { form: loginForm, isPasswordShown, submit: submitLogin } = useLoginForm();
 </script>
 
 <template>
     <div class="w-full">
         <div v-if="status" class="mt-6 mb-4 text-center text-sm font-medium text-green-600">
             {{ status }}
+        </div>
+        <div v-if="error" role="alert" class="mt-6 mb-4 rounded-md bg-red-50 p-3 text-sm font-medium text-red-700">
+            {{ error }}
         </div>
 
         <p class="mt-5 w-full text-lg">Введите email и пароль для входа</p>
@@ -54,7 +46,7 @@ const submitLogin = () => {
                 <label for="login-password" class="mb-2 text-sm font-semibold">Ваш пароль</label>
                 <input
                     id="login-password"
-                    :type="showLoginPassword ? 'text' : 'password'"
+                    :type="isPasswordShown ? 'text' : 'password'"
                     minlength="8"
                     placeholder="Введите пароль"
                     required
@@ -62,7 +54,7 @@ const submitLogin = () => {
                     v-model="loginForm.password"
                     class="w-full rounded-md border border-black/40 p-3 pr-10"
                 />
-                <PasswordToggleIcon :show="showLoginPassword" @toggle="showLoginPassword = !showLoginPassword" />
+                <PasswordToggleIcon :show="isPasswordShown" @toggle="isPasswordShown = !isPasswordShown" />
                 <RequiredFieldHint />
                 <InputError :message="loginForm.errors.password" />
             </div>

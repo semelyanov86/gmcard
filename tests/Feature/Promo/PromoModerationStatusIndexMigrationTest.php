@@ -45,7 +45,7 @@ class PromoModerationStatusIndexMigrationTest extends TestCase
 
         $this->assertFalse(Schema::hasIndex('promos', self::COLUMNS));
         $this->assertEquals($stored, DB::table('promos')->get()->all());
-        // A deploy replaces the code before it migrates the database.
+        // The index makes the page faster and is not needed to open it.
         $this->assertSame($promo->id, $this->get(route('main'))->assertOk()->inertiaProps('promos.0.id'));
 
         $this->assertSame(0, Artisan::call('migrate', self::MIGRATION));

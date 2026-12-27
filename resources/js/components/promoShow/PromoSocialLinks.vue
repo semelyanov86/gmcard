@@ -1,74 +1,44 @@
 <script setup lang="ts">
-defineProps<{
+import { socialLinkHref } from '@/lib/socialLinks';
+import { computed } from 'vue';
+
+const props = defineProps<{
     links?: Record<string, string[] | null> | null;
 }>();
+
+/** In the order of display, by the ids of config/promo.php. */
+const NETWORKS = [
+    { id: 'ins', name: 'Instagram', icon: '/images/png/sale/sale_ins.png' },
+    { id: 'ok', name: 'Одноклассники', icon: '/images/png/sale/sale_ok.png' },
+    { id: 'lin', name: 'LinkedIn', icon: '/images/png/sale/sale_lin.png' },
+    { id: 'you', name: 'YouTube', icon: '/images/png/sale/sale_you.png' },
+    { id: 'web', name: 'Веб-сайт', icon: '/images/png/constructor/socialWeb.png' },
+    { id: 'email', name: 'Электронная почта', icon: '/images/png/constructor/socialemail.png' },
+    { id: 'vk', name: 'Вконтакте', icon: '/images/png/constructor/socialVk.png' },
+    { id: 'tel', name: 'Telegram', icon: '/images/png/constructor/socialTelegram.png' },
+    { id: 'wha', name: 'WhatsApp', icon: '/images/png/constructor/socialWha.png' },
+    { id: 'vib', name: 'Viber', icon: '/images/png/constructor/socialViber.png' },
+];
+
+const shownNetworks = computed(() =>
+    NETWORKS.flatMap((network) => {
+        const link = props.links?.[network.id]?.[0];
+
+        return link ? [{ ...network, href: socialLinkHref(network.id, link) }] : [];
+    }),
+);
 </script>
 
 <template>
     <div>
-        <h3 class="masrginsBlock m-10 mb-1 text-base font-bold" v-if="links">Соцсети организации</h3>
-        <ul class="masrginsBlock m-10 mb-5 flex items-center gap-2">
-            <li v-if="links?.ins?.[0]" class="rounded-full shadow-2xl">
-                <a :href="links.ins[0]" target="_blank" rel="noopener noreferrer"
-                    ><img src="/images/png/sale/sale_ins.png" class="w-7" alt="Instagram"
-                /></a>
-            </li>
-            <li v-if="links?.ok?.[0]" class="rounded-full shadow-2xl">
-                <a :href="links.ok[0]" target="_blank" rel="noopener noreferrer"
-                    ><img src="/images/png/sale/sale_ok.png" class="w-7" alt="Одноклассники"
-                /></a>
-            </li>
-            <li v-if="links?.web?.[0]" class="rounded-full shadow-2xl">
-                <a :href="links.web[0]" target="_blank" rel="noopener noreferrer"
-                    ><img src="/images/png/sale/sale_sky.png" class="w-7" alt="Веб-сайт"
-                /></a>
-            </li>
-            <li v-if="links?.vk?.[0]" class="rounded-full shadow-2xl">
-                <a :href="links.vk[0]" target="_blank" rel="noopener noreferrer"
-                    ><img src="/images/png/sale/sale_twit.png" class="w-7" alt="Вконтакте"
-                /></a>
-            </li>
-            <li v-if="links?.lin?.[0]" class="rounded-full shadow-2xl">
-                <a :href="links.lin[0]" target="_blank" rel="noopener noreferrer"
-                    ><img src="/images/png/sale/sale_lin.png" class="w-7" alt="LinkedIn"
-                /></a>
-            </li>
-            <li v-if="links?.you?.[0]" class="rounded-full shadow-2xl">
-                <a :href="links.you[0]" target="_blank" rel="noopener noreferrer"
-                    ><img src="/images/png/sale/sale_you.png" class="w-7" alt="YouTube"
-                /></a>
-            </li>
-            <li v-if="links?.web?.[0]" class="rounded-full shadow-2xl">
-                <a :href="links.web[0]" target="_blank" rel="noopener noreferrer"
-                    ><img src="/images/png/constructor/socialWeb.png" class="w-7" alt="Веб-сайт"
-                /></a>
-            </li>
-            <li v-if="links?.email?.[0]" class="rounded-full shadow-2xl">
-                <a :href="links.email[0]" target="_blank" rel="noopener noreferrer"
-                    ><img src="/images/png/constructor/socialemail.png" class="w-7" alt="Электронная почта"
-                /></a>
-            </li>
-            <li v-if="links?.vk?.[0]" class="rounded-full shadow-2xl">
-                <a :href="links.vk[0]" target="_blank" rel="noopener noreferrer"
-                    ><img src="/images/png/constructor/socialVk.png" class="w-7" alt="Вконтакте"
-                /></a>
-            </li>
-            <li v-if="links?.tel?.[0]" class="rounded-full shadow-2xl">
-                <a :href="links.tel[0]" target="_blank" rel="noopener noreferrer"
-                    ><img src="/images/png/constructor/socialTelegram.png" class="w-7" alt="Telegram"
-                /></a>
-            </li>
-            <li v-if="links?.wha?.[0]" class="rounded-full shadow-2xl">
-                <a :href="links.wha[0]" target="_blank" rel="noopener noreferrer"
-                    ><img src="/images/png/constructor/socialWha.png" class="w-7" alt="WhatsApp"
-                /></a>
-            </li>
-            <li v-if="links?.vib?.[0]" class="rounded-full shadow-2xl">
-                <a :href="links.vib[0]" target="_blank" rel="noopener noreferrer"
-                    ><img src="/images/png/constructor/socialViber.png" class="w-7" alt="Viber"
-                /></a>
-            </li>
-        </ul>
+        <template v-if="shownNetworks.length">
+            <h3 class="masrginsBlock m-10 mb-1 text-base font-bold">Соцсети организации</h3>
+            <ul class="masrginsBlock m-10 mb-5 flex items-center gap-2">
+                <li v-for="network in shownNetworks" :key="network.id" class="rounded-full shadow-2xl">
+                    <a :href="network.href" target="_blank" rel="noopener noreferrer"><img :src="network.icon" class="w-7" :alt="network.name" /></a>
+                </li>
+            </ul>
+        </template>
         <div v-if="links?.web?.[0]" class="masrginsBlock m-10 mb-5 flex items-center gap-2">
             <span>Наш сайт:</span>
             <a :href="links.web[0]" target="_blank" rel="noopener noreferrer" class="promo-main-link hover:underline">

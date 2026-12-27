@@ -4,18 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Promo;
 
-use App\Filament\Resources\Promos\Pages\CreatePromo;
 use App\Models\Promo;
-use App\Models\PromoType;
-use App\Models\User;
 use Database\Seeders\PromoTypeSeeder;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Livewire\Livewire;
 use Override;
-use Spatie\Permission\Models\Role;
 use stdClass;
 use Tests\TestCase;
 
@@ -79,44 +74,6 @@ class AddDailyHoursToPromosMigrationTest extends TestCase
         $this->assertSame(0, Artisan::call('migrate', self::MIGRATION));
 
         $this->assertSame('пн, до 18:45', $promo->refresh()->schedule()->toDisplayValue());
-    }
-
-    /**
-     * A deploy replaces the code some minutes before it migrates the database.
-     */
-    public function test_public_page_opens_before_the_migration(): void
-    {
-        Artisan::call('migrate:rollback', self::MIGRATION);
-        $promo = $this->createPromoOfThePreviousRelease('18:45:00');
-
-        $schedule = $this->get(route('promo.show', $promo))->assertOk()->inertiaProps('promo.schedule');
-
-        $this->assertSame('пн, до 18:45', $schedule);
-    }
-
-    public function test_admin_creates_a_promo_without_hours_before_the_migration(): void
-    {
-        Artisan::call('migrate:rollback', self::MIGRATION);
-        Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
-        /** @var User $admin */
-        $admin = User::factory()->create();
-        $admin->assignRole('admin');
-        $this->actingAs($admin);
-
-        Livewire::test(CreatePromo::class)
-            ->fillForm([
-                'name' => 'Скидка по пятницам',
-                'user_id' => $admin->id,
-                'promo_type_id' => PromoType::query()->where('code', 'simple')->value('id'),
-                'description' => 'Описание',
-                'extra_conditions' => 'Условия',
-                'available_till' => '2027-01-31 12:00:00',
-                'days_availability' => ['fr'],
-            ])
-            ->call('create')
-            ->assertHasNoFormErrors();
-
-        $this->assertSame('пт', Promo::query()->sole()->schedule()->toDisplayValue());
     }
 
     /**

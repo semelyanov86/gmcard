@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Data;
 
 use App\Enums\TariffRequestStatus;
-use App\Models\TariffRequest;
 use App\Models\User;
 use Spatie\LaravelData\Data;
 
@@ -25,7 +24,7 @@ final class TariffViewerData extends Data
 
     public static function fromUser(User $user): self
     {
-        $request = TariffRequest::isTableReady() ? $user->tariffRequests()->latest('id')->first() : null;
+        $request = $user->tariffRequests()->latest('id')->first();
         $isRelevant = in_array($request?->status, [TariffRequestStatus::PENDING, TariffRequestStatus::REJECTED], true);
 
         return new self(

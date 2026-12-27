@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Promo;
 
-use App\Enums\ProfileTab;
 use App\Enums\Promo\PromoPlacementStatus;
-use App\Filament\Resources\Users\UserResource;
 use App\Models\Promo;
 use App\Models\PromoPlacement;
 use App\Models\User;
@@ -18,8 +16,6 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Override;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
 use stdClass;
 use Tests\TestCase;
 
@@ -126,28 +122,6 @@ class PromoPlacementReserveMigrationTest extends TestCase
 
             $this->assertSame(10000 - $attempt * 1000, $this->owner->refresh()->balance?->toCents());
             Artisan::call('migrate:rollback', self::MIGRATIONS);
-        }
-    }
-
-    /**
-     * A deploy replaces the code some minutes before it migrates the database.
-     */
-    public function test_pages_open_before_the_migrations(): void
-    {
-        $promo = $this->createPromoPaidByThePreviousRelease();
-        Permission::findOrCreate('moderate promos', 'web');
-        $this->owner->assignRole(Role::findOrCreate('super-admin', 'web'))->givePermissionTo('moderate promos');
-        $this->actingAs($this->owner);
-
-        foreach ([
-            route('main'),
-            route('profile'),
-            ...array_map(static fn (ProfileTab $tab): string => route('profile', ['tab' => $tab]), ProfileTab::cases()),
-            route('promos.create'),
-            route('promos.edit', $promo),
-            UserResource::getUrl('edit', ['record' => $this->owner]),
-        ] as $url) {
-            $this->get($url)->assertOk();
         }
     }
 

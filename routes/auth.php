@@ -40,6 +40,7 @@ Route::middleware('guest')->group(function (): void {
         ->name('two-factor.login');
 
     Route::post('two-factor-challenge', [TwoFactorAuthenticationController::class, 'store'])
+        ->middleware('throttle:two-factor')
         ->name('two-factor.login.store');
 });
 

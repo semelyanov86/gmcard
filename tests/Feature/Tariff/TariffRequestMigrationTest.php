@@ -4,11 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Tariff;
 
-use App\Actions\User\DeleteUserAction;
-use App\Enums\Promo\PromoModerationStatus;
 use App\Models\Promo;
 use App\Models\TariffPlan;
-use App\Models\TariffRequest;
 use App\Models\User;
 use Database\Seeders\PromoTypeSeeder;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
@@ -16,7 +13,6 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Override;
-use ReflectionProperty;
 use Tests\TestCase;
 
 /**
@@ -45,7 +41,6 @@ class TariffRequestMigrationTest extends TestCase
         // Puts the tested migrations alone in the last batch. DatabaseMigrations rolls that batch back,
         // and older migrations of this project cannot be rolled back on SQLite.
         Artisan::call('migrate:rollback', self::MIGRATIONS);
-        $this->forgetWhatExists();
         $plan = TariffPlan::factory()->createOne(['slug' => 'free', 'price' => 0]);
         $this->owner = User::factory()->createOne(['tariff_plan_id' => $plan->id]);
     }
@@ -72,57 +67,10 @@ class TariffRequestMigrationTest extends TestCase
     }
 
     /**
-     * A deploy replaces the code before it migrates the database.
-     */
-    public function test_pages_and_promos_work_before_the_migrations(): void
-    {
-        // The lists read these columns, which the previous release has already added.
-        Artisan::call('migrate', ['--path' => self::MIGRATIONS['--path'][0], '--force' => true]);
-        $promo = Promo::factory()->active()->createOne(['user_id' => $this->owner->id, 'show_on_home' => true, 'restart_after_finish_days' => 7]);
-
-        $this->get(route('main'))->assertOk();
-        $this->actingAs($this->owner)->get(route('tarif.plans'))->assertOk()->assertInertia(
-            static fn ($page) => $page->where('viewer', ['has_plan' => true, 'request' => null])
-        );
-        $this->get(route('profile', ['tab' => 'active']))->assertOk();
-        $this->post(route('promos.complete', $promo))->assertSessionHas('success');
-
-        $this->assertFalse($promo->refresh()->available_till?->isFuture());
-        $this->assertSame(PromoModerationStatus::APPROVED, $promo->moderation_status);
-    }
-
-    public function test_requests_wait_for_the_migrations_without_a_failure(): void
-    {
-        $plan = TariffPlan::factory()->createOne(['price' => 20000]);
-        $this->actingAs($this->owner);
-
-        $this->get(route('tariff.requests.create', $plan))->assertOk();
-        $this->getJson(route('tariff.requests.quote', [$plan, 'period' => 'month', 'promo_code' => 'SALE']))
-            ->assertJsonValidationErrors(['promo_code' => 'Сайт обновляется']);
-        $this->post(route('tariff.requests.store', $plan), ['period' => 'month', 'expected_total' => 20000])
-            ->assertSessionHasErrors(['plan' => 'Сайт обновляется, заявки пока не принимаются. Попробуйте ещё раз через минуту.']);
-    }
-
-    public function test_user_can_be_deleted_before_the_migrations(): void
-    {
-        DeleteUserAction::run($this->owner->id);
-
-        $this->assertModelMissing($this->owner);
-    }
-
-    /**
      * @return array<string, mixed>
      */
     private function storedRows(): array
     {
         return ['promos' => DB::table('promos')->get()->all(), 'plans' => DB::table('tariff_plans')->get()->all()];
-    }
-
-    /**
-     * The other tests of this process have already seen the new table.
-     */
-    private function forgetWhatExists(): void
-    {
-        new ReflectionProperty(TariffRequest::class, 'isTableReady')->setValue(null, false);
     }
 }

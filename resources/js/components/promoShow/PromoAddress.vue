@@ -30,28 +30,6 @@ defineExpose({ show });
 
 <template>
     <div class="mt-8 rounded-3xl border bg-white py-4 shadow-2xl">
-        <div class="relative overflow-hidden p-4">
-            <a
-                href="https://yandex.ru/maps/213/moscow/?utm_medium=mapframe&utm_source=maps"
-                style="color: #eee; font-size: 12px; position: absolute; top: 0px"
-            >
-                Москва
-            </a>
-            <a
-                href="https://yandex.ru/maps/213/moscow/?ll=37.643243%2C55.745426&rl=37.232355%2C55.867221&utm_medium=mapframe&utm_source=maps&z=12"
-                style="color: #eee; font-size: 12px; position: absolute; top: 14px"
-            >
-                Москва — Яндекс Карты
-            </a>
-            <iframe
-                src="https://yandex.ru/map-widget/v1/?ll=37.643243%2C55.745426&rl=37.232355%2C55.867221&z=12"
-                class="promo-map-frame w-full rounded-md border"
-                frameborder="1"
-                allowfullscreen="true"
-                style="position: relative"
-            ></iframe>
-        </div>
-        <div class="h-px w-full bg-black/20"></div>
         <div class="p-4">
             <h3 ref="heading" tabindex="-1" class="scroll-mt-4 text-2xl font-bold text-black/90 outline-none">Контакты</h3>
 
@@ -113,10 +91,6 @@ defineExpose({ show });
 </template>
 
 <style scoped>
-.promo-map-frame {
-    height: 200px;
-}
-
 .promo-address-card {
     background-color: #f2f2f2;
 }

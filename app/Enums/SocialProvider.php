@@ -23,6 +23,14 @@ enum SocialProvider: string
         };
     }
 
+    public function label(): string
+    {
+        return match ($this) {
+            self::GOOGLE => 'Google',
+            self::YANDEX => 'Яндекс',
+        };
+    }
+
     /**
      * Used when the provider gives no name.
      */

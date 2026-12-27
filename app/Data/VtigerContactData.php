@@ -18,5 +18,6 @@ final class VtigerContactData extends Data
         public ?string $country = null,
         public ?string $leadsource = null,
         public ?string $assigned_user_id = null,
+        public ?string $source = null,
     ) {}
 }

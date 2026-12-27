@@ -11,22 +11,15 @@ class PromoActionButtonSeeder extends Seeder
 {
     public function run(): void
     {
-        PromoActionButton::query()->upsert([
-            [
-                'title' => 'Получить промокод',
-                'is_active' => true,
-                'sort_order' => 10,
-            ],
-            [
-                'title' => 'Перейти на сайт',
-                'is_active' => true,
-                'sort_order' => 20,
-            ],
-            [
-                'title' => 'Записаться',
-                'is_active' => true,
-                'sort_order' => 30,
-            ],
-        ], ['title'], ['is_active', 'sort_order']);
+        $buttons = [
+            ['title' => 'Получить промокод', 'sort_order' => 10],
+            ['title' => 'Перейти на сайт', 'sort_order' => 20],
+            ['title' => 'Записаться', 'sort_order' => 30],
+        ];
+
+        // An upsert would need a unique index on the title, and the administrators may repeat a title.
+        foreach ($buttons as $button) {
+            PromoActionButton::query()->updateOrCreate(['title' => $button['title']], [...$button, 'is_active' => true]);
+        }
     }
 }

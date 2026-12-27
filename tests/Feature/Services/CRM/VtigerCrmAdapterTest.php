@@ -74,6 +74,25 @@ class VtigerCrmAdapterTest extends TestCase
         $this->assertQueried("SELECT id FROM Contacts WHERE email='o''brien\\\\@example.com';", $server);
     }
 
+    public function test_contact_is_found_by_its_mark(): void
+    {
+        $server = new FakeVtigerServer(FakeVtigerServer::success([['id' => '12x5']]));
+
+        $this->assertSame('12x5', new VtigerCrmAdapter($server->client)->findContactBySource('GMCARD-1'));
+        $this->assertQueried("SELECT id FROM Contacts WHERE source='GMCARD-1';", $server);
+    }
+
+    public function test_mark_of_the_contact_is_sent_in_the_field_source(): void
+    {
+        $server = new FakeVtigerServer(FakeVtigerServer::success(['id' => '12x5']));
+
+        new VtigerCrmAdapter($server->client)->createContact(new VtigerContactData('Иван', 'Петров', 'ivan@example.com', source: 'GMCARD-1'));
+
+        $element = $server->parameters()['element'];
+        $this->assertIsString($element);
+        $this->assertStringContainsString('"source":"GMCARD-1"', $element);
+    }
+
     public function test_deal_is_found_by_its_mark(): void
     {
         $server = new FakeVtigerServer(FakeVtigerServer::success([['id' => '13x5']]));

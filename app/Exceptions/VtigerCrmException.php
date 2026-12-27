@@ -78,6 +78,14 @@ final class VtigerCrmException extends Exception
         );
     }
 
+    public static function failedToFindContactBySource(Throwable $previous): self
+    {
+        return new self(
+            message: 'Failed to find contact by source in Vtiger CRM',
+            previous: $previous
+        );
+    }
+
     public static function failedToFindPotential(Throwable $previous): self
     {
         return new self(

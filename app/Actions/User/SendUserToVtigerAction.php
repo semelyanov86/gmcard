@@ -64,20 +64,35 @@ final readonly class SendUserToVtigerAction
     }
 
     /**
-     * A contact with this email may be there already, whoever has created it.
-     *
      * @throws Throwable
      */
     private function sendContact(User $user, CrmSync $sync): string
     {
-        $contactId = $this->crm->findContactByEmail($user->email);
+        $contactId = $this->findContact($user, $sync);
 
         if ($contactId === null) {
             $this->lifecycle->requestContact($sync);
-            $contactId = $this->crm->createContact($this->describeContact($user));
+            $contactId = $this->crm->createContact($this->describeContact($user, $sync));
         }
 
         $this->lifecycle->saveContact($sync, $contactId);
+
+        return $contactId;
+    }
+
+    /**
+     * A contact with this email may be there already, whoever has created it. The one that this sync has requested may
+     * have the previous email of the person, and then only its mark tells whose it is.
+     *
+     * @throws VtigerCrmException
+     */
+    private function findContact(User $user, CrmSync $sync): ?string
+    {
+        $contactId = $this->crm->findContactByEmail($user->email);
+
+        if ($contactId === null && $sync->contact_requested_at !== null) {
+            return $this->crm->findContactBySource($sync->operation_key);
+        }
 
         return $contactId;
     }
@@ -120,7 +135,7 @@ final readonly class SendUserToVtigerAction
     /**
      * The CRM refuses a contact without a last name, so the only word of a name goes there.
      */
-    private function describeContact(User $user): VtigerContactData
+    private function describeContact(User $user, CrmSync $sync): VtigerContactData
     {
         $name = Str::squish($user->name);
 
@@ -130,6 +145,7 @@ final readonly class SendUserToVtigerAction
             email: $user->email,
             assigned_user_id: self::ASSIGNED_USER_ID,
             leadsource: self::LEAD_SOURCE,
+            source: $sync->operation_key,
         );
     }
 }

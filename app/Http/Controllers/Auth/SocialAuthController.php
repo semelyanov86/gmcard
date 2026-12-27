@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Auth;
 use App\Actions\Auth\ResolveSocialUserAction;
 use App\Data\SocialAccountData;
 use App\Enums\SocialProvider;
+use App\Exceptions\SocialSignInException;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -29,7 +30,12 @@ abstract class SocialAuthController extends Controller
             return to_route('register');
         }
 
-        Auth::login(ResolveSocialUserAction::run($account));
+        try {
+            Auth::login(ResolveSocialUserAction::run($account));
+        } catch (SocialSignInException $e) {
+            return to_route('login')->with('error', $e->getMessage());
+        }
+
         $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard', absolute: false));

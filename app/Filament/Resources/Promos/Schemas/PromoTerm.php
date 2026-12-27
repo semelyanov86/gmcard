@@ -28,7 +28,7 @@ final class PromoTerm
         return $promo->started_at === null || $promo->available_till === null ? null : 'до ' . self::toDay($promo->available_till);
     }
 
-    private static function toDay(CarbonImmutable $moment): string
+    public static function toDay(CarbonImmutable $moment): string
     {
         return $moment->timezone(FilamentTimezone::get())->format('d.m.Y');
     }

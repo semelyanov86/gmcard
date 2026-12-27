@@ -16,6 +16,8 @@ use App\ValueObjects\PhoneNumberValueObject;
 use App\ValueObjects\PromoDiscountValueObject;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
+use Illuminate\Validation\NestedRules;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\ExcludeUnless;
 use Override;
@@ -46,13 +48,25 @@ class CreatePromoRequest extends FormRequest
         return ['nullable', 'numeric', 'min:0', 'max:' . PromoDiscountValueObject::MAX_AMOUNT, 'regex:/^\d+(\.\d+)?$/'];
     }
 
+    /**
+     * A mailbox is entered as an address. Before that only a link was accepted, so the promos may keep links there.
+     *
+     * @return list<string>
+     */
+    private static function socialLinkRules(mixed $link, string $attribute): array
+    {
+        $isMailbox = str_starts_with($attribute, 'social_links.email.') && ! Str::isUrl($link);
+
+        return ['nullable', 'string', $isMailbox ? 'email' : 'url', 'max:2083'];
+    }
+
     public function authorize(): bool
     {
         return auth()->check();
     }
 
     /**
-     * @return array<string, array<int, mixed>>
+     * @return array<string, array<int, mixed>|NestedRules>
      */
     public function rules(): array
     {
@@ -116,10 +130,9 @@ class CreatePromoRequest extends FormRequest
             ],
             'city_ids' => ['required', 'array', 'min:1'],
             'city_ids.*' => ['required', 'integer', 'exists:cities,id'],
-            'youtube_url' => ['nullable', 'string', 'url', 'max:2083'],
             'social_links' => ['nullable', 'array'],
             'social_links.*' => ['nullable', 'array'],
-            'social_links.*.*' => ['nullable', 'string', 'url', 'max:2083'],
+            'social_links.*.*' => Rule::forEach(self::socialLinkRules(...)),
             'premium_options' => ['nullable', 'array'],
             'premium_options.raise_every_hours' => [
                 'nullable', 'integer', 'min:1', 'max:' . Promo::MAX_RAISE_HOURS,

@@ -82,19 +82,6 @@ class PromoPlacementMigrationTest extends TestCase
     }
 
     /**
-     * A deploy replaces the code some minutes before it migrates the database.
-     */
-    public function test_pages_open_before_the_migrations(): void
-    {
-        $published = $this->createPromoOfThePreviousRelease(isPending: false);
-
-        $this->assertSame([$published->id], array_column((array) $this->get(route('main'))->assertOk()->inertiaProps('promos'), 'id'));
-        $this->get(route('promo.show', $published))->assertOk();
-        $this->actingAs($published->user()->sole())->get(route('profile', ['tab' => 'active']))->assertOk();
-        $this->get(route('promos.edit', $published))->assertOk();
-    }
-
-    /**
      * @return array<int, array<string, mixed>>
      */
     private function storedPromos(): array

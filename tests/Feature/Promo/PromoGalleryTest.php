@@ -109,22 +109,6 @@ class PromoGalleryTest extends PromoDatabaseTestCase
         $this->assertFileCount(3);
     }
 
-    public function test_form_opened_before_the_release_replaces_and_adds_photos_by_slot(): void
-    {
-        $promo = $this->createPromo(2);
-        [$cover, $second] = $this->openGallery($promo);
-
-        $this->saveForm($promo, ['photos' => [null, $this->image(), null, $this->image()], 'existing_photo' => $cover['path']]);
-
-        $gallery = $this->openGallery($promo);
-        $this->assertCount(3, $gallery);
-        $this->assertSame($cover, $gallery[0]);
-        $this->assertNotContains($second, $gallery);
-        $this->assertGallery($gallery, $promo);
-        $this->disk->assertMissing($second['path']);
-        $this->assertFileCount(3);
-    }
-
     public function test_photos_are_reordered(): void
     {
         $promo = $this->createPromo(3);

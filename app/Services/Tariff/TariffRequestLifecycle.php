@@ -40,10 +40,6 @@ final readonly class TariffRequestLifecycle
      */
     public function submit(int $userId, int $planId, TariffOrderData $order, ?int $expectedTotal): TariffRequest
     {
-        if (! TariffRequest::isTableReady()) {
-            throw ValidationException::withMessages(['plan' => __('tariff.request.not_ready')]);
-        }
-
         return DB::transaction(function () use ($userId, $planId, $order, $expectedTotal): TariffRequest {
             $user = User::query()->lockForUpdate()->findOrFail($userId);
 

@@ -297,7 +297,6 @@ class UpdatePromoActionTest extends PromoDatabaseTestCase
             freeDeliveryFrom: null,
             showInBanner: false,
             useBonusBalance: false,
-            youtubeUrl: null,
             socialLinks: null,
             schedule: null,
             addresses: null,

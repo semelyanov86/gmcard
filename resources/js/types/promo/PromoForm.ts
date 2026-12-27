@@ -37,7 +37,6 @@ export interface PromoFormValues {
     premium_options: PremiumOptionsModel | null;
     addresses: AddressData[];
     schedule: ScheduleModel;
-    youtube_url: string;
     social_links: Record<string, string[]>;
     photos: PromoPhoto[];
     agree_to_terms: boolean;
@@ -46,7 +45,7 @@ export interface PromoFormValues {
 /** A stored promo as the server gives it to the form, see App\Data\PromoFormData. */
 export interface EditedPromo extends Omit<
     PromoFormValues,
-    'discount' | 'cashback' | 'promo_code' | 'premium_options' | 'youtube_url' | 'social_links' | 'photos' | 'agree_to_terms'
+    'discount' | 'cashback' | 'promo_code' | 'premium_options' | 'social_links' | 'photos' | 'agree_to_terms'
 > {
     id: number;
     discount: MoneyValueInput | null;
@@ -54,7 +53,6 @@ export interface EditedPromo extends Omit<
     promo_code: string | null;
     /** Absent for the seconds of a deploy when the previous PHP code serves the new assets */
     premium_options?: PremiumOptionsModel | null;
-    youtube_url: string | null;
     social_links: Record<string, string[]> | null;
     gallery: StoredPromoPhoto[];
     /** Neither the days nor the banner can be changed. */

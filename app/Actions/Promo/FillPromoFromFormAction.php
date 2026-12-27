@@ -34,7 +34,6 @@ final readonly class FillPromoFromFormAction
             'description' => $form->description,
             'extra_conditions' => $form->conditions,
             'sales_order_from' => $this->keepKopecks($promo->sales_order_from, $form->minimumOrderAmount),
-            'video_link' => $form->youtubeUrl,
             'smm_links' => $form->socialLinks,
             ...$this->getScheduleAttributes($promo, $form),
         ]);

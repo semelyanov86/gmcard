@@ -160,6 +160,21 @@ class SendUserToVtigerJobTest extends TestCase
         $this->assertCompleted($user, contactId: '12x1', dealId: '13x1');
     }
 
+    public function test_contact_with_a_lost_answer_is_found_after_the_person_has_changed_the_email(): void
+    {
+        $user = $this->createUser();
+        $this->crm->failNext('createContact', FakeVtigerCrm::timeout(), isSaved: true);
+        $this->sendAndWork($user);
+        $user->update(['email' => 'changed@example.com']);
+
+        $this->travel(11)->minutes();
+        $this->work();
+
+        $this->assertCount(1, $this->crm->contacts);
+        $this->assertCount(1, $this->crm->deals);
+        $this->assertCompleted($user, contactId: '12x1', dealId: '13x1');
+    }
+
     /**
      * An empty search soon after a timeout proves nothing: the CRM may still be working on the request.
      */

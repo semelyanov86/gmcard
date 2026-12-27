@@ -13,6 +13,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Validator;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\PromoDatabaseTestCase;
 
 class CreatePromoRequestTest extends PromoDatabaseTestCase
@@ -214,20 +215,17 @@ class CreatePromoRequestTest extends PromoDatabaseTestCase
         $this->assertFalse($validator->passes());
     }
 
-    public function test_youtube_url_must_be_valid_url(): void
+    #[TestWith(['email', 'shop@example.com', null])]
+    #[TestWith(['email', 'https://example.com/feedback', null])]
+    #[TestWith(['email', 'shop@', 'Укажите адрес электронной почты, например shop@example.com.'])]
+    #[TestWith(['email', 'example.com', 'Укажите адрес электронной почты, например shop@example.com.'])]
+    #[TestWith(['vk', 'https://vk.com/shop', null])]
+    #[TestWith(['vk', 'shop@example.com', 'Введите корректный URL для каждой соцсети.'])]
+    public function test_social_link_is_an_address_of_its_network(string $network, string $link, ?string $error): void
     {
-        $validator = $this->makeValidator([
-            'youtube_url' => 'not-a-url',
-        ]);
+        $validator = $this->makeValidator(['social_links' => [$network => [$link]]]);
 
-        $this->assertFalse($validator->passes());
-        $this->assertArrayHasKey('youtube_url', $validator->errors()->toArray());
-
-        $validator = $this->makeValidator([
-            'youtube_url' => 'https://youtube.com/watch?v=test',
-        ]);
-
-        $this->assertTrue($validator->passes() || $validator->errors()->missing('youtube_url'));
+        $this->assertSame($error ?? '', $validator->errors()->first("social_links.{$network}.0"));
     }
 
     public function test_requires_agree_to_terms(): void
@@ -273,7 +271,6 @@ class CreatePromoRequestTest extends PromoDatabaseTestCase
             'duration_days' => 7,
             'show_in_banner' => false,
             'city_ids' => $cities->pluck('id')->toArray(),
-            'youtube_url' => 'https://youtube.com/watch?v=test',
             'agree_to_terms' => true,
         ];
 

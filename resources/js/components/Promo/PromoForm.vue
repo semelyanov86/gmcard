@@ -17,7 +17,6 @@ import SimpleActionButtonBlock from '@/components/Promo/SimpleActionButtonBlock.
 import SocialLinksBlock from '@/components/Promo/SocialLinksBlock.vue';
 import ToggleSwitch from '@/components/Promo/ToggleSwitch.vue';
 import TwoColumnFormBlock from '@/components/Promo/TwoColumnFormBlock.vue';
-import YouTubeBlock from '@/components/Promo/YouTubeBlock.vue';
 import Input from '@/components/primitives/Input.vue';
 import PrimaryButton from '@/components/primitives/buttons/PrimaryButton.vue';
 import EyeIcon from '@/components/primitives/icons/EyeIcon.vue';
@@ -160,7 +159,6 @@ const conditionsModalOpen = ref(false);
         />
         <PromoTitleInput v-model="form.title" :error="form.errors.title" />
         <PhotoUploadBlock v-model="form.photos" :error="firstErrorOf(form.errors, 'photos', 'gallery')" />
-        <YouTubeBlock v-model="form.youtube_url" :error="form.errors.youtube_url" />
         <PromoDescriptionBlock
             v-model:description="form.description"
             v-model:conditions="form.conditions"
