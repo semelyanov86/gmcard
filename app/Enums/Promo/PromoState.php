@@ -29,4 +29,30 @@ enum PromoState: string
             self::COMPLETED => 'Завершена',
         };
     }
+
+    /**
+     * Name of a list of such promos.
+     */
+    public function pluralLabel(): string
+    {
+        return match ($this) {
+            self::DRAFT => 'Черновики',
+            self::MODERATION => 'На модерации',
+            self::REJECTED => 'Отклонены',
+            self::SCHEDULED => 'Ждут начала',
+            self::ACTIVE => 'Действуют',
+            self::COMPLETED => 'Завершены',
+        };
+    }
+
+    public function color(): string
+    {
+        return match ($this) {
+            self::MODERATION => 'warning',
+            self::REJECTED => 'danger',
+            self::SCHEDULED => 'info',
+            self::ACTIVE => 'success',
+            self::DRAFT, self::COMPLETED => 'gray',
+        };
+    }
 }

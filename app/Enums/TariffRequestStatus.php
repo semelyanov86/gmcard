@@ -49,6 +49,19 @@ enum TariffRequestStatus: string
         };
     }
 
+    /**
+     * Name of a list of such requests.
+     */
+    public function pluralLabel(): string
+    {
+        return match ($this) {
+            self::PENDING => 'Ждут решения',
+            self::CONNECTED => 'Подключены',
+            self::REJECTED => 'Отклонены',
+            self::CANCELLED => 'Отменены',
+        };
+    }
+
     public function color(): string
     {
         return match ($this) {

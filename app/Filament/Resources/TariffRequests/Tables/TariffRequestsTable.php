@@ -11,7 +11,6 @@ use App\Filament\Components\Actions\TariffRequestRejectAction;
 use App\Models\TariffRequest;
 use App\ValueObjects\MoneyValueObject;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -67,11 +66,6 @@ final class TariffRequestsTable
                     ->dateTime()
                     ->placeholder('—')
                     ->toggleable(isToggledHiddenByDefault: true),
-            ])
-            ->filters([
-                SelectFilter::make('status')
-                    ->label('Состояние')
-                    ->options(TariffRequestStatus::options()),
             ])
             ->recordActions([
                 TariffRequestConnectAction::make(),

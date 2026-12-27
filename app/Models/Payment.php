@@ -103,6 +103,17 @@ class Payment extends Model
         );
     }
 
+    /**
+     * Neither cancelled by a compensation nor a compensation itself. The two of them bring no money together.
+     *
+     * @param  Builder<$this>  $query
+     */
+    #[Scope]
+    protected function standing(Builder $query): void
+    {
+        $query->whereNull('compensates_payment_id')->whereDoesntHave('compensation');
+    }
+
     #[Override]
     protected function casts(): array
     {
