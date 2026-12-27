@@ -6,33 +6,27 @@ namespace App\Http\Controllers\Category;
 
 use App\Actions\Category\GetCategoriesAction;
 use App\Actions\City\GetCitiesAction;
-use App\Actions\Menu\GetMenuItemsAction;
+use App\Actions\Menu\GetSiteLayoutPropsAction;
 use App\Actions\Percent\GetDiscountFilterOptionsAction;
 use App\Actions\Promo\GetApprovedPromosByCategoryAction;
 use App\Actions\Promo\GetPromoTypesAction;
 use App\Data\PageMetaData;
-use App\Enums\MenuType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Promo\PromoFilterRequest;
 use App\Models\Category;
-use App\Settings\GeneralSettings;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class CategoryPromosController extends Controller
 {
-    public function index(PromoFilterRequest $request, Category $category, GeneralSettings $settings): Response
+    public function index(PromoFilterRequest $request, Category $category): Response
     {
         $filters = $request->filters();
 
         // The next portion and a change of a filter ask only for the promos, so the rest is counted only when the
         // page needs it.
         return Inertia::render('Category/CategoryPromosPage', [
-            'contact' => [
-                'email' => $settings->email,
-                'phone' => $settings->phone,
-            ],
-            'navbarMenu' => static fn (): array => GetMenuItemsAction::run(MenuType::NAVBAR),
+            ...GetSiteLayoutPropsAction::run(),
             'categories' => GetCategoriesAction::run(...),
             'category' => [
                 'id' => $category->id,

@@ -11,7 +11,7 @@ use Closure;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * What resources/js/layouts/SiteLayout.vue shows in the header and in the footer.
+ * What the pages of the site show in the header and in the footer.
  *
  * @method static array{contact: array{email: string, phone: string}, navbarMenu: Closure(): array<MenuData>} run()
  */
