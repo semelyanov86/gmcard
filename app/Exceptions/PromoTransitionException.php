@@ -46,6 +46,11 @@ final class PromoTransitionException extends RuntimeException implements Shouldn
         return new self('Эта заявка уже обработана. Проверьте список акций.');
     }
 
+    public static function submissionHasOtherData(): self
+    {
+        return new self('Эта форма уже отправлена с другими данными, новые изменения не сохранены. Проверьте список акций.');
+    }
+
     /**
      * The profile shows the current lists together with the message. Its open tab stays open.
      */

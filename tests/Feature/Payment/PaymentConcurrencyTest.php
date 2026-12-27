@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Payment;
 
+use App\Actions\Payment\CompensatePaymentAction;
 use App\Actions\Payment\CreatePaymentAction;
 use App\Data\PaymentData;
 use App\Enums\PaymentType;
+use App\Enums\Promo\PromoPlacementStatus;
+use App\Models\Payment;
+use App\Models\PromoPlacement;
 use App\Models\User;
 use App\ValueObjects\MoneyValueObject;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -52,6 +56,24 @@ class PaymentConcurrencyTest extends TestCase
         $this->assertSame($exitCodes, $codes);
         $this->assertSame($payments, $user->payments()->count());
         $this->assertMoney($user, balance: $balance, ledger: $balance);
+    }
+
+    public function test_simultaneous_compensations_of_one_payment_return_the_money_once(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->withFunds(10000)->create(['bonus_balance' => 0]);
+        $charge = CreatePaymentAction::run(new PaymentData($user->id, MoneyValueObject::fromCents(6000), PaymentType::OUTGOING, 'Синтетический платёж'));
+        PromoPlacement::factory()->create(['user_id' => $user->id, 'status' => PromoPlacementStatus::SETTLED, 'payment_id' => $charge->id, 'bonus_amount' => 5]);
+        $compensation = static fn (): Payment => CompensatePaymentAction::run($charge, 'Ошибка', $user->id);
+
+        $this->compete(
+            static fn (): User => User::query()->lockForUpdate()->findOrFail($user->id),
+            fn (): array => [$this->startClosure($compensation), $this->startClosure($compensation)],
+        );
+
+        $this->assertSame(1, $user->payments()->where('compensates_payment_id', $charge->id)->count());
+        $this->assertMoney($user, balance: 10000, ledger: 10000);
+        $this->assertSame(5, $user->bonus_balance);
     }
 
     public function test_recalculation_does_not_lose_a_simultaneous_deposit(): void

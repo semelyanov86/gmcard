@@ -140,14 +140,22 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
         return $this->getReserve('reserved_bonuses');
     }
 
-    public function availableBalance(): MoneyValueObject
+    /**
+     * @param  PromoPlacement|null  $ownReserve  The placement that is paid for, so its own reserve may be spent
+     */
+    public function availableBalance(?PromoPlacement $ownReserve = null): MoneyValueObject
     {
-        return MoneyValueObject::fromCents(max(0, ($this->balance?->toCents() ?? 0) - $this->getReserve('reserved_balance')));
+        $available = ($this->balance?->toCents() ?? 0) - $this->getReserve('reserved_balance') + ($ownReserve->money_amount ?? 0);
+
+        return MoneyValueObject::fromCents(max(0, $available));
     }
 
-    public function availableBonuses(): int
+    /**
+     * @param  PromoPlacement|null  $ownReserve  The placement that is paid for, so its own reserve may be spent
+     */
+    public function availableBonuses(?PromoPlacement $ownReserve = null): int
     {
-        return max(0, ($this->bonus_balance ?? 0) - $this->reservedBonuses());
+        return max(0, ($this->bonus_balance ?? 0) - $this->reservedBonuses() + ($ownReserve->bonus_amount ?? 0));
     }
 
     /**

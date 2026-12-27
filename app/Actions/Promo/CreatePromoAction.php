@@ -30,9 +30,11 @@ final readonly class CreatePromoAction
      */
     public function handle(CreatePromoData $dto): Promo
     {
+        $fingerprint = $this->submissions->fingerprint($dto);
+
         return $this->photos->storeDuring($dto->photos ?? [], fn (array $photoPaths): Promo => $this->transaction->create(
             $dto->userId,
-            fn (): Promo => $this->submissions->processOnce($dto, $photoPaths, fn (): Promo => $this->createPromo($dto, $photoPaths)),
+            fn (): Promo => $this->submissions->processOnce($dto, $fingerprint, $photoPaths, fn (): Promo => $this->createPromo($dto, $photoPaths)),
         ));
     }
 

@@ -37,13 +37,15 @@ final readonly class UpdatePromoAction
     {
         $promoId = $dto->id ?? throw ValidationException::withMessages(['id' => 'Promo ID is required for update']);
 
+        $fingerprint = $this->submissions->fingerprint($dto);
+
         $newPhotos = $dto->gallery === null
             ? $dto->photos ?? []
             : array_map(static fn (PromoGalleryItemData $item): ?UploadedFile => $item->file, $dto->gallery);
 
         return $this->photos->storeDuring($newPhotos, fn (array $photoPaths): Promo => $this->transaction->change(
             $promoId,
-            fn (Promo $promo): Promo => $this->submissions->processOnce($dto, $photoPaths, fn (): Promo => $this->updatePromo($promo, $dto, $photoPaths)),
+            fn (Promo $promo): Promo => $this->submissions->processOnce($dto, $fingerprint, $photoPaths, fn (): Promo => $this->updatePromo($promo, $dto, $photoPaths)),
         ));
     }
 

@@ -10,10 +10,12 @@ use App\Data\PaymentData;
 use App\Enums\PaymentType;
 use App\Enums\Promo\PromoModerationStatus;
 use App\Enums\Promo\PromoPlacementStatus;
+use App\Enums\PromoType as PromoTypeEnum;
 use App\Exceptions\InsufficientFundsException;
 use App\Models\Payment;
 use App\Models\Promo;
 use App\Models\PromoPlacement;
+use App\Models\PromoSubmission;
 use App\Models\TariffPlan;
 use App\Models\User;
 use App\ValueObjects\MoneyValueObject;
@@ -25,6 +27,7 @@ use Illuminate\Testing\TestResponse;
 use LogicException;
 use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Spatie\Permission\Models\Permission;
 use Tests\AssertsMoney;
 use Tests\PromoDatabaseTestCase;
@@ -177,12 +180,94 @@ class PromoPlacementBillingTest extends PromoDatabaseTestCase
         $this->assertCount(1, Storage::disk('public')->allFiles());
         $this->assertAccount(balance: 100000, reserved: 2100);
 
-        $update = ['duration_days' => 10, 'submission_key' => 'update-1', ...$this->confirmedOrder(['duration_days' => 10], $promo)];
+        $update = [...$this->validInput(), 'is_draft' => false, 'duration_days' => 10, 'submission_key' => 'update-1', ...$this->confirmedOrder(['duration_days' => 10], $promo)];
         $this->submitForm($update, $promo)->assertSessionHasNoErrors();
         $this->submitForm($update, $promo)->assertSessionHasNoErrors();
 
         $this->assertSame(2, $promo->refresh()->moderation_revision);
         $this->assertAccount(balance: 100000, reserved: 3000);
+    }
+
+    /**
+     * The price is not a part of what the owner enters: the form asks for it again, and the first request has changed it.
+     */
+    public function test_repeated_request_with_a_newer_price_is_applied_once(): void
+    {
+        $input = [...$this->validInput(), 'is_draft' => false, 'submission_key' => 'create-1'];
+        $this->submitForm([...$input, ...$this->confirmedOrder()])->assertSessionHasNoErrors();
+
+        $this->submitForm([...$input, ...$this->confirmedOrder()])->assertSessionMissing('error')->assertSessionHas('success');
+
+        $this->assertSame(1, $this->owner->promos()->count());
+        $this->assertAccount(balance: 100000, reserved: 0);
+    }
+
+    /**
+     * @param  array<string, mixed>  $changes
+     */
+    #[TestWith([['title' => 'Другое название']])]
+    #[TestWith([['is_draft' => true]])]
+    #[TestWith([['promo_code' => 'NEW']])]
+    #[TestWith([['addresses' => [['address' => 'ул. Примерная, 1']]]])]
+    public function test_other_data_under_the_key_of_a_processed_request_are_refused(array $changes): void
+    {
+        $input = [...$this->validInput(), 'is_draft' => false, 'promo_type_id' => $this->type(PromoTypeEnum::COUPON)->id, 'title' => 'Первое название', 'submission_key' => 'create-1'];
+        $this->submitForm($input)->assertSessionHasNoErrors();
+
+        $this->submitForm([...$input, ...$changes])
+            ->assertRedirect(route('profile'))
+            ->assertSessionMissing('success')
+            ->assertSessionHas('error', 'Эта форма уже отправлена с другими данными, новые изменения не сохранены. Проверьте список акций.');
+
+        $promo = $this->owner->promos()->sole();
+        $this->assertSame('Первое название', $promo->name);
+        $this->assertSame(PromoModerationStatus::PENDING, $promo->moderation_status);
+    }
+
+    #[TestWith(['discount', PromoTypeEnum::SIMPLE])]
+    #[TestWith(['cashback', PromoTypeEnum::CASHBACK])]
+    public function test_other_currency_under_the_key_of_a_processed_request_is_refused(string $field, PromoTypeEnum $type): void
+    {
+        $input = [...$this->validInput(), 'is_draft' => false, 'promo_type_id' => $this->type($type)->id, 'submission_key' => 'create-1'];
+        $this->submitForm([...$input, $field => ['amount' => 10, 'currency' => '%']])->assertSessionHasNoErrors()->assertSessionHas('success');
+
+        $this->submitForm([...$input, $field => ['amount' => 10, 'currency' => '₽']])->assertSessionHasNoErrors()->assertSessionMissing('success')->assertSessionHas('error');
+
+        $this->assertSame(1, $this->owner->promos()->count());
+    }
+
+    public function test_other_photos_under_the_key_of_a_processed_request_are_refused(): void
+    {
+        Storage::fake('public');
+        $input = [...$this->validInput(), 'is_draft' => false, 'submission_key' => 'create-1'];
+        $this->submitForm([...$input, 'photos' => [UploadedFile::fake()->image('photo.jpg', 20, 20)]])->assertSessionHasNoErrors();
+
+        $this->submitForm([...$input, 'photos' => [UploadedFile::fake()->image('photo.jpg', 30, 30)]])->assertSessionHas('error');
+
+        $this->assertCount(1, $this->owner->promos()->sole()->photos);
+        $this->assertCount(1, Storage::disk('public')->allFiles());
+    }
+
+    public function test_edited_promo_keeps_the_first_version_when_other_data_come_under_the_same_key(): void
+    {
+        $promo = $this->createDraft();
+        $input = [...$this->validInput(), 'is_draft' => false, 'submission_key' => 'update-1'];
+        $this->submitForm([...$input, 'title' => 'Первая правка'], $promo)->assertSessionHasNoErrors();
+
+        $this->submitForm([...$input, 'title' => 'Вторая правка'], $promo)->assertSessionHas('error');
+
+        $this->assertSame('Первая правка', $promo->refresh()->name);
+        $this->assertSame(1, $promo->moderation_revision);
+    }
+
+    public function test_request_processed_before_the_data_were_compared_is_not_applied_again(): void
+    {
+        $promo = $this->submitNewPromo(['submission_key' => 'create-1']);
+        PromoSubmission::query()->update(['payload_hash' => null]);
+
+        $this->submitForm(['title' => 'Другое название', 'submission_key' => 'create-1'])->assertSessionHas('success');
+
+        $this->assertSame([$promo->name], $this->owner->promos()->pluck('name')->all());
     }
 
     public function test_key_of_a_processed_request_is_not_accepted_for_anything_else(): void
@@ -415,6 +500,34 @@ class PromoPlacementBillingTest extends PromoDatabaseTestCase
         $this->assertAccount(balance: 98800, reserved: 0, bonuses: 0);
 
         $this->assertNull(PromoPlacement::query()->where('promo_id', $first->id)->sole()->payment_id);
+    }
+
+    public function test_own_reserve_does_not_replace_money_that_is_gone(): void
+    {
+        $this->takeFreePlace();
+        $promo = $this->submitNewPromo();
+        $this->assertAccount(balance: 100000, reserved: 2100);
+        $this->setAccount(balance: 1000, bonuses: 0);
+
+        $this->assertSame("8,00\u{A0}₽", $this->quote(['duration_days' => 6], $promo)->json('shortage'));
+        $this->submitChanges($promo, ['duration_days' => 6])
+            ->assertSessionHasErrors(['balance' => "Недостаточно средств. Требуется: 18,00\u{A0}₽, доступно: 10,00\u{A0}₽"]);
+
+        $this->assertSame(7, $promo->refresh()->placement_days);
+        $this->assertSame(2100, $this->owner->refresh()->reservedBalance()->toCents());
+    }
+
+    public function test_own_reserve_does_not_replace_bonuses_that_are_gone(): void
+    {
+        $this->setAccount(balance: 100000, bonuses: 21);
+        $this->takeFreePlace();
+        $promo = $this->submitNewPromo(['use_bonus_balance' => true]);
+        $this->assertAccount(balance: 100000, reserved: 0, bonuses: 21, reservedBonuses: 21);
+        $this->setAccount(balance: 100000, bonuses: 10);
+
+        $quote = $this->quote(['duration_days' => 6, 'use_bonus_balance' => true], $promo);
+
+        $this->assertSame(['money' => 800, 'bonuses' => 10], ['money' => $quote->json('expected_money'), 'bonuses' => $quote->json('expected_bonuses')]);
     }
 
     public function test_reserved_money_is_not_available_for_anything_else(): void
@@ -686,6 +799,14 @@ class PromoPlacementBillingTest extends PromoDatabaseTestCase
             'revision' => $revision,
             ...($decision === 'reject' ? ['rejection_reason' => 'Недостоверная информация'] : []),
         ]);
+    }
+
+    /**
+     * An administrator can take money back while it is reserved.
+     */
+    private function setAccount(int $balance, int $bonuses): void
+    {
+        $this->owner->refresh()->forceFill(['balance' => $balance, 'bonus_balance' => $bonuses])->save();
     }
 
     /**

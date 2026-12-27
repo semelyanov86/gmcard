@@ -8,20 +8,25 @@ use App\Actions\Promo\ApprovePromoAction;
 use App\Actions\Promo\CompletePromoAction;
 use App\Data\ApprovePromoData;
 use App\Enums\Promo\PromoModerationStatus;
+use App\Enums\Promo\PromoPlacementStatus;
 use App\Enums\PromoType as PromoTypeEnum;
 use App\Filament\Resources\Promos\Pages\CreatePromo;
 use App\Filament\Resources\Promos\Pages\EditPromo;
 use App\Filament\Resources\Promos\Pages\ListPromos;
 use App\Models\Promo;
+use App\Models\PromoPlacement;
 use App\Models\User;
 use Livewire\Livewire;
 use Override;
 use PHPUnit\Framework\Attributes\TestWith;
 use Spatie\Permission\Models\Role;
+use Tests\AssertsMoney;
 use Tests\PromoDatabaseTestCase;
 
 class PromoAdminTermTest extends PromoDatabaseTestCase
 {
+    use AssertsMoney;
+
     #[Override]
     protected function setUp(): void
     {
@@ -148,6 +153,107 @@ class PromoAdminTermTest extends PromoDatabaseTestCase
         }
     }
 
+    public function test_other_days_of_a_running_promo_move_its_end_from_the_start(): void
+    {
+        $promo = $this->createPromo('active', ['started_at' => '2027-01-01 08:30:00', 'available_till' => '2027-01-08 08:30:00', 'placement_days' => 7]);
+        $page = Livewire::test(EditPromo::class, ['record' => $promo->getKey()]);
+
+        $page->fillForm(['placement_days' => 10])->call('save')
+            ->assertHasNoFormErrors()
+            ->assertFormSet(['available_till' => '2027-01-11 08:30:00']);
+
+        $this->assertTerm($promo, 10, '2027-01-01 08:30:00', '2027-01-11 08:30:00');
+
+        $page->fillForm(['placement_days' => 3])->call('save')->assertHasNoFormErrors();
+
+        $this->assertTerm($promo, 3, '2027-01-01 08:30:00', '2027-01-04 08:30:00');
+    }
+
+    public function test_end_set_together_with_the_days_is_kept(): void
+    {
+        $promo = $this->createPromo('active', ['started_at' => '2027-01-01 08:30:00', 'available_till' => '2027-01-08 08:30:00', 'placement_days' => 7]);
+
+        Livewire::test(EditPromo::class, ['record' => $promo->getKey()])
+            ->fillForm(['placement_days' => 10, 'available_till' => '2027-01-20 10:00:00'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertTerm($promo, 10, '2027-01-01 08:30:00', '2027-01-20 10:00:00');
+    }
+
+    public function test_days_are_counted_from_the_start_set_together_with_them(): void
+    {
+        $promo = $this->createPromo('scheduled');
+
+        Livewire::test(EditPromo::class, ['record' => $promo->getKey()])
+            ->fillForm(['placement_days' => 5, 'started_at' => '2027-01-06 09:00:00'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertTerm($promo, 5, '2027-01-06 09:00:00', '2027-01-11 09:00:00');
+    }
+
+    public function test_days_that_put_the_end_in_the_past_are_refused(): void
+    {
+        $promo = $this->createPromo('active', ['started_at' => '2027-01-01 12:00:00', 'available_till' => '2027-01-08 12:00:00', 'placement_days' => 7]);
+
+        Livewire::test(EditPromo::class, ['record' => $promo->getKey()])
+            ->fillForm(['name' => 'Новое название', 'placement_days' => 2])
+            ->call('save')
+            ->assertHasFormErrors(['placement_days' => 'С таким сроком акция закончилась бы 03.01.2027. Укажите больше дней или измените дату «Доступно до».']);
+
+        $this->assertTerm($promo, 7, '2027-01-01 12:00:00', '2027-01-08 12:00:00');
+        $this->assertNotSame('Новое название', $promo->name);
+    }
+
+    /**
+     * It does not come back to the site because of the days, only a new end brings it back.
+     */
+    #[TestWith([3])]
+    #[TestWith([20])]
+    public function test_other_days_of_a_completed_promo_keep_its_end(int $days): void
+    {
+        $promo = $this->createPromo('active', ['started_at' => '2026-12-28 12:00:00', 'available_till' => '2026-12-31 12:00:00', 'placement_days' => 7]);
+
+        Livewire::test(EditPromo::class, ['record' => $promo->getKey()])
+            ->fillForm(['placement_days' => $days])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertTerm($promo, $days, '2026-12-28 12:00:00', '2026-12-31 12:00:00');
+    }
+
+    public function test_days_are_not_counted_from_a_start_removed_together_with_them(): void
+    {
+        $promo = $this->createPromo('pending', ['started_at' => '2027-01-01 12:00:00', 'available_till' => '2027-01-08 12:00:00', 'placement_days' => 7]);
+
+        Livewire::test(EditPromo::class, ['record' => $promo->getKey()])
+            ->fillForm(['placement_days' => 10, 'started_at' => null])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $promo->refresh();
+        $this->assertNull($promo->started_at);
+        $this->assertSame([10, '2027-01-08 12:00:00'], [$promo->placement_days, $promo->available_till?->toDateTimeString()]);
+    }
+
+    public function test_other_days_of_a_paid_running_promo_move_no_money(): void
+    {
+        $owner = User::factory()->withFunds(10000)->createOne();
+        $placement = PromoPlacement::factory()->createOne(['user_id' => $owner->id, 'status' => PromoPlacementStatus::SETTLED, 'money_amount' => 2100, 'days' => 7]);
+        $promo = $this->createPromo('active', ['user_id' => $owner->id, 'placement_id' => $placement->id, 'started_at' => '2027-01-01 12:00:00', 'available_till' => '2027-01-08 12:00:00', 'placement_days' => 7]);
+
+        Livewire::test(EditPromo::class, ['record' => $promo->getKey()])
+            ->fillForm(['placement_days' => 14])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertTerm($promo, 14, '2027-01-01 12:00:00', '2027-01-15 12:00:00');
+        $this->assertMoney($owner, balance: 10000, ledger: 10000);
+        $this->assertSame(0, $owner->reservedBalance()->toCents());
+        $this->assertSame([2100, 7], [$placement->refresh()->money_amount, $placement->days]);
+    }
+
     public function test_approved_promo_needs_a_start_before_its_end(): void
     {
         $promo = $this->createPromo('active');
@@ -170,6 +276,16 @@ class PromoAdminTermTest extends PromoDatabaseTestCase
         foreach (['На модерации', 'Ждёт начала', 'Действует', 'Завершена'] as $index => $label) {
             $list->assertTableColumnStateSet('moderation_status', $label, $promos[$index]);
         }
+    }
+
+    private function assertTerm(Promo $promo, int $days, string $start, string $end): void
+    {
+        $promo->refresh();
+
+        $this->assertSame(
+            ['days' => $days, 'start' => $start, 'end' => $end],
+            ['days' => $promo->placement_days, 'start' => $promo->started_at?->toDateTimeString(), 'end' => $promo->available_till?->toDateTimeString()],
+        );
     }
 
     /**
