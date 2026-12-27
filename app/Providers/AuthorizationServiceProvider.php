@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Enums\PermissionType;
+use App\Enums\RoleType;
+use App\Exceptions\RecordDeletionException;
 use App\Models\Address;
 use App\Models\AdvCampaign;
 use App\Models\Bonus;
@@ -27,6 +30,7 @@ use App\Policies\DictionaryPolicy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use LogicException;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
@@ -74,8 +78,38 @@ class AuthorizationServiceProvider extends ServiceProvider
             }
         }
 
+        $this->protectSystemNames();
+
         // A super admin has every permission. Policies still decide about records: a promo of another user or a past
         // payment is closed for everybody.
         Gate::before(static fn (User $user, string $ability, array $arguments): ?bool => $arguments === [] && $user->isSuperAdmin() ? true : null);
+    }
+
+    /**
+     * The code finds these roles and permissions by their names. Without one of them people lose their access.
+     */
+    private function protectSystemNames(): void
+    {
+        $isSystem = static function (Role|Permission $record): bool {
+            $name = $record->getOriginal('name');
+
+            return is_string($name)
+                && ($record instanceof Role ? RoleType::tryFrom($name) : PermissionType::tryFrom($name)) !== null;
+        };
+        $refuseRenaming = static function (Role|Permission $record) use ($isSystem): void {
+            if ($record->isDirty(['name', 'guard_name']) && $isSystem($record)) {
+                throw new LogicException('The name of a system role or permission cannot be changed.');
+            }
+        };
+        $refuseDeletion = static function (Role|Permission $record) use ($isSystem): void {
+            if ($isSystem($record)) {
+                throw RecordDeletionException::isSystem($record->name);
+            }
+        };
+
+        foreach ([Role::class, Permission::class] as $model) {
+            $model::updating($refuseRenaming);
+            $model::deleting($refuseDeletion);
+        }
     }
 }

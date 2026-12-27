@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Roles\Tables;
 
+use App\Enums\RoleType;
+use App\Filament\Components\Actions\RecordDeleteBulkAction;
 use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Spatie\Permission\Models\Role;
 
 final class RolesTable
 {
@@ -24,7 +26,7 @@ final class RolesTable
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('guard_name')
-                    ->label('Guard')
+                    ->label('Область входа')
                     ->badge()
                     ->color('success'),
                 TextColumn::make('permissions_count')
@@ -38,15 +40,13 @@ final class RolesTable
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
-            ->filters([
-                //
-            ])
+            ->checkIfRecordIsSelectableUsing(static fn (Role $record): bool => RoleType::tryFrom($record->name) === null)
             ->recordActions([
                 EditAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    RecordDeleteBulkAction::make(),
                 ]),
             ]);
     }

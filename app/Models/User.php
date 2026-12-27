@@ -110,6 +110,16 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     }
 
     /**
+     * The column has the short name "city", so the relation cannot be called so.
+     *
+     * @return BelongsTo<City, $this>
+     */
+    public function homeCity(): BelongsTo
+    {
+        return $this->belongsTo(City::class, 'city');
+    }
+
+    /**
      * @return BelongsTo<TariffPlan, $this>
      */
     public function tariffPlan(): BelongsTo

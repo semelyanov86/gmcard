@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\HelpPosts\Schemas;
 
+use App\Filament\Components\RichTextEditor;
 use App\Models\HelpPost;
 use Closure;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Textarea;
 use Filament\Schemas\Schema;
 
 class HelpPostForm
@@ -21,14 +21,14 @@ class HelpPostForm
                     ->required()
                     ->maxLength(255),
                 TextInput::make('slug')
-                    ->label('Слаг')
+                    ->label('Адрес страницы')
                     ->required()
                     ->unique(ignoreRecord: true)
                     ->rule(self::fitsIntoAddress(...))
                     ->maxLength(255),
-                Textarea::make('content')
-                    ->label('Контент')
-                    ->rows(10)
+                RichTextEditor::make('content')
+                    ->label('Текст статьи')
+                    ->required()
                     ->columnSpanFull(),
             ]);
     }
@@ -41,7 +41,7 @@ class HelpPostForm
     {
         return static function (string $attribute, mixed $value, Closure $fail) use ($record): void {
             if (is_string($value) && str_contains($value, '/') && $value !== $record?->slug) {
-                $fail('Слаг не может содержать знак «/».');
+                $fail('В адресе страницы не должно быть знака «/».');
             }
         };
     }

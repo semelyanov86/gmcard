@@ -1,0 +1,21 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+@source '../../../../resources/views/vendor/filament-breezy/**/*';
+@source '../../../../vendor/jeffgreco13/filament-breezy/resources/views/**/*';
+@source '../../../../vendor/codewithdennis/filament-select-tree/resources/views/**/*';
+
+/* The pictures of the site are chosen by their look, so they are larger than the icons of buttons. */
+.app-category-pictures .fi-btn .fi-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    object-fit: contain;
+}
+
+/* Most of the pictures are yellow and would not be seen on the yellow of a pressed button. */
+.app-category-pictures .fi-btn[aria-pressed='true'] {
+    background-color: var(--gray-50);
+    color: var(--gray-700);
+    box-shadow: 0 0 0 3px var(--primary-500);
+}

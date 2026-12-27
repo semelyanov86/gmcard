@@ -7,21 +7,21 @@ namespace App\Filament\Components\Columns;
 use App\Models\Category;
 use Filament\Tables\Columns\TextColumn;
 
+/**
+ * The categories above this one, from the section down. The table has to load "ancestors".
+ */
 final class CategoryPathColumn
 {
     public static function make(string $name = 'path'): TextColumn
     {
         return TextColumn::make($name)
-            ->label('Path')
-            ->state(fn (Category $record): string => self::pathOf($record))
-            ->sortable(false);
+            ->label('Путь')
+            ->state(self::pathOf(...))
+            ->placeholder('Раздел');
     }
 
     public static function pathOf(Category $record): string
     {
-        return $record->getAncestors()
-            ->pluck('name')
-            ->push($record->name)
-            ->implode(' / ');
+        return $record->ancestors->sortBy('_lft')->pluck('name')->implode(' / ');
     }
 }

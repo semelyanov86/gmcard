@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\PromoActionButtons\Tables;
 
+use App\Filament\Components\Actions\RecordDeleteAction;
+use Filament\Tables\Columns\ToggleColumn;
+use App\Filament\Resources\PromoActionButtons\PromoActionButtonResource;
+use App\Models\PromoActionButton;
+use App\Filament\Components\Actions\RecordDeleteBulkAction;
 use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
@@ -17,18 +20,16 @@ final class PromoActionButtonsTable
     {
         return $table
             ->defaultSort('sort_order')
+            ->reorderable('sort_order')
+            ->paginatedWhileReordering(false)
             ->columns([
-                TextColumn::make('sort_order')
-                    ->label('#')
-                    ->sortable()
-                    ->width(50),
                 TextColumn::make('title')
-                    ->label('Название')
+                    ->label('Текст кнопки')
                     ->searchable()
                     ->sortable(),
-                IconColumn::make('is_active')
+                ToggleColumn::make('is_active')
                     ->label('Активен')
-                    ->boolean(),
+                    ->disabled(static fn (PromoActionButton $record): bool => ! PromoActionButtonResource::canEdit($record)),
                 TextColumn::make('promos_count')
                     ->label('Акций')
                     ->counts('promos')
@@ -44,15 +45,17 @@ final class PromoActionButtonsTable
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
-            ->filters([
-                //
-            ])
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()
+                    ->iconButton()
+                    ->tooltip('Изменить'),
+                RecordDeleteAction::make()
+                    ->iconButton()
+                    ->tooltip('Удалить'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    RecordDeleteBulkAction::make(),
                 ]),
             ]);
     }

@@ -10,20 +10,21 @@ use App\Filament\Resources\Subscriptions\Pages\ListSubscriptions;
 use App\Filament\Resources\Subscriptions\Schemas\SubscriptionForm;
 use App\Filament\Resources\Subscriptions\Tables\SubscriptionsTable;
 use App\Models\Subscription;
-use BackedEnum;
-use Filament\Resources\Resource;
+use App\Filament\Resources\PanelResource;
 use Filament\Schemas\Schema;
-use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Override;
 
-class SubscriptionResource extends Resource
+class SubscriptionResource extends PanelResource
 {
     protected static ?string $model = Subscription::class;
 
-    protected static ?string $navigationLabel = 'Подписки';
+    protected static ?string $modelLabel = 'подписку';
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static ?string $pluralModelLabel = 'Подписки';
+
+    /** Nothing in the application fills this table, so the section opens only by its address. */
+    protected static bool $shouldRegisterNavigation = false;
 
     #[Override]
     public static function form(Schema $schema): Schema

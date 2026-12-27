@@ -8,7 +8,9 @@ use App\Enums\PromoType as PromoTypeEnum;
 use App\Filament\Resources\Promos\Pages\CreatePromo;
 use App\Filament\Resources\Promos\Pages\EditPromo;
 use App\Filament\Resources\Promos\Pages\ListPromos;
-use App\Filament\Resources\PromoTypes\Pages\EditPromoType;
+use App\Filament\Resources\PromoTypes\Pages\ListPromoTypes;
+use Filament\Actions\EditAction;
+use Filament\Actions\Testing\TestAction;
 use App\Models\Promo;
 use App\Models\PromoActionButton;
 use App\Models\PromoType;
@@ -255,11 +257,12 @@ class PromoAdminTypeTest extends PromoDatabaseTestCase
     {
         $type = $this->type(PromoTypeEnum::GIFT);
 
-        Livewire::test(EditPromoType::class, ['record' => $type->id])
+        Livewire::test(ListPromoTypes::class)
+            ->assertActionHidden(TestAction::make(DeleteAction::class)->table($type))
+            ->mountAction(TestAction::make(EditAction::class)->table($type))
             ->assertFormFieldDisabled('code')
-            ->assertActionHidden(DeleteAction::class)
-            ->fillForm(['code' => 'present', 'name' => 'Подарок к заказу', 'icon' => null])
-            ->call('save')
+            ->setActionData(['code' => 'present', 'name' => 'Подарок к заказу', 'icon' => null])
+            ->callMountedAction()
             ->assertHasNoFormErrors();
 
         $this->assertDatabaseHas('promo_types', ['id' => $type->id, 'code' => 'gift', 'name' => 'Подарок к заказу']);
@@ -269,13 +272,15 @@ class PromoAdminTypeTest extends PromoDatabaseTestCase
     {
         $type = PromoType::factory()->createOne();
 
-        Livewire::test(EditPromoType::class, ['record' => $type->id])
+        $list = Livewire::test(ListPromoTypes::class)
+            ->mountAction(TestAction::make(EditAction::class)->table($type))
             ->assertFormFieldEnabled('code')
-            ->fillForm(['code' => 'raffle'])
-            ->call('save')
-            ->assertHasNoFormErrors()
-            ->callAction(DeleteAction::class);
+            ->setActionData(['code' => 'raffle'])
+            ->callMountedAction()
+            ->assertHasNoFormErrors();
+        $this->assertDatabaseHas('promo_types', ['id' => $type->id, 'code' => 'raffle']);
 
+        $list->callAction(TestAction::make(DeleteAction::class)->table($type));
         $this->assertDatabaseMissing('promo_types', ['id' => $type->id]);
     }
 

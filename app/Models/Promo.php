@@ -583,6 +583,30 @@ class Promo extends Model
     }
 
     /**
+     * Promos for which state() gives this state, so a list by state never argues with the state in its rows.
+     *
+     * @param  Builder<$this>  $query
+     */
+    #[Scope]
+    protected function inState(Builder $query, PromoState $state): void
+    {
+        match ($state) {
+            PromoState::DRAFT => $query->where('moderation_status', PromoModerationStatus::DRAFT),
+            PromoState::MODERATION => $query->pending(),
+            PromoState::REJECTED => $query->where('moderation_status', PromoModerationStatus::REJECTED),
+            PromoState::SCHEDULED => $query
+                ->where('moderation_status', PromoModerationStatus::APPROVED)
+                ->where(static fn (Builder $query): Builder => $query
+                    ->whereNull('started_at')
+                    ->orWhere(static fn (Builder $query): Builder => $query
+                        ->where('started_at', '>', now())
+                        ->where('available_till', '>', now()))),
+            PromoState::ACTIVE => $query->active(),
+            PromoState::COMPLETED => $query->completed(),
+        };
+    }
+
+    /**
      * The filters of the public lists, an empty one is not applied.
      *
      * @param  Builder<$this>  $query

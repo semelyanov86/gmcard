@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Roles;
 
+use UnitEnum;
+use App\Enums\PanelNavigationGroup;
 use App\Filament\Resources\Roles\Pages\CreateRole;
 use App\Filament\Resources\Roles\Pages\EditRole;
 use App\Filament\Resources\Roles\Pages\ListRoles;
@@ -11,19 +13,27 @@ use App\Filament\Resources\Roles\Schemas\RoleForm;
 use App\Filament\Resources\Roles\Tables\RolesTable;
 use Spatie\Permission\Models\Role;
 use BackedEnum;
-use Filament\Resources\Resource;
+use App\Filament\Resources\PanelResource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Override;
 
-class RoleResource extends Resource
+class RoleResource extends PanelResource
 {
     protected static ?string $model = Role::class;
 
-    protected static ?string $navigationLabel = 'Роли';
+    protected static ?string $recordTitleAttribute = 'name';
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static ?string $modelLabel = 'роль';
+
+    protected static ?string $pluralModelLabel = 'Роли';
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;
+
+    protected static string|UnitEnum|null $navigationGroup = PanelNavigationGroup::SYSTEM;
+
+    protected static ?int $navigationSort = 20;
 
     #[Override]
     public static function form(Schema $schema): Schema

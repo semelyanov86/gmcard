@@ -82,7 +82,7 @@ class PromoAdminTermTest extends PromoDatabaseTestCase
     {
         $promo = $this->createPromo('active', ['started_at' => null]);
 
-        Livewire::test(ListPromos::class)->assertTableColumnStateSet('moderation_status', 'Ждёт начала', $promo);
+        Livewire::test(ListPromos::class)->assertTableColumnStateSet('state', 'Ждёт начала', $promo);
         $this->get(route('promo.show', $promo))->assertNotFound();
         $this->assertSame([0, 0, 0], [Promo::query()->active()->count(), Promo::query()->placed()->count(), Promo::query()->completed()->count()]);
     }
@@ -138,7 +138,8 @@ class PromoAdminTermTest extends PromoDatabaseTestCase
         $this->assertSame('2027-01-03 12:00:00', $promo->refresh()->available_till?->toDateTimeString());
         $this->assertNotSame('Новое название', $promo->name);
 
-        $page->fillForm(['available_till' => '2027-01-20 12:00:00'])->call('save')->assertHasNoFormErrors();
+        // The form is in the time of Moscow, the database is in UTC.
+        $page->fillForm(['available_till' => '2027-01-20 15:00:00'])->call('save')->assertHasNoFormErrors();
         $this->assertSame('2027-01-20 12:00:00', $promo->refresh()->available_till?->toDateTimeString());
     }
 
@@ -147,9 +148,25 @@ class PromoAdminTermTest extends PromoDatabaseTestCase
         $promo = $this->createPromo('active');
         $page = Livewire::test(EditPromo::class, ['record' => $promo->getKey()]);
 
-        foreach (['2027-01-15 12:00:00', '2027-01-16 12:00:00'] as $end) {
-            $page->fillForm(['available_till' => $end])->call('save')->assertHasNoFormErrors();
-            $this->assertSame($end, $promo->refresh()->available_till?->toDateTimeString());
+        foreach (['2027-01-15', '2027-01-16'] as $day) {
+            $page->fillForm(['available_till' => "{$day} 15:00:00"])->call('save')->assertHasNoFormErrors();
+            $this->assertSame("{$day} 12:00:00", $promo->refresh()->available_till?->toDateTimeString());
+        }
+    }
+
+    public function test_saving_without_changes_keeps_the_term_and_the_hours(): void
+    {
+        $promo = $this->createPromo('active', ['daily_start_time' => '09:30', 'daily_end_time' => '18:45']);
+        $before = [$promo->started_at?->toDateTimeString(), $promo->available_till?->toDateTimeString()];
+        $page = Livewire::test(EditPromo::class, ['record' => $promo->getKey()])
+            ->assertSchemaStateSet(['daily_start_time' => '09:30', 'daily_end_time' => '18:45'])
+            ->assertSet('data.started_at', $promo->started_at?->setTimezone('Europe/Moscow')->toDateTimeString());
+
+        foreach ([1, 2] as $_) {
+            $page->call('save')->assertHasNoFormErrors();
+            $promo->refresh();
+            $this->assertSame($before, [$promo->started_at?->toDateTimeString(), $promo->available_till?->toDateTimeString()]);
+            $this->assertTrue($promo->schedule()->hasSameHours('09:30', '18:45'));
         }
     }
 
@@ -174,7 +191,8 @@ class PromoAdminTermTest extends PromoDatabaseTestCase
         $promo = $this->createPromo('active', ['started_at' => '2027-01-01 08:30:00', 'available_till' => '2027-01-08 08:30:00', 'placement_days' => 7]);
 
         Livewire::test(EditPromo::class, ['record' => $promo->getKey()])
-            ->fillForm(['placement_days' => 10, 'available_till' => '2027-01-20 10:00:00'])
+            // The form is in the time of Moscow, the database is in UTC.
+            ->fillForm(['placement_days' => 10, 'available_till' => '2027-01-20 13:00:00'])
             ->call('save')
             ->assertHasNoFormErrors();
 
@@ -186,7 +204,8 @@ class PromoAdminTermTest extends PromoDatabaseTestCase
         $promo = $this->createPromo('scheduled');
 
         Livewire::test(EditPromo::class, ['record' => $promo->getKey()])
-            ->fillForm(['placement_days' => 5, 'started_at' => '2027-01-06 09:00:00'])
+            // The form is in the time of Moscow, the database is in UTC.
+            ->fillForm(['placement_days' => 5, 'started_at' => '2027-01-06 12:00:00'])
             ->call('save')
             ->assertHasNoFormErrors();
 
@@ -200,6 +219,8 @@ class PromoAdminTermTest extends PromoDatabaseTestCase
         Livewire::test(EditPromo::class, ['record' => $promo->getKey()])
             ->fillForm(['name' => 'Новое название', 'placement_days' => 2])
             ->call('save')
+            // The field is on another tab, the page opens it by this event.
+            ->assertDispatched('form-validation-error')
             ->assertHasFormErrors(['placement_days' => 'С таким сроком акция закончилась бы 03.01.2027. Укажите больше дней или измените дату «Доступно до».']);
 
         $this->assertTerm($promo, 7, '2027-01-01 12:00:00', '2027-01-08 12:00:00');
@@ -274,7 +295,7 @@ class PromoAdminTermTest extends PromoDatabaseTestCase
         $list = Livewire::test(ListPromos::class);
 
         foreach (['На модерации', 'Ждёт начала', 'Действует', 'Завершена'] as $index => $label) {
-            $list->assertTableColumnStateSet('moderation_status', $label, $promos[$index]);
+            $list->assertTableColumnStateSet('state', $label, $promos[$index]);
         }
     }
 

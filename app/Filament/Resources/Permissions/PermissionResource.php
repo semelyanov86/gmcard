@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Permissions;
 
+use UnitEnum;
+use App\Enums\PanelNavigationGroup;
 use App\Filament\Resources\Permissions\Pages\CreatePermission;
 use App\Filament\Resources\Permissions\Pages\EditPermission;
 use App\Filament\Resources\Permissions\Pages\ListPermissions;
@@ -11,19 +13,27 @@ use App\Filament\Resources\Permissions\Schemas\PermissionForm;
 use App\Filament\Resources\Permissions\Tables\PermissionsTable;
 use Spatie\Permission\Models\Permission;
 use BackedEnum;
-use Filament\Resources\Resource;
+use App\Filament\Resources\PanelResource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Override;
 
-class PermissionResource extends Resource
+class PermissionResource extends PanelResource
 {
     protected static ?string $model = Permission::class;
 
-    protected static ?string $navigationLabel = 'Права доступа';
+    protected static ?string $recordTitleAttribute = 'name';
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static ?string $modelLabel = 'право доступа';
+
+    protected static ?string $pluralModelLabel = 'Права доступа';
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedKey;
+
+    protected static string|UnitEnum|null $navigationGroup = PanelNavigationGroup::SYSTEM;
+
+    protected static ?int $navigationSort = 30;
 
     #[Override]
     public static function form(Schema $schema): Schema

@@ -76,7 +76,8 @@ class PaymentAdminTest extends TestCase
             'user_id' => $user->id,
             'amount' => 10000,
             'type' => 'Поступление',
-            'payment_date' => '2026-12-25 10:00:00',
+            // Entered in the time of Moscow.
+            'payment_date' => '2026-12-25 07:00:00',
             'author_id' => $this->admin->id,
         ]);
         $this->assertMoney($user, balance: 10000, ledger: 10000);

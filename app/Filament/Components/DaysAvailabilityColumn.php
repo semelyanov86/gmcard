@@ -12,7 +12,7 @@ final class DaysAvailabilityColumn
     public static function make(string $name = 'days_availability'): TextColumn
     {
         return TextColumn::make($name)
-            ->label('Days availability')
+            ->label('Дни доступности')
             ->formatStateUsing(fn (string $state): string => Weekday::options()[$state] ?? $state);
     }
 }

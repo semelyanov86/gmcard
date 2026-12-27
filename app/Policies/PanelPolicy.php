@@ -17,6 +17,11 @@ abstract class PanelPolicy
         return $this->manages($user);
     }
 
+    final public function view(User $user): bool
+    {
+        return $this->manages($user);
+    }
+
     final public function create(User $user): bool
     {
         return $this->manages($user);
@@ -33,6 +38,14 @@ abstract class PanelPolicy
     }
 
     final public function deleteAny(User $user): bool
+    {
+        return $this->manages($user);
+    }
+
+    /**
+     * Drags the records of a list into another order.
+     */
+    final public function reorder(User $user): bool
     {
         return $this->manages($user);
     }

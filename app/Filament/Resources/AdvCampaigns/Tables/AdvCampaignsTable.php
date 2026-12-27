@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\AdvCampaigns\Tables;
 
+use App\Filament\Components\Actions\RecordDeleteBulkAction;
 use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -23,21 +23,25 @@ final class AdvCampaignsTable
                     ->label('Описание')
                     ->searchable(),
                 TextColumn::make('crmid')
-                    ->label('Crm id')
+                    ->label('ID в CRM')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('deeplink')
                     ->label('Ссылка на сайт')
                     ->searchable(),
                 TextColumn::make('avg_hold_time')
+                    ->label('Среднее время удержания')
                     ->searchable(),
                 TextColumn::make('avg_money_transfer_time')
+                    ->label('Среднее время перевода денег')
                     ->searchable(),
                 TextColumn::make('created_at')
+                    ->label('Создано')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('updated_at')
+                    ->label('Обновлено')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
@@ -50,7 +54,7 @@ final class AdvCampaignsTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    RecordDeleteBulkAction::make(),
                 ]),
             ]);
     }

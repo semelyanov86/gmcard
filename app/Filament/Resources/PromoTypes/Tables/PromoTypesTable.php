@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\PromoTypes\Tables;
 
+use App\Filament\Components\Actions\RecordDeleteAction;
+use Filament\Tables\Columns\ToggleColumn;
+use App\Filament\Resources\PromoTypes\PromoTypeResource;
+use App\Models\PromoType;
 use Filament\Actions\EditAction;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
@@ -15,10 +18,6 @@ final class PromoTypesTable
     {
         return $table
             ->columns([
-                TextColumn::make('sort_order')
-                    ->label('#')
-                    ->sortable()
-                    ->width(50),
                 TextColumn::make('code')
                     ->label('Код')
                     ->searchable()
@@ -30,10 +29,11 @@ final class PromoTypesTable
                 TextColumn::make('description')
                     ->label('Описание')
                     ->limit(50)
-                    ->wrap(),
-                IconColumn::make('is_active')
+                    ->wrap()
+                    ->visibleFrom('md'),
+                ToggleColumn::make('is_active')
                     ->label('Активен')
-                    ->boolean(),
+                    ->disabled(static fn (PromoType $record): bool => ! PromoTypeResource::canEdit($record)),
                 TextColumn::make('promos_count')
                     ->label('Акций')
                     ->counts('promos')
@@ -50,8 +50,16 @@ final class PromoTypesTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort('sort_order')
+            ->reorderable('sort_order')
+            ->paginatedWhileReordering(false)
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()
+                    ->iconButton()
+                    ->tooltip('Изменить'),
+                RecordDeleteAction::make()
+                    ->hidden(static fn (PromoType $record): bool => $record->isSystem())
+                    ->iconButton()
+                    ->tooltip('Удалить'),
             ]);
     }
 }

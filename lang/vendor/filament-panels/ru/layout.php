@@ -1,62 +1,26 @@
 <?php
 
+declare(strict_types=1);
+
+/**
+ * Only the texts that the package does not have in Russian, and the ones changed on purpose.
+ */
 return [
-
-    'direction' => 'ltr',
-
+    'skip_to_content' => [
+        'label' => 'Перейти к содержимому',
+    ],
     'actions' => [
-
-        'billing' => [
-            'label' => 'Управление подпиской',
-        ],
-
-        'logout' => [
-            'label' => 'Выйти',
-        ],
-
         'open_database_notifications' => [
-            'label' => 'Открыть уведомления',
+            'label_with_unread_count' => 'Уведомления, :count непрочитанное|Уведомления, :count непрочитанных|Уведомления, :count непрочитанных',
         ],
-
-        'open_user_menu' => [
-            'label' => 'Меню пользователя',
-        ],
-
-        'sidebar' => [
-
-            'collapse' => [
-                'label' => 'Свернуть боковую панель',
-            ],
-
-            'expand' => [
-                'label' => 'Раскрыть боковую панель',
-            ],
-
-        ],
-
         'theme_switcher' => [
-
-            'dark' => [
-                'label' => 'Включить темный режим',
-            ],
-
-            'light' => [
-                'label' => 'Включить светлый режим',
-            ],
-
-            'system' => [
-                'label' => 'Включить системный режим',
-            ],
-
+            'label' => 'Тема',
         ],
-
     ],
-
-    'avatar' => [
-        'alt' => 'Аватар :name',
+    'navigation' => [
+        'label' => 'Боковое меню',
     ],
-
-    'logo' => [
-        'alt' => 'Логотип :name',
+    'topbar' => [
+        'label' => 'Верхняя панель',
     ],
 ];

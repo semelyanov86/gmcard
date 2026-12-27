@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Addresses\Tables;
 
+use App\Filament\Components\Actions\RecordDeleteBulkAction;
 use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use App\Filament\Components\Phone;
@@ -25,7 +25,7 @@ final class AddressesTable
                 Phone::column('phone_secondary')
                     ->label('Дополнительный телефон'),
                 TextColumn::make('website')
-                    ->label('Ссылка на сайт')
+                    ->label('Сайт')
                     ->url(fn ($record) => $record->website ?: null, shouldOpenInNewTab: true)
                     ->searchable(),
                 TextColumn::make('created_at')
@@ -47,7 +47,7 @@ final class AddressesTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    RecordDeleteBulkAction::make(),
                 ]),
             ]);
     }

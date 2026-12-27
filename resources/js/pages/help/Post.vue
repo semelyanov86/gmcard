@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import Footer from '@/components/Footer.vue';
 import HelpHeader from '@/components/help/HelpHeader.vue';
+import RichText from '@/components/RichText.vue';
 import type { ContactModel } from '@/types';
 import { Link } from '@inertiajs/vue3';
 import '../../../css/internal/output.css';
@@ -29,7 +30,7 @@ const { contact, post, posts } = defineProps<{
                 <div class="help_post_container mt-10 flex w-full gap-8 md:items-center">
                     <div class="help_post_content min-w-0 flex-1">
                         <h2 class="help_post_text_primary text-center text-4xl">{{ post.title }}</h2>
-                        <div class="mt-6 text-start whitespace-pre-line">{{ post.content }}</div>
+                        <RichText class="mt-6 text-start" :html="post.content" />
                     </div>
                     <ul class="help_post_list h-full flex-shrink-0 scroll-m-0 overflow-y-scroll">
                         <li

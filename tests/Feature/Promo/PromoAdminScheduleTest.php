@@ -149,12 +149,12 @@ class PromoAdminScheduleTest extends PromoDatabaseTestCase
 
     public function test_table_shows_the_hours(): void
     {
-        $this->createPromo(['daily_start_time' => '22:00', 'daily_end_time' => '06:00']);
-        $this->createPromoOfThePreviousRelease('18:45:00');
+        $overnight = $this->createPromo(['daily_start_time' => '22:00', 'daily_end_time' => '06:00']);
+        $previous = $this->createPromoOfThePreviousRelease('18:45:00');
 
         Livewire::test(ListPromos::class)
-            ->assertSeeText('22:00–06:00 следующего дня')
-            ->assertSeeText('до 18:45');
+            ->assertTableColumnStateSet('daily_start_time', '22:00–06:00 следующего дня', $overnight)
+            ->assertTableColumnStateSet('daily_start_time', 'до 18:45', $previous);
     }
 
     /**

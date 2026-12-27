@@ -78,7 +78,7 @@ class AccountRegistrationTest extends TestCase
     {
         Notification::fake();
         Queue::fake([SendUserToVtigerJob::class]);
-        Role::findByName('user')->delete();
+        Role::query()->where('name', 'user')->delete();
 
         $this->registerBy($way)->assertInternalServerError();
 

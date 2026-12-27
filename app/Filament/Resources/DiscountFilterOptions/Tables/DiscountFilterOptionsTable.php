@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\DiscountFilterOptions\Tables;
 
+use Filament\Actions\DeleteAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -16,12 +17,11 @@ final class DiscountFilterOptionsTable
     {
         return $table
             ->defaultSort('sort_order')
+            ->reorderable('sort_order')
+            ->paginatedWhileReordering(false)
             ->columns([
                 TextColumn::make('min_percent')
                     ->label('Минимальный процент')
-                    ->sortable(),
-                TextColumn::make('sort_order')
-                    ->label('Порядок')
                     ->sortable(),
                 TextColumn::make('created_at')
                     ->label('Создано')
@@ -34,11 +34,13 @@ final class DiscountFilterOptionsTable
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
-            ->filters([
-                //
-            ])
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()
+                    ->iconButton()
+                    ->tooltip('Изменить'),
+                DeleteAction::make()
+                    ->iconButton()
+                    ->tooltip('Удалить'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

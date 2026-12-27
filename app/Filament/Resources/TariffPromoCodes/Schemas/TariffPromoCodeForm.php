@@ -39,10 +39,10 @@ final class TariffPromoCodeForm
                     ->maxValue(100)
                     ->required(),
                 DateTimePicker::make('starts_at')
-                    ->label('Начало действия (UTC)')
+                    ->label('Начало действия (по Москве)')
                     ->helperText('Пусто — действует сразу.'),
                 DateTimePicker::make('ends_at')
-                    ->label('Окончание действия (UTC)')
+                    ->label('Окончание действия (по Москве)')
                     ->helperText('Пусто — бессрочно.')
                     ->after('starts_at'),
                 TextInput::make('max_uses')

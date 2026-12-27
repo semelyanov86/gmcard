@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Filament\Resources\PromoTypes\Pages;
 
 use App\Filament\Resources\PromoTypes\PromoTypeResource;
-use Filament\Actions\CreateAction;
+use App\Filament\Components\Actions\LastPlaceCreateAction;
+use App\Models\PromoType;
 use Filament\Resources\Pages\ListRecords;
 use Override;
 
@@ -17,7 +18,7 @@ class ListPromoTypes extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make(),
+            LastPlaceCreateAction::make(PromoType::class),
         ];
     }
 }

@@ -37,18 +37,13 @@ class PromoTypeForm
                     ->rows(3)
                     ->columnSpanFull(),
                 FileUpload::make('icon')
-                    ->label('Иконка типа промо')
+                    ->label('Иконка типа акции')
                     ->image()
                     ->directory('promo-types')
                     ->disk('public')
                     ->visibility('public')
                     ->nullable()
                     ->columnSpanFull(),
-                TextInput::make('sort_order')
-                    ->label('Порядок сортировки')
-                    ->numeric()
-                    ->default(0)
-                    ->minValue(0),
                 Toggle::make('is_active')
                     ->label('Активен')
                     ->default(true)

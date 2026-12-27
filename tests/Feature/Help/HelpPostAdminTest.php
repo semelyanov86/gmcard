@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Help;
 
+use Illuminate\Support\Facades\DB;
+use Inertia\Testing\AssertableInertia;
 use App\Filament\Resources\HelpPosts\Pages\CreateHelpPost;
 use App\Filament\Resources\HelpPosts\Pages\EditHelpPost;
 use App\Models\HelpPost;
@@ -31,7 +33,7 @@ class HelpPostAdminTest extends TestCase
         Livewire::test(CreateHelpPost::class)
             ->fillForm(['title' => 'Возврат', 'slug' => 'rules/returns', 'content' => 'Текст'])
             ->call('create')
-            ->assertHasFormErrors(['slug' => 'Слаг не может содержать знак «/».']);
+            ->assertHasFormErrors(['slug' => 'В адресе страницы не должно быть знака «/».']);
 
         $this->assertDatabaseEmpty('help_posts');
     }
@@ -61,5 +63,28 @@ class HelpPostAdminTest extends TestCase
             ->call('save')
             ->assertHasFormErrors(['slug']);
         $this->assertSame('rules/returns', $post->refresh()->slug);
+    }
+
+    public function test_text_of_a_post_keeps_its_formatting_and_nothing_else(): void
+    {
+        Livewire::test(CreateHelpPost::class)
+            ->fillForm(['title' => 'Возврат', 'slug' => 'returns', 'content' => '<h2>Срок</h2><p><strong>14 дней</strong></p><script>alert(1)</script>'])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->get(route('help.post', 'returns'))->assertInertia(static fn (AssertableInertia $page): AssertableInertia => $page
+            ->where('post.content', '<h2>Срок</h2><p><strong>14 дней</strong></p>'));
+    }
+
+    /**
+     * Posts were plain text with line breaks before the editor appeared.
+     */
+    public function test_earlier_plain_text_keeps_its_lines(): void
+    {
+        $post = HelpPost::factory()->createOne(['slug' => 'delivery']);
+        DB::table('help_posts')->where('id', $post->id)->update(['content' => "Первый абзац\n\nВторой <абзац>\nс новой строки"]);
+
+        $this->get(route('help.post', 'delivery'))->assertInertia(static fn (AssertableInertia $page): AssertableInertia => $page
+            ->where('post.content', '<p>Первый абзац<br /><br />Второй &lt;абзац&gt;<br />с новой строки</p>'));
     }
 }

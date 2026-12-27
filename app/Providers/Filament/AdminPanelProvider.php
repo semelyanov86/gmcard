@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers\Filament;
 
+use App\Enums\PanelNavigationGroup;
 use App\Filament\Auth\Login;
 use App\Http\Middleware\RequireTwoFactorChallenge;
 use Filament\Http\Middleware\Authenticate;
@@ -14,8 +15,6 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
-use Filament\Widgets\AccountWidget;
-use Filament\Widgets\FilamentInfoWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -35,6 +34,10 @@ class AdminPanelProvider extends PanelProvider
             ->login(Login::class)
             // Without a policy, or without its method, a page fails instead of being open to everybody.
             ->strictAuthorization()
+            ->viteTheme('resources/css/filament/admin/theme.css')
+            ->navigationGroups(PanelNavigationGroup::class)
+            ->sidebarCollapsibleOnDesktop()
+            ->sidebarWidth('17rem')
             ->colors([
                 'primary' => Color::Amber,
             ])
@@ -44,10 +47,6 @@ class AdminPanelProvider extends PanelProvider
                 Dashboard::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
-            ->widgets([
-                AccountWidget::class,
-                FilamentInfoWidget::class,
-            ])
             // Before the plugins, so the code of the site is asked for before the code of the panel.
             ->authMiddleware([
                 Authenticate::class,
@@ -59,9 +58,8 @@ class AdminPanelProvider extends PanelProvider
                 BreezyCore::make()
                     ->myProfile(
                         shouldRegisterUserMenu: true,
-                        userMenuLabel: 'My Profile',
+                        userMenuLabel: 'Мой профиль',
                         shouldRegisterNavigation: false,
-                        navigationGroup: 'Settings',
                         hasAvatars: false,
                         slug: 'my-profile'
                     )

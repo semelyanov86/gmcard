@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Override;
+use App\Casts\RichTextCast;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -19,4 +21,12 @@ class HelpPost extends Model
         'slug',
         'content',
     ];
+
+    #[Override]
+    protected function casts(): array
+    {
+        return [
+            'content' => RichTextCast::class,
+        ];
+    }
 }
