@@ -6,7 +6,7 @@ import InstagramIcon from '@/components/primitives/icons/InstagramIcon.vue';
 import TelegramIcon from '@/components/primitives/icons/TelegramIcon.vue';
 import VkFooterIcon from '@/components/primitives/icons/VkFooterIcon.vue';
 import AdaptiveImage from '@/components/ui/AdaptiveImage.vue';
-import { initTooltips } from 'flowbite';
+import { initTooltips } from 'flowbite/lib/esm/components/tooltip';
 import { onMounted } from 'vue';
 import '../../css/internal/landingBusiness.css';
 
@@ -27,7 +27,7 @@ const SOCIAL_NETWORKS = [
     { name: 'Instagram', icon: InstagramIcon, iconClass: 'text-white opacity-50', isNameHidden: true },
 ];
 
-// app.ts prepares Flowbite only once, but every Inertia visit brings another footer.
+// Every page with tooltips has a footer, and every Inertia visit brings another one.
 onMounted(() => initTooltips());
 </script>
 
