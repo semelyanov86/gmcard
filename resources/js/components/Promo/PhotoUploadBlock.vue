@@ -93,6 +93,6 @@ function handleFileChange(index: number, event: Event) {
         </div>
 
         <PromoAdditionalPhotos :urls="urls" :first-index="MAIN_PHOTOS" @change="handleFileChange" @move="movePhoto" @remove="removePhoto" />
-        <p v-if="error" class="mt-2 text-sm text-red-600">{{ error }}</p>
+        <p v-if="error" data-field-error class="mt-2 text-sm text-red-600">{{ error }}</p>
     </div>
 </template>

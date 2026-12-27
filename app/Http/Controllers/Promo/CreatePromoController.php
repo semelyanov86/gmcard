@@ -36,7 +36,7 @@ class CreatePromoController extends Controller
             'categories' => GetCategoriesAction::run(),
             'cities' => GetCitiesAction::run(),
             'promoTypes' => GetPromoTypesAction::run(),
-            'defaultDescription' => config('promo.default_description'),
+            'descriptionExample' => config('promo.description_example'),
             'weekdays' => config('promo.weekdays'),
             'socialNetworks' => config('promo.social_networks'),
             'navbarMenu' => GetMenuItemsAction::run(MenuType::NAVBAR),

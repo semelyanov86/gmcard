@@ -139,6 +139,6 @@ const selectedCategoriesNames = computed(() => {
             <li v-for="name in selectedCategoriesNames" :key="name" class="rounded-md bg-slate-100 px-4 py-2">{{ name }}</li>
         </ul>
         <p v-else class="py-3 text-black/50">Пока ничего. Можно отметить несколько категорий.</p>
-        <p v-if="error" class="mt-2 text-sm text-red-600">{{ error }}</p>
+        <p v-if="error" data-field-error class="mt-2 text-sm text-red-600">{{ error }}</p>
     </div>
 </template>

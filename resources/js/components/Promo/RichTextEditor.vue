@@ -8,6 +8,8 @@ import russian from 'ckeditor5/translations/ru.js';
 /** Takes most of the code of the promo form, so import it only through defineAsyncComponent(). */
 const html = defineModel<string>({ required: true });
 
+const props = defineProps<{ placeholder?: string }>();
+
 /** The server keeps only what this toolbar offers, see App\Services\Content\RichText. */
 const config = {
     plugins: [Essentials, Bold, Italic, Paragraph, Undo, Link, List, Heading],
@@ -20,6 +22,7 @@ const config = {
         defaultProtocol: 'https://',
         allowedProtocols: ['https?', 'mailto', 'tel'],
     },
+    placeholder: props.placeholder,
     language: 'ru',
     translations: [russian],
     licenseKey: 'GPL',

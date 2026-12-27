@@ -164,8 +164,12 @@ function isDaySelected(dayCode: string) {
                     Время начала этой акции не сохранилось, известно только окончание. Укажите начало заново или отключите часы.
                 </p>
                 <p v-if="endsNextDay" class="mt-2 text-sm text-black/50">Акция действует до {{ modelValue.timeRange.end }} следующего дня.</p>
-                <p v-if="errors?.['schedule.timeRange.start']" class="mt-2 text-sm text-red-600">{{ errors['schedule.timeRange.start'] }}</p>
-                <p v-if="errors?.['schedule.timeRange.end']" class="mt-2 text-sm text-red-600">{{ errors['schedule.timeRange.end'] }}</p>
+                <p v-if="errors?.['schedule.timeRange.start']" data-field-error class="mt-2 text-sm text-red-600">
+                    {{ errors['schedule.timeRange.start'] }}
+                </p>
+                <p v-if="errors?.['schedule.timeRange.end']" data-field-error class="mt-2 text-sm text-red-600">
+                    {{ errors['schedule.timeRange.end'] }}
+                </p>
             </template>
         </div>
     </div>

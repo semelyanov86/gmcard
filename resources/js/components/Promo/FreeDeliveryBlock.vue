@@ -71,7 +71,7 @@ watch(deliveryOpen, (newValue) => {
                         />
                         <span class="absolute top-2 right-3 text-black/50">₽</span>
                     </div>
-                    <p v-if="error" class="mt-2 text-sm text-red-600">{{ error }}</p>
+                    <p v-if="error" data-field-error class="mt-2 text-sm text-red-600">{{ error }}</p>
                 </div>
             </div>
         </div>

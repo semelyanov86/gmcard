@@ -12,7 +12,7 @@ import type { PromoFormPageProps, PromoFormTarget, PromoFormTexts } from '@/type
 import { usePage } from '@inertiajs/vue3';
 import { nextTick, onMounted, ref } from 'vue';
 
-const props = defineProps<PromoFormPageProps & { defaultDescription: string }>();
+const props = defineProps<PromoFormPageProps & { descriptionExample?: string }>();
 
 const page = usePage<AppPageProps>();
 
@@ -46,16 +46,17 @@ onMounted(() => nextTick(() => showFlashOnce(page.props.flash)));
 <template>
     <Header :menu-items="navbarMenu" />
     <section id="section-1" class="body h-full max-w-full overflow-hidden pb-9">
-        <div class="mx-auto max-w-6xl max-[1201px]:w-full max-[1201px]:px-[10px]">
+        <div class="mx-auto max-w-6xl max-[1201px]:w-full max-[1201px]:px-4">
             <NavBar :menu-items="navbarMenu" hide-top-bar />
             <div class="h-px w-full bg-white opacity-10"></div>
             <div class="mt-12 flex h-full w-full gap-10 max-lg:flex-col max-lg:gap-5">
                 <PromoForm
                     :key="formNumber"
-                    :initial-values="newPromoValues(promoTypes, defaultDescription)"
+                    :initial-values="newPromoValues(promoTypes)"
                     :options="props"
                     :target="target"
                     :texts="texts"
+                    :description-example="descriptionExample"
                     @saved="formNumber++"
                 />
                 <SideNavigation :menu-items="sidebarMenu" />

@@ -61,7 +61,7 @@ function enter(event: Event): void {
                 {{ props.after }}
             </label>
             <p :id="`${inputId}-hint`" class="mt-1 text-sm">
-                <span v-if="props.error" class="text-red-600">{{ props.error }}</span>
+                <span v-if="props.error" data-field-error class="text-red-600">{{ props.error }}</span>
                 <span v-else class="text-black/60">{{ props.hint }}</span>
             </p>
         </div>

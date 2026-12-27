@@ -108,7 +108,7 @@ if (addresses.value.length === 0) {
                         placeholder="Москва, проспект Мира 82 корпус 1"
                         maxlength="255"
                     />
-                    <p v-if="errorFor(index, 'address')" class="mt-2 text-sm text-red-600">{{ errorFor(index, 'address') }}</p>
+                    <p v-if="errorFor(index, 'address')" data-field-error class="mt-2 text-sm text-red-600">{{ errorFor(index, 'address') }}</p>
                 </div>
                 <div class="flex w-full flex-col p-3 max-md:w-full md:w-1/2">
                     <label :for="`schedule-${index}`" class="mb-2 text-sm font-bold">График работы:</label>
@@ -121,7 +121,7 @@ if (addresses.value.length === 0) {
                         placeholder="пн-сб:с 10.00 до 20.00 вс с 10.00 до 16.00"
                         maxlength="255"
                     />
-                    <p v-if="errorFor(index, 'schedule')" class="mt-2 text-sm text-red-600">{{ errorFor(index, 'schedule') }}</p>
+                    <p v-if="errorFor(index, 'schedule')" data-field-error class="mt-2 text-sm text-red-600">{{ errorFor(index, 'schedule') }}</p>
                 </div>
                 <div class="flex w-full flex-col p-3 max-md:w-full md:w-1/2">
                     <label :for="`phone-${index}`" class="mb-2 text-sm font-bold">Телефон</label>
@@ -134,7 +134,7 @@ if (addresses.value.length === 0) {
                         class="rounded-md border-none"
                         placeholder="+7 (000) 000-00-00"
                     />
-                    <p v-if="errorFor(index, 'phone')" class="mt-2 text-sm text-red-600">{{ errorFor(index, 'phone') }}</p>
+                    <p v-if="errorFor(index, 'phone')" data-field-error class="mt-2 text-sm text-red-600">{{ errorFor(index, 'phone') }}</p>
                 </div>
                 <div v-if="address.phone2 != null" class="relative w-full flex-col p-3 max-md:w-full md:w-1/2">
                     <label :for="`phone2-${index}`" class="mb-2 text-sm font-bold">Телефон 2</label>
@@ -151,7 +151,7 @@ if (addresses.value.length === 0) {
                         <VerticalDivider custom-class="right-12 bottom-4" />
                         <DeleteIcon @click="updateAddress(index, 'phone2', undefined)" custom-class="absolute bottom-5 right-5 cursor-pointer" />
                     </div>
-                    <p v-if="errorFor(index, 'phone2')" class="mt-2 text-sm text-red-600">{{ errorFor(index, 'phone2') }}</p>
+                    <p v-if="errorFor(index, 'phone2')" data-field-error class="mt-2 text-sm text-red-600">{{ errorFor(index, 'phone2') }}</p>
                 </div>
                 <span
                     v-else

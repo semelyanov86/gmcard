@@ -22,10 +22,11 @@ import PrimaryButton from '@/components/primitives/buttons/PrimaryButton.vue';
 import EyeIcon from '@/components/primitives/icons/EyeIcon.vue';
 import FileIcon from '@/components/primitives/icons/FileIcon.vue';
 import { usePromoForm } from '@/composables/usePromoForm';
-import { firstErrorOf } from '@/lib/promoForm';
+import { showFirstError } from '@/lib/formErrors';
+import { firstErrorOf, missingForLaunch } from '@/lib/promoForm';
 import { toMoneyValueObject, type MoneyValueObject } from '@/types/MoneyValueObject';
 import type { PromoFormOptions, PromoFormTarget, PromoFormTexts, PromoFormValues } from '@/types/promo/PromoForm';
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 
 const props = defineProps<{
     /** Read once. To start again with an empty form, the page gives the component another key. */
@@ -33,11 +34,14 @@ const props = defineProps<{
     options: PromoFormOptions;
     target: PromoFormTarget;
     texts: PromoFormTexts;
+    descriptionExample?: string;
     /** The placement of an edited promo that is already paid or published, so it cannot be changed. */
     fixedPlacement?: Pick<PromoFormValues, 'duration_days' | 'show_in_banner'> | null;
 }>();
 
 const emit = defineEmits<{ saved: [] }>();
+
+const formElement = useTemplateRef<HTMLElement>('formElement');
 
 const {
     form,
@@ -52,6 +56,7 @@ const {
     target: props.target,
     launchFailure: () => props.texts.launchFailure,
     onSaved: () => emit('saved'),
+    onRefused: () => nextTick(() => formElement.value && showFirstError(formElement.value)),
 });
 
 /** The promo can be published while its form is open. Then the form must not send another placement. */
@@ -78,14 +83,16 @@ const cashbackMoney = computed({
     },
 });
 
+const missing = computed(() => missingForLaunch(form, hasField));
+
 const conditionsModalOpen = ref(false);
 </script>
 
 <template>
-    <div class="main_block min-w-0 flex-1 rounded-2xl bg-blue-950 p-8 max-md:p-4">
-        <h2 class="text-4xl font-bold text-white max-md:text-3xl">{{ texts.title }}</h2>
+    <div ref="formElement" class="main_block min-w-0 flex-1 rounded-2xl bg-blue-950 p-8 max-md:p-4">
+        <h1 class="text-4xl font-bold text-white max-md:text-3xl">{{ texts.title }}</h1>
         <PromoTypeSelector :selectedPromo="form.promo_type_id" :promoTypes="options.promoTypes" @update:selectedPromo="form.promo_type_id = $event" />
-        <p v-if="form.errors.promo_type_id" class="mt-2 text-sm text-red-300">{{ form.errors.promo_type_id }}</p>
+        <p v-if="form.errors.promo_type_id" data-field-error class="mt-2 text-sm text-red-300">{{ form.errors.promo_type_id }}</p>
         <DiscountInputBlock
             :show="hasField('discount')"
             label="Какой % скидки или суммы в рублях вы готовы предоставить?"
@@ -104,7 +111,7 @@ const conditionsModalOpen = ref(false);
             v-model="cashbackMoney"
             :error="firstErrorOf(form.errors, 'cashback')"
         />
-        <TwoColumnFormBlock class="m-8" id="minimum-order">
+        <TwoColumnFormBlock class="m-8 max-md:mx-0" id="minimum-order">
             <template #description>
                 <p class="all_text text-black/50">
                     <strong class="text-base text-black">Если одним из условий является минимальная сумма заказа,</strong> то необходимо указать от
@@ -125,7 +132,7 @@ const conditionsModalOpen = ref(false);
                         :error="!!form.errors.minimum_order_amount"
                     />
                     <span class="absolute right-3 bottom-2 text-black/50">₽</span>
-                    <p v-if="form.errors.minimum_order_amount" class="mt-2 text-sm text-red-600">
+                    <p v-if="form.errors.minimum_order_amount" data-field-error class="mt-2 text-sm text-red-600">
                         {{ form.errors.minimum_order_amount }}
                     </p>
                 </div>
@@ -148,7 +155,7 @@ const conditionsModalOpen = ref(false);
                     class="mt-3 w-full"
                     :error="!!form.errors.promo_code"
                 />
-                <p v-if="form.errors.promo_code" class="mt-2 text-sm text-red-600">{{ form.errors.promo_code }}</p>
+                <p v-if="form.errors.promo_code" data-field-error class="mt-2 text-sm text-red-600">{{ form.errors.promo_code }}</p>
             </template>
         </TwoColumnFormBlock>
         <FreeDeliveryBlock
@@ -164,6 +171,7 @@ const conditionsModalOpen = ref(false);
             v-model:conditions="form.conditions"
             :descriptionError="form.errors.description"
             :conditionsError="form.errors.conditions"
+            :example="descriptionExample"
             @openConditionsModal="conditionsModalOpen = true"
         />
         <ConditionsExampleModal :isOpen="conditionsModalOpen" @close="conditionsModalOpen = false" />
@@ -193,7 +201,7 @@ const conditionsModalOpen = ref(false);
                         :error="!!form.errors.duration_days"
                     />
                 </div>
-                <p v-if="form.errors.duration_days" class="text-sm text-red-600">{{ form.errors.duration_days }}</p>
+                <p v-if="form.errors.duration_days" data-field-error class="text-sm text-red-600">{{ form.errors.duration_days }}</p>
             </div>
         </div>
         <div class="mt-8 flex flex-row items-start justify-between rounded-2xl bg-white p-8 max-md:flex-col max-md:p-4">
@@ -206,7 +214,7 @@ const conditionsModalOpen = ref(false);
                 <span class="all_text text_opac shrink-0 text-base">Да, желаю</span>
             </div>
         </div>
-        <p v-if="form.errors.show_in_banner" class="mt-2 text-sm text-red-300">{{ form.errors.show_in_banner }}</p>
+        <p v-if="form.errors.show_in_banner" data-field-error class="mt-2 text-sm text-red-300">{{ form.errors.show_in_banner }}</p>
         <PremiumOptions
             v-if="form.premium_options && options.premiumOptionsAccess"
             v-model="form.premium_options"
@@ -223,9 +231,9 @@ const conditionsModalOpen = ref(false);
         />
         <div class="mt-5 flex items-center gap-2">
             <input v-model="form.agree_to_terms" type="checkbox" id="agree_to_terms" />
-            <label for="agree_to_terms" class="all_text text-slate-600">{{ texts.consent }}</label>
+            <label for="agree_to_terms" class="all_text text-white">{{ texts.consent }}</label>
         </div>
-        <p v-if="form.errors.agree_to_terms" class="mt-2 text-sm text-red-300">{{ form.errors.agree_to_terms }}</p>
+        <p v-if="form.errors.agree_to_terms" data-field-error class="mt-2 text-sm text-red-300">{{ form.errors.agree_to_terms }}</p>
         <div class="mt-5 flex flex-row justify-between gap-3 max-md:flex-col">
             <div class="flex flex-col gap-3 max-md:w-full">
                 <PrimaryButton @click="openPreview" :aria-busy="isPreviewLoading" full-width>
@@ -238,9 +246,17 @@ const conditionsModalOpen = ref(false);
                 </PrimaryButton>
             </div>
         </div>
-        <PrimaryButton @click="launch" :disabled="form.processing || !form.agree_to_terms || !canBeOrdered" large class="mt-5">
+        <PrimaryButton
+            @click="launch"
+            :disabled="form.processing || !form.agree_to_terms || !canBeOrdered"
+            :aria-describedby="missing.length > 0 ? 'missing-for-launch' : undefined"
+            large
+            class="mt-5"
+        >
             <span class="text-white">{{ texts.launch }}</span>
         </PrimaryButton>
+        <p v-if="missing.length > 0" id="missing-for-launch" class="mt-3 text-white">Осталось заполнить: {{ missing.join(', ') }}.</p>
+        <p v-else-if="price?.shortage" class="mt-3 text-white">На балансе не хватает {{ price.shortage }}. Акцию можно сохранить как черновик.</p>
         <PromoPreview v-if="previewedPromo" :promo="previewedPromo" :photos="form.photos" @close="closePreview" />
     </div>
 </template>

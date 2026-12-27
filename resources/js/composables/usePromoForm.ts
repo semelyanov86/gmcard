@@ -14,10 +14,12 @@ interface PromoFormSetup {
     target: PromoFormTarget;
     launchFailure: () => string;
     onSaved: () => void;
+    /** The errors are in the form by then */
+    onRefused: () => void;
 }
 
 /** The state of the form of a new or an edited promo and the two ways to send it. */
-export function usePromoForm({ initialValues, promoTypes, target, launchFailure, onSaved }: PromoFormSetup) {
+export function usePromoForm({ initialValues, promoTypes, target, launchFailure, onSaved, onRefused }: PromoFormSetup) {
     const form = useForm<PromoFormValues>(initialValues);
     const { hasField } = usePromoTypeFields(promoTypes, () => form.promo_type_id);
     const quote = usePlacementQuote(target.quoteUrl, () => ({
@@ -71,6 +73,7 @@ export function usePromoForm({ initialValues, promoTypes, target, launchFailure,
                 quote.refresh(errors.placement ?? errors.balance);
                 const reason = Object.values(errors)[0];
                 notify.error(reason ? `${failure}: ${reason}` : failure);
+                onRefused();
             },
             onNetworkError: () => {
                 notify.error('Нет ответа от сервера. Отправьте форму ещё раз, не меняя её: если заявка уже принята, вторая не появится.');

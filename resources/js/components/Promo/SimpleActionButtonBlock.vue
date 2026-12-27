@@ -72,7 +72,7 @@ function closeDropdown(): void {
                     </li>
                 </ul>
             </div>
-            <p v-if="props.error" class="mt-2 text-sm text-red-600">
+            <p v-if="props.error" data-field-error class="mt-2 text-sm text-red-600">
                 {{ props.error }}
             </p>
         </div>
