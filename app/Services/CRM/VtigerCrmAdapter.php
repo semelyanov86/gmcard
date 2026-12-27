@@ -24,21 +24,18 @@ final class VtigerCrmAdapter implements VtigerCrmInterface
     public function __construct(private ?WSClient $client = null) {}
 
     /**
-     * @return array<string, scalar>
      * @throws VtigerCrmException
      */
-    public function createLead(PopUpData $dto): array
+    public function createLead(PopUpData $dto): string
     {
         try {
-            $result = $this->client()->entities->createOne('Leads', [
+            return $this->create('Leads', [
                 'lastname' => $dto->name,
                 'email' => $dto->email,
                 'phone' => $dto->phone?->toE164(),
                 'city' => $dto->city,
                 'assigned_user_id' => '19x6',
             ]);
-
-            return $result ?? [];
         } catch (Throwable $e) {
             throw VtigerCrmException::failedToCreateLead($dto->email, $e);
         }
@@ -59,6 +56,7 @@ final class VtigerCrmAdapter implements VtigerCrmInterface
                 'mailingcountry' => $dto->country,
                 'leadsource' => $dto->leadsource,
                 'assigned_user_id' => $dto->assigned_user_id,
+                'source' => $dto->source,
             ]);
         } catch (Throwable $e) {
             throw VtigerCrmException::failedToCreateContact($dto->email, $e);
@@ -97,6 +95,18 @@ final class VtigerCrmAdapter implements VtigerCrmInterface
             return $this->findId("SELECT id FROM Contacts WHERE email={$this->quote($email)};");
         } catch (Throwable $e) {
             throw VtigerCrmException::failedToFindContact($email, $e);
+        }
+    }
+
+    /**
+     * @throws VtigerCrmException
+     */
+    public function findContactBySource(string $source): ?string
+    {
+        try {
+            return $this->findId("SELECT id FROM Contacts WHERE source={$this->quote($source)};");
+        } catch (Throwable $e) {
+            throw VtigerCrmException::failedToFindContactBySource($e);
         }
     }
 

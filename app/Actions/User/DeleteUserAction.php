@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\User;
 
 use App\Exceptions\UserHasRelatedDataException;
-use App\Models\TariffRequest;
 use App\Models\User;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -60,12 +58,10 @@ final readonly class DeleteUserAction
      */
     private function countRelatedData(User $user): array
     {
-        // A deploy replaces the code before it migrates the database.
-        $relatedData = TariffRequest::isTableReady() ? self::RELATED_DATA : Arr::except(self::RELATED_DATA, 'tariffRequests');
-        $user->loadCount(array_keys($relatedData));
+        $user->loadCount(array_keys(self::RELATED_DATA));
         $counts = [];
 
-        foreach ($relatedData as $relation => $title) {
+        foreach (self::RELATED_DATA as $relation => $title) {
             $count = $user->getAttribute(Str::snake($relation) . '_count');
 
             if (is_int($count) && $count > 0) {

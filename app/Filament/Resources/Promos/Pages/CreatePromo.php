@@ -24,11 +24,6 @@ class CreatePromo extends CreateRecord
     #[Override]
     protected function mutateFormDataBeforeCreate(array $data): array
     {
-        // Empty days are left to the default of the column, which does not exist yet during a deploy.
-        if ($data['placement_days'] === null) {
-            unset($data['placement_days']);
-        }
-
         return [
             ...Arr::except($data, ['daily_start_time', 'daily_end_time']),
             ...PromoForm::getDiscountColumns($data),

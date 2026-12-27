@@ -49,9 +49,7 @@ class TariffPlanForm
                     ->required(),
                 Money::input('yearly_monthly_price', nullable: true)
                     ->label('Цена подписки за месяц при оплате за год')
-                    ->helperText('Оставьте пустым, если оплаты за год нет. Скидка считается сама.')
-                    // The column appears a few minutes after the code of the release, so an empty value is not written.
-                    ->dehydrated(static fn (mixed $state, ?TariffPlan $record): bool => filled($state) || $record?->yearlyMonthlyPrice() !== null),
+                    ->helperText('Оставьте пустым, если оплаты за год нет. Скидка считается сама.'),
                 Money::input('extra_ad_price')
                     ->label('Цена акции сверх лимита за день')
                     ->required(),

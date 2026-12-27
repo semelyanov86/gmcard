@@ -38,9 +38,7 @@ class TariffRequestResource extends Resource
     #[Override]
     public static function getNavigationBadge(): ?string
     {
-        $pending = TariffRequest::isTableReady()
-            ? TariffRequest::query()->where('status', TariffRequestStatus::PENDING)->count()
-            : 0;
+        $pending = TariffRequest::query()->where('status', TariffRequestStatus::PENDING)->count();
 
         return $pending === 0 ? null : (string) $pending;
     }

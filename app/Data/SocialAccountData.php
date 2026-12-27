@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Data;
 
 use App\Enums\SocialProvider;
+use Illuminate\Support\Str;
 use Laravel\Socialite\Contracts\User as ProviderUser;
 use Spatie\LaravelData\Data;
 
@@ -13,6 +14,9 @@ use Spatie\LaravelData\Data;
  */
 final class SocialAccountData extends Data
 {
+    /** Length of the column users.name. */
+    private const int MAX_NAME_LENGTH = 255;
+
     public function __construct(
         public SocialProvider $provider,
         public string $id,
@@ -32,6 +36,11 @@ final class SocialAccountData extends Data
             return null;
         }
 
-        return new self($provider, $id, $email, $user->getName() ?? $provider->fallbackName());
+        return new self(
+            $provider,
+            $id,
+            $email,
+            Str::substr($user->getName() ?? $provider->fallbackName(), 0, self::MAX_NAME_LENGTH),
+        );
     }
 }

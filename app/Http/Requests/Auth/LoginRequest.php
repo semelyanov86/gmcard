@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Auth;
 
 use App\Models\User;
+use App\Services\Auth\TwoFactorChallenge;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -63,10 +64,7 @@ class LoginRequest extends FormRequest
         if ($user?->hasEnabledTwoFactorAuthentication()) {
             Auth::logout();
 
-            $this->session()->put([
-                'login.id' => $user->getAuthIdentifier(),
-                'login.remember' => $this->boolean('remember'),
-            ]);
+            resolve(TwoFactorChallenge::class)->start($user, $this->boolean('remember'));
 
             throw ValidationException::withMessages([
                 'email' => 'Требуется двухфакторная аутентификация',

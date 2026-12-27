@@ -50,32 +50,8 @@ onUnmounted(() => viewer?.closePhotos());
 
 <template>
     <div class="rounded-b-3xl bg-white px-0 py-1 2xl:px-4">
-        <div class="masrginsBlock shareBlocks m-10 mt-4 mb-5 flex items-center justify-between">
-            <div class="shareBlockses flex items-center gap-2">
-                <h3 class="font-black">Поделиться</h3>
-                <div class="flex gap-2">
-                    <a href="#" class="promo-share-ok flex items-center rounded-sm px-2">
-                        <img src="/images/png/sale/ok-svgrepo-com.svg" class="w-4" alt="ok" />
-                        <span class="font-sans text-sm text-white">13</span>
-                    </a>
-                    <a href="#" class="promo-share-fb flex items-center rounded-sm px-2">
-                        <img src="/images/png/sale/facebook-color-svgrepo-com.svg" class="w-4" alt="facebook" />
-                        <span class="font-sans text-sm text-white">13</span>
-                    </a>
-                    <a class="promo-share-tw flex items-center rounded-sm px-2" href="#">
-                        <img src="/images/png/sale/sale_twit.png" class="w-3" alt="Twitter" />
-                        <span class="font-sans text-sm text-white">13</span>
-                    </a>
-                    <a class="promo-share-other flex items-center rounded-sm px-2" href="#">
-                        <span class="font-sans text-sm text-white">13</span>
-                    </a>
-                </div>
-            </div>
+        <div class="masrginsBlock m-10 mt-4 mb-5 flex items-center justify-end">
             <div class="btnAndLike flex items-center gap-2">
-                <div class="flex cursor-pointer items-center gap-4 rounded-md border border-black/20 px-2 py-1 hover:border-black/50">
-                    <img src="/images/png/sale/heart-svgrepo-com.svg" class="w-5" alt="лайк" />
-                    <span>1245</span>
-                </div>
                 <div @click="toggleGallery" class="promo-gallery-toggle hover:bg-opacity-50 flex cursor-pointer items-center rounded-md px-2 py-2">
                     <img src="/images/png/constructor/picture-sale.png" alt="More Photo" class="w-10" />
                     <span class="ml-2 text-xs">
@@ -115,36 +91,11 @@ onUnmounted(() => viewer?.closePhotos());
             <RichText v-if="props.description" :html="props.description" class="promo-text" />
             <p v-else class="promo-text">Описание акции отсутствует</p>
         </div>
-        <!--
-        <div class="youtubeBlocks promo-youtube w-full p-10 pr-24 pb-5">
-            <iframe
-                class="box-border h-full w-full overflow-hidden rounded-lg"
-                src="https://www.youtube.com/embed/ZSkx7B13kH4?rel=0&showinfo=0&modestbranding=1&iv_load_policy=3"
-                frameborder="0"
-            ></iframe>
-        </div>
-        -->
         <PromoSocialLinks :links="props.socialLinks || null" />
     </div>
 </template>
 
 <style scoped>
-.promo-share-ok {
-    background-color: #ee8208;
-}
-
-.promo-share-fb {
-    background-color: #4460a0;
-}
-
-.promo-share-tw {
-    background-color: #00aaec;
-}
-
-.promo-share-other {
-    background-color: #355dcd;
-}
-
 .promo-gallery-toggle {
     background-color: #e5ecf0;
 }
@@ -156,9 +107,5 @@ onUnmounted(() => viewer?.closePhotos());
 
 .promo-text {
     letter-spacing: 0.5px;
-}
-
-.promo-youtube {
-    height: 400px;
 }
 </style>

@@ -22,6 +22,8 @@ export interface PromoPage {
     /** Where the buttons lead. Null when the owner did not enter a site. */
     siteUrl: string | null;
     addresses: PromoAddressItem[];
+    /** The type of the promo has a promo code, even if the owner did not enter it. */
+    offersPromoCode: boolean;
     promoCode: string | null;
     schedule: string | null;
     isCompleted: boolean;

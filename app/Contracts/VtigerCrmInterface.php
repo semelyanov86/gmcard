@@ -16,11 +16,11 @@ use App\Exceptions\VtigerCrmException;
 interface VtigerCrmInterface
 {
     /**
-     * @return array<string, scalar>
+     * @return string The id of the lead in the CRM
      *
      * @throws VtigerCrmException
      */
-    public function createLead(PopUpData $dto): array;
+    public function createLead(PopUpData $dto): string;
 
     /**
      * @return string The id of the contact in the CRM
@@ -42,6 +42,13 @@ interface VtigerCrmInterface
      * @throws VtigerCrmException
      */
     public function findContactByEmail(string $email): ?string;
+
+    /**
+     * @return string|null Null only when the CRM has answered that there is none
+     *
+     * @throws VtigerCrmException
+     */
+    public function findContactBySource(string $source): ?string;
 
     /**
      * @return string|null Null only when the CRM has answered that there is none

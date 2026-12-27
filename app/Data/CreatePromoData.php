@@ -50,7 +50,6 @@ final class CreatePromoData extends Data
         public ?MoneyValueObject $freeDeliveryFrom = null,
         public ?bool $showInBanner = false,
         public ?bool $useBonusBalance = false,
-        public ?string $youtubeUrl = null,
         public ?array $socialLinks = null,
         public ?array $schedule = null,
         #[DataCollectionOf(PromoAddressData::class)]

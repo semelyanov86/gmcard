@@ -32,7 +32,6 @@ class BuildPromoFormDataActionTest extends PromoDatabaseTestCase
             'extra_conditions' => 'Test conditions',
             'code' => 'TEST123',
             'img' => 'test.jpg',
-            'video_link' => 'https://example.com/video',
             'smm_links' => ['instagram' => 'https://instagram.com/test'],
             'show_on_home' => true,
             'free_delivery' => true,
@@ -48,7 +47,6 @@ class BuildPromoFormDataActionTest extends PromoDatabaseTestCase
         $this->assertSame('<p>Test conditions</p>', $result->conditions);
         $this->assertSame('TEST123', $result->promoCode);
         $this->assertSame([['id' => 0, 'path' => 'test.jpg']], $result->gallery);
-        $this->assertSame('https://example.com/video', $result->youtubeUrl);
         $this->assertSame(['instagram' => ['https://instagram.com/test']], $result->socialLinks);
         $this->assertTrue($result->showInBanner);
         $this->assertTrue($result->freeDelivery);

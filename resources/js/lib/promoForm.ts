@@ -25,7 +25,6 @@ export function newPromoValues(promoTypes: PromoTypeModel[], description: string
         premium_options: { raise_every_hours: null, restart_for_days: null },
         addresses: [],
         schedule: { enabled: false, days: [], timeRange: { enabled: false, start: '00:00', end: '23:59' } },
-        youtube_url: '',
         social_links: {},
         photos: [],
         agree_to_terms: false,
@@ -53,7 +52,6 @@ export function editedPromoValues(promo: EditedPromo): PromoFormValues {
         premium_options: promo.premium_options ?? null,
         addresses: promo.addresses,
         schedule: promo.schedule,
-        youtube_url: promo.youtube_url ?? '',
         social_links: promo.social_links ?? {},
         photos: [...promo.gallery],
         // The consent is not stored, so the owner gives it again before every launch.

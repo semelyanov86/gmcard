@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers\Filament;
 
+use App\Filament\Auth\Login;
+use App\Http\Middleware\RequireTwoFactorChallenge;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -30,7 +32,7 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->login()
+            ->login(Login::class)
             // Without a policy, or without its method, a page fails instead of being open to everybody.
             ->strictAuthorization()
             ->colors([
@@ -46,6 +48,13 @@ class AdminPanelProvider extends PanelProvider
                 AccountWidget::class,
                 FilamentInfoWidget::class,
             ])
+            // Before the plugins, so the code of the site is asked for before the code of the panel.
+            ->authMiddleware([
+                Authenticate::class,
+            ])
+            ->authMiddleware([
+                RequireTwoFactorChallenge::class,
+            ], isPersistent: true)
             ->plugins([
                 BreezyCore::make()
                     ->myProfile(
@@ -69,9 +78,6 @@ class AdminPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
-            ])
-            ->authMiddleware([
-                Authenticate::class,
             ]);
     }
 }

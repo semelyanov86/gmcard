@@ -81,6 +81,41 @@ class PromoTypeReadingTest extends PromoDatabaseTestCase
         }
     }
 
+    /**
+     * The previous release kept in a promo the values of the fields that another type has.
+     *
+     * @param  list<string>  $fields
+     */
+    #[DataProvider('systemTypes')]
+    public function test_page_shows_only_what_the_type_has(PromoTypeEnum $type, string $code, string $name, array $fields): void
+    {
+        $promo = Promo::factory()->active()->createOne(['type' => $type, 'code' => 'SYNTH', 'free_delivery' => true]);
+
+        $page = $this->get(route('promo.show', $promo))->assertOk();
+
+        $hasPromoCode = in_array('promo_code', $fields, true);
+        $this->assertSame($hasPromoCode, $page->inertiaProps('promo.offersPromoCode'));
+        $this->assertSame($hasPromoCode ? 'SYNTH' : null, $page->inertiaProps('promo.promoCode'));
+        $this->assertSame(in_array('free_delivery', $fields, true), $page->inertiaProps('promo.hasFreeDeliveryBadge'));
+        $this->assertDatabaseHas('promos', ['id' => $promo->id, 'code' => 'SYNTH', 'free_delivery' => true]);
+    }
+
+    public function test_page_of_a_type_made_in_the_admin_panel_offers_no_promo_code(): void
+    {
+        $promo = Promo::factory()->active()->createOne([
+            'type' => null,
+            'promo_type_id' => PromoType::factory()->createOne()->id,
+            'code' => 'SYNTH',
+            'free_delivery' => true,
+        ]);
+
+        $page = $this->get(route('promo.show', $promo))->assertOk();
+
+        $this->assertFalse($page->inertiaProps('promo.offersPromoCode'));
+        $this->assertNull($page->inertiaProps('promo.promoCode'));
+        $this->assertFalse($page->inertiaProps('promo.hasFreeDeliveryBadge'));
+    }
+
     public function test_link_decides_when_the_name_contradicts_it(): void
     {
         $owner = $this->createOwner();

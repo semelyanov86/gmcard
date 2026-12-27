@@ -20,6 +20,7 @@ use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Override;
@@ -99,8 +100,10 @@ class EditPromo extends EditRecord
             $this->ensureTermIsStillShown($record, array_key_first($changes));
         }
 
+        $changes += $this->getEndByNewDays($record, $changes);
+
         // Saving moves "updated_at", which may be the only source of the days in a promo of the previous release.
-        if (array_key_exists('placement_days', $record->getAttributes()) && $record->placement_days === null) {
+        if ($record->placement_days === null) {
             $changes += ['placement_days' => $this->shownTerm['placement_days']];
         }
 
@@ -160,8 +163,7 @@ class EditPromo extends EditRecord
         // reserve, because the transaction of the page has already read something.
         User::query()->lockForUpdate()->findOrFail($promo->user_id);
         $current = Promo::query()->lockForUpdate()->findOrFail($promo->id);
-        $placementId = $current->getAttributes()['placement_id'] ?? null;
-        $placement = $placementId === null ? null : PromoPlacement::query()->whereKey($placementId)->lockForUpdate()->first();
+        $placement = $current->placement_id === null ? null : PromoPlacement::query()->whereKey($current->placement_id)->lockForUpdate()->first();
 
         if (! $placement?->isReserved()) {
             return;
@@ -174,6 +176,36 @@ class EditPromo extends EditRecord
                 'data.' . array_key_first($current->getDirty()) => 'За акцию зарезервировано место или оплата. До решения модератора нельзя менять владельца, срок размещения, начало и показ на главной.',
             ]);
         }
+    }
+
+    /**
+     * The end of a started term is counted from its start, unless the administrator has set the end as well. Before the
+     * first approval there is no start, and the approval counts the end. A promo that is over comes back only by a new
+     * end. Nothing is charged or returned for the days.
+     *
+     * @param  array<string, mixed>  $changes  Changed fields of the term
+     * @return array<string, mixed>
+     *
+     * @throws ValidationException
+     */
+    private function getEndByNewDays(Promo $promo, array $changes): array
+    {
+        $days = $changes['placement_days'] ?? null;
+        $start = array_key_exists('started_at', $changes) ? $changes['started_at'] : $promo->started_at?->toDateTimeString();
+
+        if (! is_numeric($days) || ! is_string($start) || array_key_exists('available_till', $changes) || $promo->isPlacementOver()) {
+            return [];
+        }
+
+        $end = Date::parse($start)->addDays((int) $days);
+
+        if (! $end->isFuture()) {
+            throw ValidationException::withMessages([
+                'data.placement_days' => "С таким сроком акция закончилась бы {$end->format('d.m.Y')}. Укажите больше дней или измените дату «Доступно до».",
+            ]);
+        }
+
+        return ['available_till' => $end->toDateTimeString()];
     }
 
     /**

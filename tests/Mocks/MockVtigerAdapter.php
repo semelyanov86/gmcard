@@ -11,13 +11,9 @@ use App\Data\VtigerPotentialData;
 
 class MockVtigerAdapter implements VtigerCrmInterface
 {
-    public function createLead(PopUpData $dto): array
+    public function createLead(PopUpData $dto): string
     {
-        return [
-            'id' => '10x123',
-            'lastname' => $dto->name ?? 'Test',
-            'email' => $dto->email ?? 'test@example.com',
-        ];
+        return '10x123';
     }
 
     public function createContact(VtigerContactData $dto): string
@@ -31,6 +27,11 @@ class MockVtigerAdapter implements VtigerCrmInterface
     }
 
     public function findContactByEmail(string $email): ?string
+    {
+        return null;
+    }
+
+    public function findContactBySource(string $source): ?string
     {
         return null;
     }

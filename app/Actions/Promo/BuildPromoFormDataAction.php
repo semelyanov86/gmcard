@@ -38,7 +38,7 @@ final readonly class BuildPromoFormDataAction
         LoadPromoTypesAction::run(new EloquentCollection([$promo]));
 
         $discount = PromoDiscountValueObject::fromStored($promo->discount)?->toForm();
-        $isCashback = $promo->systemType()?->hasField(PromoTypeField::CASHBACK) ?? false;
+        $isCashback = $promo->hasField(PromoTypeField::CASHBACK);
 
         return new PromoFormData(
             id: $promo->id,
@@ -62,7 +62,6 @@ final readonly class BuildPromoFormDataAction
             placementIsFixed: $promo->hasFixedPlacement(),
             placementHint: $this->getPlacementHint($promo),
             showInBanner: (bool) $promo->show_on_home,
-            youtubeUrl: $promo->video_link,
             gallery: $promo->galleryPhotos()
                 ->map(static fn (PromoPhoto $photo): array => ['id' => $photo->formId(), 'path' => $photo->path])
                 ->values()

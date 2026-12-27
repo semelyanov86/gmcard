@@ -9,7 +9,6 @@ use App\Data\TariffQuoteData;
 use App\Enums\TariffPeriod;
 use App\Models\TariffPlan;
 use App\Models\TariffPromoCode;
-use App\Models\TariffRequest;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
 
@@ -76,10 +75,6 @@ final readonly class TariffPricing
      */
     private function findPromoCode(string $code, User $user, TariffPlan $plan, TariffPeriod $period): TariffPromoCode
     {
-        if (! TariffRequest::isTableReady()) {
-            throw $this->refuse('not_ready');
-        }
-
         $promoCode = TariffPromoCode::query()->where('code', $code)->first();
 
         return match (true) {

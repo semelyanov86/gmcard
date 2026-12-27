@@ -61,7 +61,7 @@ function handleFileChange(index: number, event: Event) {
         <div class="mb-8 flex w-full flex-row justify-between max-md:flex-col">
             <div>
                 <h3 class="text-base font-bold">Загрузите привлекательное изображение для вашей акции</h3>
-                <p class="all_text text-black/50">Обязательна только 1 (первая) фотография, остальные по желанию.</p>
+                <p class="all_text text-black/50">Фотографии можно не добавлять. Первая из них станет обложкой акции.</p>
             </div>
             <div class="flex items-center gap-2 max-md:mt-4">
                 <img src="/images/png/constructor/picture-sale.png" class="h-6 w-8" alt="Картинка" />

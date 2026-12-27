@@ -12,6 +12,7 @@ use App\Actions\Promo\RestartPromosAction;
 use App\Actions\Promo\UpdatePromoAction;
 use App\Data\ApprovePromoData;
 use App\Data\CreatePromoData;
+use App\Enums\Promo\PromoModerationStatus;
 use App\Enums\Promo\PromoPlacementStatus;
 use App\Enums\Promo\PromoState;
 use App\Models\Promo;
@@ -132,6 +133,28 @@ class PromoPlacementConcurrencyTest extends PromoDatabaseTestCase
 
         $isCharged = $this->placements()->sole()->status === PromoPlacementStatus::SETTLED;
         $this->assertNull($promo->fresh());
+        $this->assertMoney($this->user, balance: $isCharged ? 3000 : 10000, ledger: $isCharged ? 3000 : 10000);
+        $this->assertSame(0, $this->user->reservedBalance()->toCents());
+    }
+
+    /**
+     * Whatever comes first, a promo that its owner took back is a draft, and the money is either charged or free.
+     */
+    public function test_simultaneous_approval_and_withdrawal_leave_no_reserve(): void
+    {
+        $promo = $this->submitPaidPromo();
+        $approval = new ApprovePromoData($promo->id, $this->createOwner()->id, revision: 1);
+        $withdrawal = $this->form(['id' => $promo->id, 'is_draft' => true]);
+
+        $this->competeForTheUser(
+            static fn (): Promo => ApprovePromoAction::run($approval),
+            static fn (): Promo => UpdatePromoAction::run($withdrawal),
+        );
+
+        $isCharged = $this->placements()->sole()->status === PromoPlacementStatus::SETTLED;
+        $this->assertSame(PromoModerationStatus::DRAFT, $promo->refresh()->moderation_status);
+        $this->assertNull($promo->approved_at);
+        $this->assertSame($isCharged, $promo->started_at !== null);
         $this->assertMoney($this->user, balance: $isCharged ? 3000 : 10000, ledger: $isCharged ? 3000 : 10000);
         $this->assertSame(0, $this->user->reservedBalance()->toCents());
     }

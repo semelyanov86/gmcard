@@ -41,8 +41,8 @@ final readonly class PlacementBilling
     {
         $owner = User::query()->findOrFail($promo->user_id);
         $reserve = $promo->reservedPlacement();
-        $availableMoney = MoneyValueObject::fromCents($owner->availableBalance()->toCents() + ($reserve->money_amount ?? 0));
-        $availableBonuses = $owner->availableBonuses() + ($reserve->bonus_amount ?? 0);
+        $availableMoney = $owner->availableBalance($reserve);
+        $availableBonuses = $owner->availableBonuses($reserve);
 
         if ($promo->hasFixedPlacement()) {
             return new PlacementQuoteData(null, PromoPaymentData::withMoney(0), false, $availableMoney, $availableBonuses);

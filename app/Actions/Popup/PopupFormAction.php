@@ -6,6 +6,7 @@ namespace App\Actions\Popup;
 
 use App\Contracts\VtigerCrmInterface;
 use App\Data\PopUpData;
+use App\Exceptions\VtigerCrmException;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
@@ -19,6 +20,9 @@ final readonly class PopupFormAction
         protected VtigerCrmInterface $crm
     ) {}
 
+    /**
+     * @throws VtigerCrmException
+     */
     public function handle(PopUpData $dto): void
     {
         $this->crm->createLead($dto);

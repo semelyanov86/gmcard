@@ -71,9 +71,9 @@ final class FakeVtigerCrm implements VtigerCrmInterface
         return count(array_keys($this->calls, $method, true));
     }
 
-    public function createLead(PopUpData $dto): array
+    public function createLead(PopUpData $dto): string
     {
-        return ['id' => '10x1'];
+        return '10x1';
     }
 
     public function createContact(VtigerContactData $dto): string
@@ -107,6 +107,13 @@ final class FakeVtigerCrm implements VtigerCrmInterface
         $this->call(__FUNCTION__, static fn (Throwable $cause): VtigerCrmException => VtigerCrmException::failedToFindContact($email, $cause));
 
         return $this->firstId($this->contacts, static fn (VtigerContactData $contact): bool => $contact->email === $email);
+    }
+
+    public function findContactBySource(string $source): ?string
+    {
+        $this->call(__FUNCTION__, VtigerCrmException::failedToFindContactBySource(...));
+
+        return $this->firstId($this->contacts, static fn (VtigerContactData $contact): bool => $contact->source === $source);
     }
 
     public function findPotentialBySource(string $source): ?string

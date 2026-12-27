@@ -8,7 +8,6 @@ use App\Actions\BonusBalance\CreditBonusBalanceAction;
 use App\Data\RegistrationData;
 use App\Enums\RoleType;
 use App\Jobs\SendUserToVtigerJob;
-use App\Models\CrmSync;
 use App\Models\User;
 use App\Services\CRM\CrmSyncLifecycle;
 use Illuminate\Auth\Events\Registered;
@@ -46,18 +45,17 @@ final readonly class RegisterUserAction
             $user = $this->createUser($registration);
             $user->assignRole(RoleType::USER->value);
             $this->creditRegistrationBonus($user);
-
-            if (CrmSync::isTableReady()) {
-                $this->crmSyncLifecycle->open($user->id);
-            }
+            $this->crmSyncLifecycle->open($user->id);
 
             DB::afterCommit(static function () use ($user): void {
-                // The job goes first, so a mail server that does not answer cannot lose it. Without the queue the
-                // account still works, and the sync gets another job later.
+                // The account is already saved and works without both. The sync gets another job later, and the person
+                // can ask for another email.
                 rescue(static function () use ($user): void {
                     dispatch(new SendUserToVtigerJob($user->id));
                 });
-                event(new Registered($user));
+                rescue(static function () use ($user): void {
+                    event(new Registered($user));
+                });
             });
 
             return $user;
