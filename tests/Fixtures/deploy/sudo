@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# sudo -u <user> <command>
+shift 2
+exec "$@"

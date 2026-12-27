@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# nginx reads the files of the current release, Octane answers with the pages of
+# the release it was started in.
+. "${BASH_SOURCE%/*}/common.sh"
+
+fail=
+while [ $# -gt 1 ]; do
+    case $1 in
+        --output) output=$2 ;;
+        --fail) fail=yes ;;
+    esac
+    shift
+done
+url=$1
+
+release=$(process_directory octane) || exit 22
+revision=$(cat "$release/REVISION" 2>/dev/null)
+
+if [ "$url" != https://gmcard.test/ ]; then
+    trouble asset-is-missing "$revision" && exit 22
+    trouble asset-has-other-content "$revision" && { echo '<!DOCTYPE html>' >"$output"; exit 0; }
+    cp "$site/current/public/${url#https://gmcard.test/}" "$output" || exit 22
+    exit 0
+fi
+
+pause_if_asked page
+trouble octane-is-slow "$revision" && { rm "$state/trouble/octane-is-slow"; exit 22; }
+trouble page-is-empty "$revision" && { : >"$output"; exit 0; }
+
+script=$(grep -oE 'assets/app-[0-9a-f]+\.js' "$release/public/build/manifest.json")
+trouble page-has-other-script "$revision" && script=assets/app-other.js
+cat >"$output" <<HTML
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <link rel="stylesheet" href="https://gmcard.test/build/assets/app-styles.css">
+    <script type="module" src="https://gmcard.test/build/$script"></script>
+</head>
+<body>
+<script data-page="app" type="application/json">{"component":"MainPage","props":{}}</script><div id="app"></div>
+</body>
+</html>
+HTML
+
+# The error page of the application is a page of the same frontend.
+if trouble page-is-an-error "$revision" && [ -n "$fail" ]; then
+    rm "$output"
+    exit 22
+fi
+exit 0

@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+. "${BASH_SOURCE%/*}/common.sh"
+
+case $1 in
+    status)
+        if [ -f "$state/worker.pid" ]; then
+            echo "$2   RUNNING   pid $(cat "$state/worker.pid"), uptime 0:10:00"
+        else
+            echo "$2   STOPPED   Not started"
+            exit 3
+        fi
+        ;;
+    stop) stop_process worker || { echo "$2: ERROR (not running)"; exit 1; } ;;
+    start)
+        [ ! -f "$state/worker.pid" ] || { echo "$2: ERROR (already started)"; exit 1; }
+        start_process worker
+        ;;
+esac

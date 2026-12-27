@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+. "${BASH_SOURCE%/*}/common.sh"
+
+revision=$(cat REVISION)
+
+case "$1 ${2:-}" in
+    'ci '*)
+        trouble npm-ci "$revision" && exit 1
+        mkdir -p node_modules/vite
+        ;;
+    'run build')
+        pause_if_asked build
+        trouble build "$revision" && exit 1
+        "${BASH_SOURCE%/*}/build" .
+        trouble incomplete-build "$revision" && rm public/build/assets/app-*.js
+        # Build tools may leave a process behind, it keeps what it has inherited.
+        if trouble process-is-left "$revision"; then
+            sleep 300 &
+            echo $! >"$state/left.pid"
+        fi
+        ;;
+esac
+exit 0
