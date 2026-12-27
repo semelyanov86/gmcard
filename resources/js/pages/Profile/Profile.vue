@@ -5,15 +5,11 @@ import Footer from '@/components/Footer.vue';
 import Header from '@/components/Header.vue';
 import ModalWindow from '@/components/ModalWindow.vue';
 import NavBar from '@/components/NavBar.vue';
-import CameraIcon from '@/components/primitives/icons/CameraIcon.vue';
-import ActivePromos from '@/components/Profile/ActivePromos.vue';
-import CompletedPromos from '@/components/Profile/CompletedPromos.vue';
-import DraftPromos from '@/components/Profile/DraftPromos.vue';
-import ModerationPromos from '@/components/Profile/ModerationPromos.vue';
-import PendingPromos from '@/components/Profile/PendingPromos.vue';
+import ProfilePromos from '@/components/Profile/ProfilePromos.vue';
 import ProfileSidebar from '@/components/Profile/ProfileSidebar.vue';
-import RejectedPromos from '@/components/Profile/RejectedPromos.vue';
 import FlashToaster from '@/components/system/FlashToaster.vue';
+import { useInitials } from '@/composables/useInitials';
+import { formatRubles, pluralize } from '@/lib/format';
 import type { AppPageProps, CategoryModel, ContactModel, MenuData, ProfileModel } from '@/types';
 import { ProfileTab } from '@/types/enums/profile';
 import type { ProfilePromo } from '@/types/promo/ProfilePromo';
@@ -21,6 +17,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
 const page = usePage<AppPageProps>();
+const { getInitials } = useInitials();
 
 const props = defineProps<{
     contact: ContactModel;
@@ -66,109 +63,51 @@ const selectedRejectionMessage = computed(() => selectedRejectedPromo.value?.rej
             <CategoriesMenu :categories="categories" />
             <div class="h-line w-full bg-white opacity-10"></div>
             <div class="my-12 flex gap-6 max-lg:flex-col max-md:my-6">
-                <div v-show="activeTab === ProfileTab.Profile" class="min-w-0 flex-1">
-                    <div class="flex min-h-500 flex-col gap-5 rounded-2xl bg-white p-8 max-md:p-2">
-                        <h2 class="text-start text-5xl font-medium">Личный кабинет</h2>
-                        <div class="flex items-start justify-between border-2 p-8">
-                            <div class="profMenu flex gap-10">
-                                <div>
-                                    <div id="cropModal2" class="modal z-50 h-auto w-full">
-                                        <div class="modal-content w-600 bg-white p-4">
-                                            <h2 class="mb-4 text-xl">Фотография на вашей странице</h2>
-                                            <div class="cropper-container">
-                                                <img id="cropperImage2" alt="Crop Image" class="w-full" />
-                                            </div>
-                                            <div class="flex flex-col items-center justify-between gap-2 p-4 sm:flex-row sm:gap-0">
-                                                <h2 class="text-base">Выберите длинное изображение</h2>
-                                                <div class="flex gap-4">
-                                                    <button
-                                                        id="cancelButton2"
-                                                        class="bg-divider-light hover:bg-divider rounded-md px-10 py-2 text-black"
-                                                    >
-                                                        Отмена
-                                                    </button>
-                                                    <button id="cropButton2" class="hover:bg-opacity-80 bg-button rounded-md px-10 py-2 text-white">
-                                                        Сохранить
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="relative flex h-50 w-50 items-center justify-center overflow-hidden rounded-full" id="photoBlock">
-                                        <img
-                                            src="/images/png/profile/product8.png"
-                                            id="cropperResult2"
-                                            class="h-full w-full object-cover"
-                                            alt="Account"
-                                        />
-                                        <div
-                                            class="bg-divider-dark absolute bottom-0 flex hidden h-full w-full items-center justify-center"
-                                            id="photoChangeBtn"
-                                        >
-                                            <CameraIcon />
-                                            <input type="file" class="hidden" id="uploadImage2" />
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="flex flex-col items-start gap-3">
-                                    <h2 class="w-full text-3xl">{{ currentUser?.name || 'Гость' }}</h2>
-                                    <p class="w-full text-primary">{{ props.profile?.age || 'Возраст не указан' }} лет</p>
-                                    <ul>
-                                        <li>
-                                            <span>Место работы:</span>
-                                            <span class="text-primary">{{ props.profile?.job || 'Не указано' }}</span>
-                                        </li>
-                                        <li>
-                                            <span>Место проживания:</span>
-                                            <span class="text-primary">{{ props.cityName || 'Не указано' }}</span>
-                                        </li>
-                                        <li>
-                                            <span>Страна:</span>
-                                            <span class="text-primary">{{ props.profile?.country || 'Не указано' }}</span>
-                                        </li>
-                                    </ul>
-                                    <p class="w-full text-primary">{{ currentUser?.email }}</p>
-                                    <div class="w-full border-t border-b py-2">
-                                        <p class="font-semibold">Баланс</p>
-                                        <div class="flex items-center gap-4">
-                                            <span class="text-header text-3xl">{{ props.profile?.balance || 0 }} руб.</span>
-                                            <p class="cursor-pointer text-sm text-primary hover:underline">Пополнить</p>
-                                            <p
-                                                data-tooltip-target="tooltip-not-money"
-                                                data-tooltip-placement="top"
-                                                class="relative cursor-pointer text-sm text-primary hover:underline"
-                                            >
-                                                Вывести
-                                            </p>
-                                            <div
-                                                id="tooltip-not-money"
-                                                role="tooltip"
-                                                class="tooltip bg-tooltip invisible absolute z-10 inline-block rounded-lg px-3 py-2 text-sm font-medium text-white opacity-0 shadow-sm transition-opacity duration-300"
-                                            >
-                                                Вывод средств недоступно
-                                                <div class="tooltip-arrow" data-popper-arrow></div>
-                                            </div>
-                                        </div>
-                                        <p v-if="props.profile?.reservedBalance" class="mt-1 text-sm text-gray-500">
-                                            В резерве за акции на модерации: {{ props.profile.reservedBalance }} руб.
-                                        </p>
-                                    </div>
-                                    <Link :href="route('promos.create')" class="rounded-lg bg-primary px-4 py-2 text-white hover:opacity-90"
-                                        >Запустить акцию</Link
-                                    >
-                                </div>
+                <div v-if="activeTab === ProfileTab.Profile" class="min-w-0 flex-1">
+                    <div class="flex min-h-[500px] flex-col gap-5 rounded-2xl bg-white p-8 max-md:min-h-0 max-md:p-4">
+                        <h1 class="text-5xl font-medium max-md:text-3xl">Личный кабинет</h1>
+                        <div class="flex gap-10 border-2 p-8 max-md:flex-col max-md:gap-5 max-md:p-4">
+                            <div
+                                class="flex h-50 w-50 shrink-0 items-center justify-center rounded-full bg-secondary text-6xl font-bold text-white max-lg:h-28 max-lg:w-28 max-lg:text-4xl"
+                                aria-hidden="true"
+                            >
+                                {{ getInitials(currentUser?.name) }}
                             </div>
-                            <a :href="route('profile.edit')" class="cursor-pointer text-primary hover:underline">Редактировать</a>
+                            <div class="flex min-w-0 flex-1 flex-col items-start gap-3">
+                                <div class="flex w-full flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                                    <h2 class="min-w-0 text-3xl wrap-anywhere">{{ currentUser?.name }}</h2>
+                                    <Link :href="route('profile.edit')" class="text-primary hover:underline">Редактировать</Link>
+                                </div>
+                                <p class="text-primary">
+                                    {{ props.profile?.age ? pluralize(props.profile.age, 'год', 'года', 'лет') : 'Возраст не указан' }}
+                                </p>
+                                <ul>
+                                    <li>
+                                        Место работы: <span class="text-primary">{{ props.profile?.job || 'не указано' }}</span>
+                                    </li>
+                                    <li>
+                                        Место проживания: <span class="text-primary">{{ props.cityName || 'не указано' }}</span>
+                                    </li>
+                                    <li>
+                                        Страна: <span class="text-primary">{{ props.profile?.country || 'не указана' }}</span>
+                                    </li>
+                                </ul>
+                                <p class="w-full wrap-anywhere text-primary">{{ currentUser?.email }}</p>
+                                <div class="w-full border-t border-b py-2">
+                                    <p class="font-semibold">Баланс</p>
+                                    <p class="text-header text-3xl">{{ formatRubles(props.profile?.balance ?? 0) }}</p>
+                                    <p v-if="props.profile?.reservedBalance" class="mt-1 text-sm text-gray-500">
+                                        В резерве за акции на модерации: {{ formatRubles(props.profile.reservedBalance) }}
+                                    </p>
+                                </div>
+                                <Link :href="route('promos.create')" class="rounded-lg bg-primary px-4 py-2 text-white hover:opacity-90"
+                                    >Запустить акцию</Link
+                                >
+                            </div>
                         </div>
                     </div>
-                    <div></div>
                 </div>
-                <ModerationPromos v-if="activeTab === ProfileTab.Moderation" :promos="promos" />
-                <ActivePromos v-if="activeTab === ProfileTab.Active" :promos="promos" />
-                <CompletedPromos v-if="activeTab === ProfileTab.Completed" :promos="promos" />
-                <PendingPromos v-if="activeTab === ProfileTab.Pending" :promos="promos" />
-                <DraftPromos v-if="activeTab === ProfileTab.Drafts" :promos="promos" />
-                <RejectedPromos v-if="activeTab === ProfileTab.Rejected" :promos="promos" @show-admin-message="(promo) => openAdminModal(promo)" />
+                <ProfilePromos v-else :key="activeTab" :tab="activeTab" :promos="promos" @show-admin-message="openAdminModal" />
                 <ModalWindow :is-open="isAdminModalOpen" title="Сообщение от администрации" @close="closeAdminModal">
                     <AdminMessageContent :rejection-reason="selectedRejectionReason" :rejection-message="selectedRejectionMessage" />
                     <div class="flex items-center justify-center">

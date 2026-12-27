@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { formatRubles, PERIOD_NAMES } from '@/lib/tariffPlans';
+import { formatRubles } from '@/lib/format';
+import { PERIOD_NAMES } from '@/lib/tariffPlans';
 import type { TariffOfferModel, TariffPeriod } from '@/types/tariff/TariffSubscriptionModel';
 import { computed, useId } from 'vue';
 

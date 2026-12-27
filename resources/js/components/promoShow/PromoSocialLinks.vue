@@ -32,16 +32,16 @@ const shownNetworks = computed(() =>
 <template>
     <div>
         <template v-if="shownNetworks.length">
-            <h3 class="masrginsBlock m-10 mb-1 text-base font-bold">Соцсети организации</h3>
-            <ul class="masrginsBlock m-10 mb-5 flex items-center gap-2">
+            <h2 class="mx-10 mt-6 text-base font-bold max-md:mx-4">Соцсети организации</h2>
+            <ul class="mx-10 mt-3 mb-5 flex flex-wrap items-center gap-2 max-md:mx-4">
                 <li v-for="network in shownNetworks" :key="network.id" class="rounded-full shadow-2xl">
                     <a :href="network.href" target="_blank" rel="noopener noreferrer"><img :src="network.icon" class="w-7" :alt="network.name" /></a>
                 </li>
             </ul>
         </template>
-        <div v-if="links?.web?.[0]" class="masrginsBlock m-10 mb-5 flex items-center gap-2">
+        <div v-if="links?.web?.[0]" class="mx-10 mt-3 mb-5 flex flex-wrap items-center gap-2 max-md:mx-4">
             <span>Наш сайт:</span>
-            <a :href="links.web[0]" target="_blank" rel="noopener noreferrer" class="promo-main-link hover:underline">
+            <a :href="links.web[0]" target="_blank" rel="noopener noreferrer" class="promo-main-link min-w-0 wrap-anywhere hover:underline">
                 {{ links.web[0] }}
             </a>
         </div>

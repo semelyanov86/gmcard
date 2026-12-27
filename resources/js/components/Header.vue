@@ -65,7 +65,13 @@ function toggleMobileMenu() {
                 <Link :href="route('main')"><h3 class="ml-3 text-xl font-bold text-white hover:border-b-2 hover:border-white">Скидки</h3></Link>
                 <div class="height-60 ml-4 w-[1px] bg-brand-dark-blue"></div>
                 <div class="relative ml-3 flex items-center">
-                    <button @click="toggleServicesDropdown" class="block text-base text-white hover:opacity-80" type="button">Все сервисы</button>
+                    <button
+                        @click="toggleServicesDropdown"
+                        class="block text-base whitespace-nowrap text-white hover:opacity-80 max-sm:text-sm"
+                        type="button"
+                    >
+                        Все сервисы
+                    </button>
                     <img
                         @click="toggleServicesDropdown"
                         src="/images/png/icons/down.png"

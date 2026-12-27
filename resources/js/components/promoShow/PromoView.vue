@@ -32,7 +32,7 @@ const contacts = useTemplateRef('contacts');
 <style scoped>
 .promo-view {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 410px;
+    grid-template-columns: minmax(0, 1fr) 400px;
     grid-template-rows: auto 1fr;
     align-items: start;
 }
@@ -40,16 +40,15 @@ const contacts = useTemplateRef('contacts');
 .promo-view-content {
     grid-area: 1 / 1 / span 2;
     min-width: 0;
+    margin-right: -20px;
 }
 
 /* The cards of the right column overlap the photo. */
 .promo-view-offer,
 .promo-view-contacts {
     position: relative;
-    left: -20px;
     z-index: 40;
     grid-column: 2;
-    width: 400px;
 }
 
 .promo-view-offer {
@@ -66,10 +65,8 @@ const contacts = useTemplateRef('contacts');
         display: block;
     }
 
-    .promo-view-offer,
-    .promo-view-contacts {
-        left: 0;
-        width: 100%;
+    .promo-view-content {
+        margin-right: 0;
     }
 
     .promo-view-offer {

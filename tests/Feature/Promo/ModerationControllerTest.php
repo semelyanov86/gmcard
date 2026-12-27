@@ -31,6 +31,27 @@ class ModerationControllerTest extends PromoDatabaseTestCase
         $moderatorRole->givePermissionTo('moderate promos');
     }
 
+    public function test_only_a_waiting_promo_has_a_page_for_moderators(): void
+    {
+        /** @var User $moderator */
+        $moderator = User::factory()->create();
+        $moderator->assignRole('moderator');
+        /** @var Promo $waiting */
+        $waiting = Promo::factory()->pending()->create(['name' => 'Ждёт решения']);
+        /** @var Promo $published */
+        $published = Promo::factory()->active()->create();
+        /** @var Promo $draft */
+        $draft = Promo::factory()->create();
+
+        $page = $this->actingAs($moderator)->get(route('moderation.promos.show', $waiting))->assertOk();
+
+        $this->assertSame('Ждёт решения', $page->inertiaProps('promo.name'));
+        $this->assertTrue($page->inertiaProps('isModeration'));
+        $this->get(route('moderation.promos.show', $published))->assertNotFound();
+        $this->get(route('moderation.promos.show', $draft))->assertNotFound();
+        $this->get(route('promo.show', $waiting))->assertNotFound();
+    }
+
     public function test_reject_form_opens_in_modal_over_profile(): void
     {
         /** @var User $moderator */

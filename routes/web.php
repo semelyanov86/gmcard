@@ -76,6 +76,7 @@ Route::middleware(['auth'])->group(function (): void {
     Route::get('/profile', [ProfileController::class, 'index'])->middleware(['auth'])->name('profile');
 
     Route::middleware('can:moderate,promo')->group(function (): void {
+        Route::get('/moderation/promos/{promo}', [ShowPromoController::class, 'pending'])->name('moderation.promos.show');
         Route::get('/moderation/promos/{promo}/reject-form', [ModerationController::class, 'rejectForm'])->name('moderation.promos.reject-form');
         Route::post('/moderation/promos/{promo}/reject', [ModerationController::class, 'reject'])->name('moderation.promos.reject');
         Route::post('/moderation/promos/{promo}/approve', [ModerationController::class, 'approve'])->name('moderation.promos.approve');

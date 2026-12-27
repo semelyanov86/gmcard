@@ -14,8 +14,10 @@
         }
     </style>
 
-    <link rel="preload" href="/fonts/pt-sans-400.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="/fonts/pt-sans-700.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/pt-sans-cyrillic-400.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/pt-sans-cyrillic-700.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/pt-sans-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/pt-sans-latin-700.woff2" as="font" type="font/woff2" crossorigin>
 
     <title>{{ config('app.name') }}</title>
 

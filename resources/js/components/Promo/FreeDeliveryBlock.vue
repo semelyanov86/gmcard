@@ -40,7 +40,7 @@ watch(deliveryOpen, (newValue) => {
 
 <template>
     <div v-show="show" class="mt-8 flex flex-col rounded-2xl bg-white p-8 max-md:p-4">
-        <div class="flex flex-row items-center justify-between max-md:flex-col">
+        <div class="flex flex-row items-center justify-between max-md:flex-col max-md:items-start">
             <div class="price_block max-w-md">
                 <h3 class="text-base font-bold">Если у вас есть бесплатная доставка, то вы можете отметить этот пункт.</h3>
                 <p class="all_text text-black/50">Если бесплатной доставки нет, то ничего отмечать не нужно.</p>

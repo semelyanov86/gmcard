@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import PromoTypeIcon from '@/components/main/PromoTypeIcon.vue';
+import PromoPicture from '@/components/Promo/PromoPicture.vue';
 import PromoDeliveryBadge from '@/components/promoShow/PromoDeliveryBadge.vue';
-import { photoPathUrl } from '@/lib/promoGallery';
 import { computed } from 'vue';
 
 const props = defineProps<{
@@ -12,19 +12,7 @@ const props = defineProps<{
     hasFreeDeliveryBadge?: boolean | null;
 }>();
 
-const allPhotoUrls = computed(() => (props.photos ?? []).filter(Boolean).map(photoPathUrl));
-
-const imageSrc = computed(() => {
-    if (allPhotoUrls.value.length > 0) {
-        return allPhotoUrls.value[0];
-    }
-
-    if (props.img && typeof props.img === 'string' && props.img.trim() !== '') {
-        return photoPathUrl(props.img);
-    }
-
-    return '/images/png/profile/product6.png';
-});
+const cover = computed(() => (props.photos ?? []).find(Boolean) ?? props.img);
 </script>
 
 <template>
@@ -33,13 +21,14 @@ const imageSrc = computed(() => {
             <PromoTypeIcon v-if="props.promoTypeIcon" :icon="props.promoTypeIcon" sizeClass="promo-image-type-badge" alt="Тип акции" />
             <img v-else class="specImgSale promo-image-badge-main" src="/images/png/images/discount.png" alt="Скидка на товар" />
         </div>
-        <PromoDeliveryBadge v-if="props.hasFreeDeliveryBadge" label="Бесплатная доставка" />
+        <PromoDeliveryBadge v-if="props.hasFreeDeliveryBadge" />
 
-        <img
+        <PromoPicture
             data-role="promo-main-gallery-image"
-            :src="imageSrc"
-            class="h-full w-full rounded-t-3xl bg-white object-cover"
-            :alt="props.title || 'Promo'"
+            :path="cover"
+            :type-icon="props.promoTypeIcon"
+            :alt="props.title || 'Акция'"
+            class="h-full w-full rounded-t-3xl"
         />
     </div>
 </template>
@@ -57,10 +46,5 @@ const imageSrc = computed(() => {
 .promo-image-type-badge {
     height: 90px;
     width: 90px;
-}
-
-.promo-image-badge-delivery {
-    height: 70px;
-    width: 120px;
 }
 </style>

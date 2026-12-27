@@ -1,161 +1,65 @@
 <script setup lang="ts">
+import FilterField from '@/components/filter/FilterField.vue';
 import type { CityModel } from '@/types';
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 
-const props = defineProps<{
-    cities: CityModel[];
-    modelValue: number | null;
-}>();
+const props = defineProps<{ cities: CityModel[] }>();
 
-const searchQuery = ref('');
+const selected = defineModel<number | null>({ required: true });
+const isOpen = ref(false);
+const query = ref('');
 
-const filteredCities = computed(() => {
-    const q = searchQuery.value.trim().toLowerCase();
-    if (!q) return props.cities;
+const selectedName = computed(() => props.cities.find(({ id }) => id === selected.value)?.name ?? '');
 
-    return props.cities
-        .filter((city) => city.name.toLowerCase().includes(q))
-        .sort((a, b) => {
-            const aStarts = a.name.toLowerCase().startsWith(q) ? 0 : 1;
-            const bStarts = b.name.toLowerCase().startsWith(q) ? 0 : 1;
+/** The cities that start with the typed text go first. Until something is typed, the whole list is shown. */
+const options = computed(() => {
+    const text = query.value.trim().toLowerCase();
+    const cities = text === selectedName.value.toLowerCase() ? props.cities : props.cities.filter(({ name }) => name.toLowerCase().includes(text));
 
-            return aStarts - bStarts;
-        });
+    return cities
+        .map(({ id, name }) => ({ value: id, label: name }))
+        .sort((a, b) => Number(b.label.toLowerCase().startsWith(text)) - Number(a.label.toLowerCase().startsWith(text)));
 });
 
-const emit = defineEmits<{
-    (e: 'update:modelValue', value: number | null): void;
-}>();
+function handleInput(): void {
+    isOpen.value = true;
 
-const cityOpen = ref(false);
-const cityRoot = ref<HTMLElement | null>(null);
-
-const selectedCityName = computed(() => {
-    if (props.modelValue === null) {
-        return '';
+    if (query.value.trim() === '') {
+        selected.value = null;
     }
-    return props.cities.find((c) => c.id === props.modelValue)?.name ?? '';
+}
+
+/** A typed text without a choice changes nothing, so the field shows the chosen city again. */
+watch([selectedName, isOpen], () => {
+    if (!isOpen.value) {
+        query.value = selectedName.value;
+    }
 });
 
-function onCityInput() {
-    cityOpen.value = true;
-    emit('update:modelValue', null);
-}
-
-function selectCity(city: CityModel) {
-    emit('update:modelValue', city.id);
-    searchQuery.value = city.name;
-    cityOpen.value = false;
-}
-
-function selectAllCities() {
-    emit('update:modelValue', null);
-    searchQuery.value = '';
-    cityOpen.value = false;
-}
-
-watch(
-    () => props.modelValue,
-    () => {
-        searchQuery.value = selectedCityName.value || '';
-    },
-    { immediate: true },
-);
-
-function onDocumentClick(e: MouseEvent) {
-    if (!(e.target instanceof Node)) {
-        return;
-    }
-    if (cityRoot.value && !cityRoot.value.contains(e.target)) {
-        cityOpen.value = false;
-    }
-}
-
-onMounted(() => document.addEventListener('click', onDocumentClick));
-onUnmounted(() => document.removeEventListener('click', onDocumentClick));
+query.value = selectedName.value;
 </script>
 
 <template>
-    <div class="gapper filter_inp relative flex h-full items-center gap-6">
-        <label for="city" class="text-base text-white">Ваш город</label>
-        <div ref="cityRoot" class="selected_block relative inline-block h-12">
-            <div
-                class="custom-select focus:shadow-outline flex h-12 w-52 items-center rounded-md border border-white px-4 py-2 pr-8 text-white shadow hover:border-gray-300 focus:outline-none"
-                role="combobox"
-                tabindex="0"
-                :aria-expanded="cityOpen"
-                @click.stop="cityOpen = true"
-            >
-                <input
-                    v-model="searchQuery"
-                    type="text"
-                    placeholder="Выберите город"
-                    class="city-input w-full appearance-none border-none bg-transparent text-white ring-0 outline-none placeholder:text-white focus:border-none focus:ring-0 focus:outline-none"
-                    @input="onCityInput"
-                    @focus="cityOpen = true"
-                />
-                <img src="/images/png/icons/down.png" class="pointer-events-none absolute top-2 right-0 mt-3 mr-2 h-1 w-2" alt="" />
-            </div>
-            <div
-                class="custom-options absolute z-40 mt-1 h-48 w-52 overflow-y-scroll rounded-b border border-gray-400 bg-white text-black shadow-lg"
-                :class="{ hidden: !cityOpen }"
-                role="listbox"
-            >
-                <div
-                    class="custom-option cursor-pointer px-4 py-2 hover:bg-gray-200"
-                    :class="{ 'filter-option-selected': props.modelValue === null }"
-                    role="option"
-                    :aria-selected="props.modelValue === null"
-                    @click.stop="selectAllCities"
-                >
-                    Все города
-                </div>
-                <div
-                    v-for="city in filteredCities"
-                    :key="city.id"
-                    class="custom-option cursor-pointer px-4 py-2 hover:bg-gray-200"
-                    :class="{ 'filter-option-selected': city.id === props.modelValue }"
-                    role="option"
-                    :aria-selected="city.id === props.modelValue"
-                    @click.stop="selectCity(city)"
-                >
-                    {{ city.name }}
-                </div>
-                <div v-if="filteredCities.length === 0" class="px-4 py-2 text-gray-500">Город не найден</div>
-            </div>
-        </div>
-    </div>
+    <FilterField
+        v-slot="{ id }"
+        v-model="selected"
+        v-model:open="isOpen"
+        label="Ваш город"
+        :options="options"
+        all-label="Все города"
+        empty-message="Город не найден"
+    >
+        <input
+            :id="id"
+            v-model="query"
+            type="text"
+            autocomplete="off"
+            placeholder="Выберите город"
+            class="h-12 w-full rounded-md border border-white bg-transparent pr-9 pl-4 text-base text-white placeholder:text-white hover:border-gray-300"
+            :aria-expanded="isOpen"
+            @input="handleInput"
+            @focus="isOpen = true"
+            @click="isOpen = true"
+        />
+    </FilterField>
 </template>
-
-<style scoped>
-.filter-option-selected {
-    background-color: #f9d914;
-}
-
-.city-input::placeholder {
-    color: #fff;
-    opacity: 1;
-}
-.city-input:focus::placeholder {
-    color: transparent;
-}
-.city-input {
-    -webkit-tap-highlight-color: transparent;
-}
-
-.city-input:focus,
-.city-input:focus-visible {
-    outline: none;
-    box-shadow: none;
-}
-
-.city-input::selection {
-    background: transparent;
-    color: inherit;
-}
-
-.city-input::-moz-selection {
-    background: transparent;
-    color: inherit;
-}
-</style>

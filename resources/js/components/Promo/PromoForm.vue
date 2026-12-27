@@ -179,9 +179,9 @@ const conditionsModalOpen = ref(false);
             <div class="flex flex-col gap-2">
                 <div class="flex items-center gap-4">
                     <div v-if="!fixedPlacement" class="relative flex w-44 items-center gap-2 max-md:w-full">
-                        <span class="text-xs opacity-80">1</span>
-                        <input v-model.number="form.duration_days" class="w-36" type="range" min="1" max="30" />
-                        <span class="text-xs opacity-80">30</span>
+                        <span class="shrink-0 text-xs opacity-80">1</span>
+                        <input v-model.number="form.duration_days" class="w-36 min-w-0" type="range" min="1" max="30" />
+                        <span class="shrink-0 text-xs opacity-80">30</span>
                     </div>
                     <Input
                         v-model="form.duration_days"
@@ -201,9 +201,9 @@ const conditionsModalOpen = ref(false);
                 <h3 class="font-bold">{{ texts.bannerQuestion }}</h3>
             </div>
             <div class="flex items-center gap-2">
-                <span class="all_text text-base">Нет</span>
+                <span class="all_text shrink-0 text-base">Нет</span>
                 <ToggleSwitch v-model="form.show_in_banner" label="Показывать в баннере на главной странице" :disabled="!!fixedPlacement" />
-                <span class="all_text text_opac text-base">Да, желаю</span>
+                <span class="all_text text_opac shrink-0 text-base">Да, желаю</span>
             </div>
         </div>
         <p v-if="form.errors.show_in_banner" class="mt-2 text-sm text-red-300">{{ form.errors.show_in_banner }}</p>

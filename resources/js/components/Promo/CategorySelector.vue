@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { CategoryModel } from '@/types';
+import { useMediaQuery } from '@vueuse/core';
 import { computed, ref } from 'vue';
 
 interface Props {
@@ -17,6 +18,8 @@ const emit = defineEmits<{
     'update:selectedCategories': [value: string[]];
 }>();
 
+/** Then the levels stand side by side, and a mouse opens them without a click. */
+const isWide = useMediaQuery('(min-width: 48rem)');
 const hoveredPath = ref<CategoryModel[]>([]);
 const localSelectedCategories = ref<string[]>([...props.selectedCategories]);
 
@@ -26,8 +29,23 @@ function openSubcategories(category: CategoryModel, level: number) {
 
 /** A finger opens them with a tap on the row. If touching a checkbox did it too, the columns would move away from the tap. */
 function handlePointerEnter(event: PointerEvent, category: CategoryModel, level: number) {
-    if (event.pointerType !== 'touch') {
+    if (isWide.value && event.pointerType !== 'touch') {
         openSubcategories(category, level);
+    }
+}
+
+function handlePointerLeave(event: PointerEvent) {
+    if (isWide.value && event.pointerType !== 'touch') {
+        hoveredPath.value = [];
+    }
+}
+
+/** The row of a category with subcategories shows them, any other row works as its checkbox. */
+function handleRowClick(category: CategoryModel, level: number) {
+    if (category.children?.length || level === 0) {
+        openSubcategories(category, level);
+    } else {
+        toggleCategory(category.id);
     }
 }
 
@@ -76,44 +94,51 @@ const selectedCategoriesNames = computed(() => {
 </script>
 
 <template>
-    <div class="mt-8 flex min-h-screen flex-col rounded-2xl bg-white p-8 max-md:p-4">
-        <h3 class="ml-8 font-bold">Выберите категории, к которым будет прикреплена ваша акция</h3>
-        <div class="bg-category mt-5 flex max-h-screen w-full" @mouseleave="hoveredPath = []">
+    <div class="mt-8 flex flex-col rounded-2xl bg-white p-8 max-md:p-4">
+        <h3 class="font-bold">Выберите категории, к которым будет прикреплена ваша акция</h3>
+        <!-- A phone shows one level at a time, wider screens show them side by side. -->
+        <div class="mt-5 flex max-h-[640px] min-h-[300px] w-full border-y" @pointerleave="handlePointerLeave">
             <ul
                 v-for="(levelCategories, level) in visibleLevels"
                 :key="level"
-                class="max-h-screen overflow-y-scroll bg-white"
-                :class="level === 0 ? 'w-36' : level < 2 ? 'min-w-48' : 'min-w-64'"
+                class="w-1/3 min-w-0 overflow-y-auto border-r max-md:w-full max-md:border-r-0"
+                :class="{ 'max-md:hidden': level < visibleLevels.length - 1 }"
             >
+                <li v-if="level > 0" class="md:hidden">
+                    <button
+                        type="button"
+                        class="flex w-full items-center gap-2 bg-slate-100 px-4 py-3 text-left font-bold"
+                        @click="hoveredPath = hoveredPath.slice(0, level - 1)"
+                    >
+                        <span aria-hidden="true">‹</span> {{ hoveredPath[level - 1]?.name }}
+                    </button>
+                </li>
                 <li
                     v-for="category in levelCategories"
                     :key="category.id"
-                    @pointerenter="handlePointerEnter($event, category, level)"
-                    @click="openSubcategories(category, level)"
-                    class="flex cursor-pointer border-t px-4 py-2 hover:bg-blue-700 hover:text-white"
+                    class="flex cursor-pointer items-center gap-3 border-b px-4 py-2 hover:bg-blue-700 hover:text-white"
                     :class="{ 'bg-blue-700 text-white': hoveredPath[level]?.id === category.id }"
+                    @pointerenter="handlePointerEnter($event, category, level)"
+                    @click="handleRowClick(category, level)"
                 >
-                    <div class="flex w-full items-center gap-3">
-                        <input
-                            v-if="level >= 1"
-                            type="checkbox"
-                            :checked="isCategorySelected(category.id)"
-                            @click.stop="toggleCategory(category.id)"
-                        />
-                        <span class="flex-1">{{ category.name }}</span>
-                        <span v-if="category.children?.length" class="strelka">›</span>
-                    </div>
+                    <input
+                        v-if="level >= 1"
+                        type="checkbox"
+                        :checked="isCategorySelected(category.id)"
+                        :aria-label="category.name"
+                        @click.stop="toggleCategory(category.id)"
+                    />
+                    <span class="min-w-0 flex-1 wrap-break-word">{{ category.name }}</span>
+                    <span v-if="category.children?.length" class="strelka" aria-hidden="true">›</span>
                 </li>
             </ul>
+            <div v-if="visibleLevels.length === 1" class="bg-category flex-1 max-md:hidden"></div>
         </div>
-        <div class="mx-8">
-            <h3 class="mt-5 font-bold">Вы выбрали</h3>
-            <div id="tag-container" class="flex flex-wrap gap-3 py-3">
-                <span v-for="name in selectedCategoriesNames" :key="name" class="rounded-md bg-slate-100 px-4 py-2">
-                    {{ name }}
-                </span>
-            </div>
-            <p v-if="error" class="mt-2 text-sm text-red-600">{{ error }}</p>
-        </div>
+        <h3 class="mt-5 font-bold">Вы выбрали</h3>
+        <ul v-if="selectedCategoriesNames.length" class="flex flex-wrap gap-3 py-3">
+            <li v-for="name in selectedCategoriesNames" :key="name" class="rounded-md bg-slate-100 px-4 py-2">{{ name }}</li>
+        </ul>
+        <p v-else class="py-3 text-black/50">Пока ничего. Можно отметить несколько категорий.</p>
+        <p v-if="error" class="mt-2 text-sm text-red-600">{{ error }}</p>
     </div>
 </template>

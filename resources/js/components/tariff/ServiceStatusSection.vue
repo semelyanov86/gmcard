@@ -8,8 +8,8 @@ const props = defineProps<{
 
 <template>
     <section class="flex flex-col items-center">
-        <div class="hide-scrollbar container flex w-full overflow-x-auto">
-            <div v-for="service in props.services" :key="service.key" class="adaptive-block flex w-auto min-w-80 flex-col items-center">
+        <div class="grid w-full grid-cols-2 gap-x-2 gap-y-6 px-4 sm:grid-cols-3 lg:flex">
+            <div v-for="service in props.services" :key="service.key" class="service-status flex min-w-0 flex-col items-center px-2 lg:flex-1">
                 <img :src="service.img" :alt="service.alt" class="mb-1 h-6 w-6" />
                 <h3 class="text-center text-base font-bold" :class="{ 'text-yellow-300': service.highlight }">
                     {{ service.title }}
@@ -19,7 +19,7 @@ const props = defineProps<{
                 </p>
             </div>
         </div>
-        <div class="descSection mt-6 flex flex-col items-center text-center text-slate-500">
+        <div class="mt-6 flex flex-col items-center px-4 text-center text-slate-500 max-[440px]:hidden">
             <p class="mb-6 text-sm">Действие платных тарифов распространяется на все наши сервисы платформы</p>
             <p class="text-sm text-slate-500">
                 В данный момент мы предоставляем только один сервис. <br />
@@ -30,34 +30,9 @@ const props = defineProps<{
 </template>
 
 <style scoped>
-.adaptive-block {
-    flex-shrink: 0;
-    width: 20%;
-    min-width: 80px;
-    margin-bottom: 16px;
-    align-items: center;
-}
-
-.adaptive-block:not(:last-child) {
-    border-right: 1px solid var(--color-service-border);
-}
-
-@media (max-width: 440px) {
-    .descSection {
-        display: none;
-    }
-}
-
-@media (min-width: 641px) and (max-width: 1024px) {
-    .adaptive-block {
-        width: 48%;
-        margin-bottom: 16px;
-    }
-}
-@media (min-width: 1025px) {
-    .adaptive-block {
-        width: 19%;
-        margin-bottom: 16px;
+@media (min-width: 1024px) {
+    .service-status:not(:last-child) {
+        border-right: 1px solid var(--color-service-border);
     }
 }
 </style>

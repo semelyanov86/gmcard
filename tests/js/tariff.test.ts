@@ -1,5 +1,5 @@
 import { useTariffQuote } from '@/composables/useTariffQuote';
-import { comparisonValue, formatRubles, planLook, planStateOf } from '@/lib/tariffPlans';
+import { comparisonValue, planLook, planStateOf } from '@/lib/tariffPlans';
 import type { TariffPlanModel } from '@/types/tariff/TariffPlanModel';
 import type { TariffRequestModel } from '@/types/tariff/TariffViewerModel';
 import assert from 'node:assert/strict';
@@ -104,11 +104,6 @@ test('a plan added in the admin panel has a look of its own', () => {
     assert.equal(planLook(createPlan()).isPopular, true);
     assert.equal(planLook(createPlan({ slug: 'business' })).isPopular, false);
     assert.equal(planLook(createPlan({ slug: 'business' })).tagline, null);
-});
-
-test('rubles are shown without needless kopecks', () => {
-    assert.equal(formatRubles(200), '200 ₽');
-    assert.equal(formatRubles(199.5), '199,50 ₽');
 });
 
 test('another period is priced by the server before the request can be sent', async () => {

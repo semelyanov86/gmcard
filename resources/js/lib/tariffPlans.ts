@@ -1,3 +1,4 @@
+import { formatNumber, formatRubles } from '@/lib/format';
 import type { TariffPlanModel } from '@/types/tariff/TariffPlanModel';
 import type { TariffPeriod } from '@/types/tariff/TariffSubscriptionModel';
 import type { TariffViewerModel } from '@/types/tariff/TariffViewerModel';
@@ -102,15 +103,6 @@ export function comparisonValue(plan: TariffPlanModel, systemName: string): Comp
     return describe ? describe(plan) : plan.features.some((feature) => feature.system_name === systemName && feature.is_included);
 }
 
-/** Whole rubles are shown without kopecks. */
-export function formatRubles(rubles: number): string {
-    return `${formatNumber(rubles, Number.isInteger(rubles) ? 0 : 2)} ₽`;
-}
-
 function pricePerDay(rubles: number | null): string {
     return rubles === null ? 'не указана' : `${formatRubles(rubles)} в день`;
-}
-
-function formatNumber(value: number, minimumFractionDigits = 0): string {
-    return value.toLocaleString('ru-RU', { minimumFractionDigits, maximumFractionDigits: 2 });
 }

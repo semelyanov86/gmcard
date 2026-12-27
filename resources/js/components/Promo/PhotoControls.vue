@@ -19,7 +19,7 @@ const buttonClass = 'rounded-md bg-white p-0.5 text-black/50 hover:text-black';
             :aria-label="`Переместить фото ${index + 1} ближе к началу`"
             @click="emit('move', -1)"
         >
-            <ChevronRightIcon custom-class="h-6 towardsStart" />
+            <ChevronRightIcon custom-class="h-6 rotate-180" />
         </button>
         <button
             v-if="index < count - 1"
@@ -35,10 +35,3 @@ const buttonClass = 'rounded-md bg-white p-0.5 text-black/50 hover:text-black';
         </button>
     </div>
 </template>
-
-<style scoped>
-/* The "rotate-180" utility is defined twice in the project styles and turns the icon by 360 degrees. */
-.towardsStart {
-    transform: rotate(180deg);
-}
-</style>

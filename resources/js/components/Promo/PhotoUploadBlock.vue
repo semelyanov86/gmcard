@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import AddPhotoPlaceButton from '@/components/Promo/AddPhotoPlaceButton.vue';
 import PhotoControls from '@/components/Promo/PhotoControls.vue';
+import PhotoPlace from '@/components/Promo/PhotoPlace.vue';
 import PromoAdditionalPhotos from '@/components/Promo/PromoAdditionalPhotos.vue';
 import PromoCoverUpload from '@/components/Promo/PromoCoverUpload.vue';
 import { usePhotoUrls } from '@/composables/usePhotoUrls';
@@ -71,48 +73,23 @@ function handleFileChange(index: number, event: Event) {
                 </ModalLink>
             </div>
         </div>
-        <div class="flex flex-wrap justify-between gap-2">
+        <div class="grid grid-cols-3 gap-4 max-[460px]:grid-cols-1 max-md:grid-cols-2">
             <PromoCoverUpload ref="coverUpload" :photo-url="urls[0] ?? null" @select="setPhoto(0, $event)">
                 <PhotoControls v-if="urls[0]" :index="0" :count="urls.length" @move="movePhoto(0, $event)" @remove="removePhoto(0)" />
             </PromoCoverUpload>
 
-            <div
+            <PhotoPlace
                 v-for="index in optionalPlaces"
                 :key="index"
-                class="file_upload files_img relative flex h-56 w-56 flex-col items-center justify-center overflow-hidden rounded-2xl bg-slate-100"
+                :input-id="`uploadImage${index + 1}`"
+                :label="`Фото ${index + 1} (необязательно)`"
+                :url="urls[index]"
+                @change="handleFileChange(index, $event)"
             >
-                <div class="relative z-10 flex h-full w-full flex-col items-center justify-center">
-                    <h2 v-if="!urls[index]" class="text-sm font-bold lg:text-base">Обложка (необязательно)</h2>
-                    <label v-if="!urls[index]" :for="`uploadImage${index + 1}`" class="text-sm text-gray-400">Файл не выбран</label>
-                    <input
-                        type="file"
-                        :id="`uploadImage${index + 1}`"
-                        accept="image/*"
-                        :aria-label="urls[index] ? `Заменить фото ${index + 1}` : undefined"
-                        :class="
-                            urls[index]
-                                ? 'absolute inset-0 z-20 opacity-0 focus:border-none focus:outline-none'
-                                : 'files_inp custom-file-input absolute bottom-10 left-10 focus:border-none focus:outline-none'
-                        "
-                        @change="handleFileChange(index, $event)"
-                    />
-                </div>
-                <template v-if="urls[index]">
-                    <img :src="urls[index]" :alt="`Обложка ${index + 1}`" class="absolute inset-0 z-0 h-full w-full rounded-2xl object-cover" />
-                    <PhotoControls :index="index" :count="urls.length" @move="movePhoto(index, $event)" @remove="removePhoto(index)" />
-                </template>
-            </div>
+                <PhotoControls v-if="urls[index]" :index="index" :count="urls.length" @move="movePhoto(index, $event)" @remove="removePhoto(index)" />
+            </PhotoPlace>
 
-            <div
-                v-if="optionalPlaces.length === 1"
-                class="file_uploadPlus files_img relative flex h-56 w-56 flex-col items-center justify-center overflow-hidden rounded-2xl border bg-white p-8 hover:cursor-pointer hover:border-dashed hover:border-blue-700"
-                @click="thirdPlaceOpened = true"
-            >
-                <span class="textPlus absolute bottom-10 text-center"
-                    >Добавить еще место <br />
-                    под фото</span
-                >
-            </div>
+            <AddPhotoPlaceButton v-if="optionalPlaces.length === 1" @click="thirdPlaceOpened = true" />
         </div>
 
         <PromoAdditionalPhotos :urls="urls" :first-index="MAIN_PHOTOS" @change="handleFileChange" @move="movePhoto" @remove="removePhoto" />
