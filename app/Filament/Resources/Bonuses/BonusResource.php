@@ -10,20 +10,21 @@ use App\Filament\Resources\Bonuses\Pages\ListBonuses;
 use App\Filament\Resources\Bonuses\Schemas\BonusForm;
 use App\Filament\Resources\Bonuses\Tables\BonusesTable;
 use App\Models\Bonus;
-use BackedEnum;
-use Filament\Resources\Resource;
+use App\Filament\Resources\PanelResource;
 use Filament\Schemas\Schema;
-use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Override;
 
-class BonusResource extends Resource
+class BonusResource extends PanelResource
 {
     protected static ?string $model = Bonus::class;
 
-    protected static ?string $navigationLabel = 'Бонусы';
+    protected static ?string $modelLabel = 'бонус';
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static ?string $pluralModelLabel = 'Бонусы';
+
+    /** Nothing in the application fills this table, so the section opens only by its address. */
+    protected static bool $shouldRegisterNavigation = false;
 
     #[Override]
     public static function form(Schema $schema): Schema

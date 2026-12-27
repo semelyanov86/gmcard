@@ -43,11 +43,11 @@ final class TariffPromoCodesTable
                     ->placeholder('любой'),
                 TextColumn::make('starts_at')
                     ->label('Начало')
-                    ->dateTime('d.m.Y H:i')
+                    ->dateTime()
                     ->placeholder('—'),
                 TextColumn::make('ends_at')
                     ->label('Окончание')
-                    ->dateTime('d.m.Y H:i')
+                    ->dateTime()
                     ->placeholder('—'),
                 IconColumn::make('once_per_user')
                     ->label('Один раз на пользователя')

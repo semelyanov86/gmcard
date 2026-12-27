@@ -198,7 +198,8 @@ class EditPromo extends EditRecord
     private function showTerm(Promo $promo): void
     {
         $this->shownTerm = $this->getTerm($promo);
-        $this->data = [...$this->data ?? [], ...$this->shownTerm];
+        // The fields turn the stored moments into the time of Moscow, so they have to be filled as a form.
+        $this->form->fillPartially($this->shownTerm, array_keys($this->shownTerm));
     }
 
     /**

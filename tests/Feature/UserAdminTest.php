@@ -129,7 +129,7 @@ class UserAdminTest extends TestCase
             ->assertHasNoFormErrors();
 
         $user = User::query()->where('email', 'anna@example.com')->sole();
-        $this->assertDatabaseHas('users', ['id' => $user->id, 'tariff_plan_id' => $plan->id, 'bonus_balance' => 150, 'email_verified_at' => '2026-12-01 10:00:00']);
+        $this->assertDatabaseHas('users', ['id' => $user->id, 'tariff_plan_id' => $plan->id, 'bonus_balance' => 150, 'email_verified_at' => '2026-12-01 07:00:00']);
         $this->assertTrue(Hash::check('Str0ng-passw0rd!', $user->password));
         $this->assertSame(['moderator'], $user->getRoleNames()->all());
     }

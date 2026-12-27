@@ -10,20 +10,21 @@ use App\Filament\Resources\PromoUsages\Pages\ListPromoUsages;
 use App\Filament\Resources\PromoUsages\Schemas\PromoUsageForm;
 use App\Filament\Resources\PromoUsages\Tables\PromoUsagesTable;
 use App\Models\PromoUsage;
-use BackedEnum;
-use Filament\Resources\Resource;
+use App\Filament\Resources\PanelResource;
 use Filament\Schemas\Schema;
-use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Override;
 
-class PromoUsageResource extends Resource
+class PromoUsageResource extends PanelResource
 {
     protected static ?string $model = PromoUsage::class;
 
-    protected static ?string $navigationLabel = 'Использование промо';
+    protected static ?string $modelLabel = 'использование акции';
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static ?string $pluralModelLabel = 'Использование акций';
+
+    /** Nothing in the application fills this table, so the section opens only by its address. */
+    protected static bool $shouldRegisterNavigation = false;
 
     #[Override]
     public static function form(Schema $schema): Schema

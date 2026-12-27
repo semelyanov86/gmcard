@@ -17,6 +17,11 @@ abstract class PanelPolicy
         return $this->manages($user);
     }
 
+    final public function view(User $user): bool
+    {
+        return $this->manages($user);
+    }
+
     final public function create(User $user): bool
     {
         return $this->manages($user);

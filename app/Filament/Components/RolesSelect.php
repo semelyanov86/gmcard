@@ -18,6 +18,7 @@ class RolesSelect extends Select
     public static function make(?string $name = 'roles'): static
     {
         return parent::make($name)
+            ->label('Роли')
             ->multiple()
             ->relationship('roles', 'name', static fn (Builder $query): Builder => auth()->user()?->isSuperAdmin()
                 ? $query

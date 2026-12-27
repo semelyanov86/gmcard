@@ -93,6 +93,8 @@ class PromoForm
                 DaysAvailabilitySelect::make()
                     ->label('Дни доступности'),
                 TimePicker::make('daily_start_time')
+                    // Hours on the clock have no timezone, so they are not moved to the time of Moscow.
+                    ->timezone(config()->string('app.timezone'))
                     ->label('Часы действия, с')
                     ->seconds(false)
                     ->helperText(static fn (?Promo $record): ?string => $record?->schedule()->hasUnknownStart()
@@ -103,6 +105,7 @@ class PromoForm
                         : 'daily_end_time')
                     ->validationMessages(['required_with' => 'Укажите время начала.']),
                 TimePicker::make('daily_end_time')
+                    ->timezone(config()->string('app.timezone'))
                     ->label('Часы действия, до')
                     ->seconds(false)
                     ->helperText('Если окончание раньше начала, акция действует до этого времени следующего дня.')
@@ -119,7 +122,7 @@ class PromoForm
                     ->integer()
                     ->minValue(1)
                     ->maxValue(365)
-                    ->helperText('При первом одобрении акция начнётся сразу и продлится это число дней.'),
+                    ->helperText('При первом одобрении акция начнётся сразу и продлится это число дней. У начатой акции новые дни считаются от даты начала. Дата «Доступно до», изменённая вручную, важнее. Деньги не списываются и не возвращаются.'),
                 DateTimePicker::make('started_at')
                     ->label('Начато')
                     ->helperText('Если указать начало до одобрения, акция будет действовать по датам «Начато» и «Доступно до».')
@@ -172,7 +175,7 @@ class PromoForm
                     ->disabled()
                     ->columnSpanFull(),
                 TextInput::make('crmid')
-                    ->label('CRM ID')
+                    ->label('ID в CRM')
                     ->maxLength(255),
                 Select::make('adv_campaign_id')
                     ->label('Рекламная кампания')

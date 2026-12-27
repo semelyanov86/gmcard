@@ -27,7 +27,7 @@ final class TariffRequestsTable
                     ->sortable(),
                 TextColumn::make('created_at')
                     ->label('Отправлена')
-                    ->dateTime('d.m.Y H:i')
+                    ->dateTime()
                     ->sortable(),
                 TextColumn::make('user.name')
                     ->label('Пользователь')
@@ -64,7 +64,7 @@ final class TariffRequestsTable
                     ->placeholder('—'),
                 TextColumn::make('processed_at')
                     ->label('Обработана')
-                    ->dateTime('d.m.Y H:i')
+                    ->dateTime()
                     ->placeholder('—')
                     ->toggleable(isToggledHiddenByDefault: true),
             ])

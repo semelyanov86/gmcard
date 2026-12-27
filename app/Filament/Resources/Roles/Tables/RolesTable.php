@@ -26,7 +26,7 @@ final class RolesTable
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('guard_name')
-                    ->label('Guard')
+                    ->label('Область входа')
                     ->badge()
                     ->color('success'),
                 TextColumn::make('permissions_count')

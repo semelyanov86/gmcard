@@ -21,7 +21,7 @@ class AdvCampaignForm
                     ->label('Описание')
                     ->required(),
                 TextInput::make('crmid')
-                    ->label('crmid'),
+                    ->label('ID в CRM'),
                 TextMapInput::make('action_details', lineTitle: 'условия')
                     ->label('Детали акции')
                     ->keyLabel('Название')

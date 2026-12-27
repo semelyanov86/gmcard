@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers\Filament;
 
+use App\Enums\PanelNavigationGroup;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -33,6 +34,9 @@ class AdminPanelProvider extends PanelProvider
             ->login()
             // Without a policy, or without its method, a page fails instead of being open to everybody.
             ->strictAuthorization()
+            ->viteTheme('resources/css/filament/admin/theme.css')
+            ->navigationGroups(PanelNavigationGroup::class)
+            ->sidebarCollapsibleOnDesktop()
             ->colors([
                 'primary' => Color::Amber,
             ])
@@ -50,9 +54,8 @@ class AdminPanelProvider extends PanelProvider
                 BreezyCore::make()
                     ->myProfile(
                         shouldRegisterUserMenu: true,
-                        userMenuLabel: 'My Profile',
+                        userMenuLabel: 'Мой профиль',
                         shouldRegisterNavigation: false,
-                        navigationGroup: 'Settings',
                         hasAvatars: false,
                         slug: 'my-profile'
                     )

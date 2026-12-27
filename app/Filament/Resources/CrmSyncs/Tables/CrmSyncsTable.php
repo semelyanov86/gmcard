@@ -51,12 +51,12 @@ final class CrmSyncsTable
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('created_at')
                     ->label('Создана')
-                    ->dateTime('d.m.Y H:i')
+                    ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('updated_at')
                     ->label('Изменена')
-                    ->dateTime('d.m.Y H:i')
+                    ->dateTime()
                     ->sortable(),
             ])
             ->filters([

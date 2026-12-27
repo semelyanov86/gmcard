@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Menus;
 
+use UnitEnum;
+use App\Enums\PanelNavigationGroup;
 use App\Filament\Resources\Menus\Pages\CreateMenu;
 use App\Filament\Resources\Menus\Pages\EditMenu;
 use App\Filament\Resources\Menus\Pages\ListMenus;
@@ -11,19 +13,25 @@ use App\Filament\Resources\Menus\Schemas\MenuForm;
 use App\Filament\Resources\Menus\Tables\MenusTable;
 use App\Models\Menu;
 use BackedEnum;
-use Filament\Resources\Resource;
+use App\Filament\Resources\PanelResource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Override;
 
-class MenuResource extends Resource
+class MenuResource extends PanelResource
 {
     protected static ?string $model = Menu::class;
 
-    protected static ?string $navigationLabel = 'Меню';
+    protected static ?string $recordTitleAttribute = 'label';
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static ?string $modelLabel = 'пункт меню';
+
+    protected static ?string $pluralModelLabel = 'Меню сайта';
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBars3;
+
+    protected static string|UnitEnum|null $navigationGroup = PanelNavigationGroup::SITE;
 
     protected static ?int $navigationSort = 10;
 

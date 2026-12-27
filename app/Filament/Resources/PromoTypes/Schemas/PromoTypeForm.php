@@ -37,7 +37,7 @@ class PromoTypeForm
                     ->rows(3)
                     ->columnSpanFull(),
                 FileUpload::make('icon')
-                    ->label('Иконка типа промо')
+                    ->label('Иконка типа акции')
                     ->image()
                     ->directory('promo-types')
                     ->disk('public')

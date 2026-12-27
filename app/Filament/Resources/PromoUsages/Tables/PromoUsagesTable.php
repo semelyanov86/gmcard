@@ -17,7 +17,7 @@ final class PromoUsagesTable
         return $table
             ->columns([
                 TextColumn::make('promo.name')
-                    ->label('Промо')
+                    ->label('Акция')
                     ->searchable(),
                 TextColumn::make('used_at')
                     ->label('Использовано')

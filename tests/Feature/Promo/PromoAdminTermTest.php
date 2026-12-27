@@ -133,7 +133,8 @@ class PromoAdminTermTest extends PromoDatabaseTestCase
         $this->assertSame('2027-01-03 12:00:00', $promo->refresh()->available_till?->toDateTimeString());
         $this->assertNotSame('Новое название', $promo->name);
 
-        $page->fillForm(['available_till' => '2027-01-20 12:00:00'])->call('save')->assertHasNoFormErrors();
+        // The form is in the time of Moscow, the database is in UTC.
+        $page->fillForm(['available_till' => '2027-01-20 15:00:00'])->call('save')->assertHasNoFormErrors();
         $this->assertSame('2027-01-20 12:00:00', $promo->refresh()->available_till?->toDateTimeString());
     }
 
@@ -142,9 +143,25 @@ class PromoAdminTermTest extends PromoDatabaseTestCase
         $promo = $this->createPromo('active');
         $page = Livewire::test(EditPromo::class, ['record' => $promo->getKey()]);
 
-        foreach (['2027-01-15 12:00:00', '2027-01-16 12:00:00'] as $end) {
-            $page->fillForm(['available_till' => $end])->call('save')->assertHasNoFormErrors();
-            $this->assertSame($end, $promo->refresh()->available_till?->toDateTimeString());
+        foreach (['2027-01-15', '2027-01-16'] as $day) {
+            $page->fillForm(['available_till' => "{$day} 15:00:00"])->call('save')->assertHasNoFormErrors();
+            $this->assertSame("{$day} 12:00:00", $promo->refresh()->available_till?->toDateTimeString());
+        }
+    }
+
+    public function test_saving_without_changes_keeps_the_term_and_the_hours(): void
+    {
+        $promo = $this->createPromo('active', ['daily_start_time' => '09:30', 'daily_end_time' => '18:45']);
+        $before = [$promo->started_at?->toDateTimeString(), $promo->available_till?->toDateTimeString()];
+        $page = Livewire::test(EditPromo::class, ['record' => $promo->getKey()])
+            ->assertSchemaStateSet(['daily_start_time' => '09:30', 'daily_end_time' => '18:45'])
+            ->assertSet('data.started_at', $promo->started_at?->setTimezone('Europe/Moscow')->toDateTimeString());
+
+        foreach ([1, 2] as $_) {
+            $page->call('save')->assertHasNoFormErrors();
+            $promo->refresh();
+            $this->assertSame($before, [$promo->started_at?->toDateTimeString(), $promo->available_till?->toDateTimeString()]);
+            $this->assertTrue($promo->schedule()->hasSameHours('09:30', '18:45'));
         }
     }
 

@@ -1,0 +1,7 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+@source '../../../../resources/views/vendor/filament-breezy/**/*';
+@source '../../../../vendor/jeffgreco13/filament-breezy/resources/views/**/*';
+@source '../../../../vendor/codewithdennis/filament-select-tree/resources/views/**/*';

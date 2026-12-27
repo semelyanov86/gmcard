@@ -104,7 +104,7 @@ final class PromosTable
                     ->label('Заметки об одобрении')
                     ->searchable(),
                 TextColumn::make('crmid')
-                    ->label('CRM ID')
+                    ->label('ID в CRM')
                     ->searchable(),
                 TextColumn::make('advCampaign.name')
                     ->label('Рекламная кампания')

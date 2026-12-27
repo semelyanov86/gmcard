@@ -17,6 +17,14 @@ final class UserPolicy
         return $user->isAdministrator();
     }
 
+    /**
+     * The panel has no page for reading an account, so its search offers only the accounts that can be opened.
+     */
+    public function view(User $user, User $account): bool
+    {
+        return $this->manages($user, $account);
+    }
+
     public function create(User $user): bool
     {
         return $user->isAdministrator();

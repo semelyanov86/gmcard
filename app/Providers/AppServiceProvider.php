@@ -22,6 +22,7 @@ class AppServiceProvider extends ServiceProvider
         Configurables\ForceScheme::class,
         Configurables\HideExceptionArguments::class,
         Configurables\ImmutableDates::class,
+        Configurables\PanelDates::class,
         //        Configurables\PreventStrayRequests::class,
         Configurables\ProhibitDestructiveCommands::class,
         Configurables\SetDefaultPassword::class,

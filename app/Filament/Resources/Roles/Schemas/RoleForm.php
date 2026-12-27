@@ -25,7 +25,7 @@ class RoleForm
                     ->unique(ignoreRecord: true)
                     ->required(),
                 TextInput::make('guard_name')
-                    ->label('Guard')
+                    ->label('Область входа (guard)')
                     ->default('web')
                     ->disabled(self::isSystem(...))
                     ->placeholder('web')

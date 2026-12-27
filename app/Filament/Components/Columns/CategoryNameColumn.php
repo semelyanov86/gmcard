@@ -12,7 +12,7 @@ final class CategoryNameColumn
     public static function make(string $name = 'name'): TextColumn
     {
         return TextColumn::make($name)
-            ->label('Name')
+            ->label('Название')
             ->formatStateUsing(function (string $state, Category $record): string {
                 $path = CategoryPathColumn::pathOf($record);
                 $depth = max(mb_substr_count($path, '/'), 0);

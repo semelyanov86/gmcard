@@ -16,7 +16,7 @@ class PromoUsageForm
         return $schema
             ->components([
                 Select::make('promo_id')
-                    ->label('Промо')
+                    ->label('Акция')
                     ->relationship('promo', 'name')
                     ->required(),
                 DateTimePicker::make('used_at')

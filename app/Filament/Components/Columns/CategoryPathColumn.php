@@ -12,7 +12,7 @@ final class CategoryPathColumn
     public static function make(string $name = 'path'): TextColumn
     {
         return TextColumn::make($name)
-            ->label('Path')
+            ->label('Путь')
             ->state(fn (Category $record): string => self::pathOf($record))
             ->sortable(false);
     }

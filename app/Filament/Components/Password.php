@@ -11,6 +11,7 @@ final class Password
     public static function make(string $name = 'password'): TextInput
     {
         return TextInput::make($name)
+            ->label('Пароль')
             ->password()
             ->revealable()
             ->required(fn (string $context): bool => $context === 'create')
