@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Cities\Pages;
 
+use App\Filament\Components\Actions\RecordDeleteAction;
 use App\Filament\Resources\Cities\CityResource;
-use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 use Override;
 
@@ -17,7 +17,7 @@ class EditCity extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            DeleteAction::make(),
+            RecordDeleteAction::make(),
         ];
     }
 }

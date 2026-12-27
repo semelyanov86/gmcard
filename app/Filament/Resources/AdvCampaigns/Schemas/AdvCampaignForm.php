@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\AdvCampaigns\Schemas;
 
+use App\Filament\Components\TextMapInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
 
@@ -21,8 +22,11 @@ class AdvCampaignForm
                     ->required(),
                 TextInput::make('crmid')
                     ->label('crmid'),
-                TextInput::make('action_details')
-                    ->label('Детали акции'),
+                TextMapInput::make('action_details', lineTitle: 'условия')
+                    ->label('Детали акции')
+                    ->keyLabel('Название')
+                    ->valueLabel('Значение')
+                    ->addActionLabel('Добавить строку'),
                 TextInput::make('deeplink')
                     ->label('Диплинк'),
                 TextInput::make('avg_hold_time')

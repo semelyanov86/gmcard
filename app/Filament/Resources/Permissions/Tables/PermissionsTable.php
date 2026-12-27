@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Permissions\Tables;
 
+use App\Enums\PermissionType;
+use App\Filament\Components\Actions\RecordDeleteBulkAction;
 use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Spatie\Permission\Models\Permission;
 
 final class PermissionsTable
 {
@@ -37,15 +39,13 @@ final class PermissionsTable
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
-            ->filters([
-                //
-            ])
+            ->checkIfRecordIsSelectableUsing(static fn (Permission $record): bool => PermissionType::tryFrom($record->name) === null)
             ->recordActions([
                 EditAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    RecordDeleteBulkAction::make(),
                 ]),
             ]);
     }

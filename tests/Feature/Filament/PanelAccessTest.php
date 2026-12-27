@@ -269,9 +269,6 @@ class PanelAccessTest extends PromoDatabaseTestCase
             PermissionResource::class => Permission::query()->firstOrCreate(['name' => 'synthetic permission', 'guard_name' => 'web']),
             RoleResource::class => Role::query()->firstOrCreate(['name' => 'synthetic role', 'guard_name' => 'web']),
             UserResource::class => $this->createActor('a user'),
-            // The form shows these JSON columns as a line of text, so it can save them only while they are empty.
-            OrganisationResource::class => Organisation::factory()->createOne(['opening_hours' => null]),
-            AdvCampaignResource::class => AdvCampaign::factory()->createOne(['action_details' => null]),
             TariffPromoCodeResource::class => TariffPromoCode::factory()->hasAttached(TariffPlan::factory(), relationship: 'plans')->createOne(),
             default => Factory::factoryForModel($resource::getModel())->createOne(),
         };

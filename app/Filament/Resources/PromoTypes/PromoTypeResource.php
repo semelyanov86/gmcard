@@ -21,6 +21,8 @@ class PromoTypeResource extends Resource
 {
     protected static ?string $model = PromoType::class;
 
+    protected static ?string $recordTitleAttribute = 'name';
+
     protected static ?string $navigationLabel = 'Типы акций';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;

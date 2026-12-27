@@ -21,6 +21,8 @@ class PromoActionButtonResource extends Resource
 {
     protected static ?string $model = PromoActionButton::class;
 
+    protected static ?string $recordTitleAttribute = 'title';
+
     protected static ?string $modelLabel = 'Текст кнопки акции';
 
     protected static ?string $pluralModelLabel = 'Текст кнопки акции';

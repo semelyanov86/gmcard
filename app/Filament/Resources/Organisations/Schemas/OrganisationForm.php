@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Organisations\Schemas;
 
+use App\Filament\Components\OpeningHoursInput;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
@@ -36,7 +37,7 @@ class OrganisationForm
                     ->label('Контакт'),
                 TextInput::make('contact_fio')
                     ->label('ФИО контакта'),
-                TextInput::make('opening_hours')
+                OpeningHoursInput::make()
                     ->label('Часы работы'),
                 Select::make('user_id')
                     ->label('Пользователь')

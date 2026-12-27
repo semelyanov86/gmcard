@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Categories\Schemas;
 
+use App\Filament\Resources\Categories\Pages\CreateCategory;
 use CodeWithDennis\FilamentSelectTree\SelectTree;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
@@ -31,8 +32,9 @@ class CategoryForm
                     ->independent(false)
                     ->defaultOpenLevel(1)
                     ->searchable()
-                    ->placeholder(__('Please select a category'))
-                    ->emptyLabel(__('Oops, no results have been found!'))
+                    ->placeholder('Выберите категорию')
+                    ->emptyLabel('Ничего не найдено')
+                    ->default(static fn (mixed $livewire): ?int => $livewire instanceof CreateCategory ? $livewire->parentId : null)
                     ->withCount(),
                 Toggle::make('is_starred')
                     ->label('Избранное')
