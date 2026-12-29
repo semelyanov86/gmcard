@@ -17,6 +17,16 @@ final class SocialSignInException extends RuntimeException
         parent::__construct($message);
     }
 
+    public static function cancelled(SocialProvider $provider): self
+    {
+        return new self("Вход через {$provider->label()} отменён. Попробуйте ещё раз или войдите по паролю.");
+    }
+
+    public static function notCompleted(SocialProvider $provider): self
+    {
+        return new self("Не получилось войти через {$provider->label()}. Попробуйте ещё раз или войдите по паролю.");
+    }
+
     public static function emailIsNotConfirmed(SocialProvider $provider): self
     {
         $name = $provider->label();
